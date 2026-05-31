@@ -22,7 +22,7 @@ export default function Footer() {
           </Link>
           <a
             className="text-label-caps text-secondary hover:text-primary transition-colors duration-200"
-            href="https://github.com/nabil24024004/MarkItDown.com"
+            href="https://github.com/nabil24024004/MarkItDown"
             target="_blank"
             rel="noopener noreferrer"
           >
