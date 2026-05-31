@@ -1,0 +1,64 @@
+export default function PrivacyPage() {
+  return (
+    <main className="flex-grow w-full max-w-[1024px] mx-auto px-md py-xl md:py-xxl">
+      <header className="mb-xl">
+        <h1 className="text-display-lg-mobile md:text-display-lg text-primary uppercase border-b border-primary pb-sm mb-lg">
+          PRIVACY POLICY
+        </h1>
+        <p className="text-body-lg text-secondary">
+          Last updated: June 1, 2026
+        </p>
+      </header>
+
+      <div className="prose max-w-none text-body-md text-primary space-y-lg">
+        <section>
+          <h2 className="text-headline-md font-bold mb-md uppercase">1. Information We Collect</h2>
+          <p>
+            When you use MarkItDown, we process your files entirely within your web browser. 
+            <strong> We do not upload, store, or transmit your files to any external servers.</strong> 
+            All document conversion happens locally on your device.
+          </p>
+        </section>
+
+        <section>
+          <h2 className="text-headline-md font-bold mb-md uppercase">2. Use of Information</h2>
+          <p>
+            If you create an account to access Pro features or save your conversion history, we collect 
+            your email address and basic profile information solely for authentication and providing the service.
+          </p>
+        </section>
+
+        <section>
+          <h2 className="text-headline-md font-bold mb-md uppercase">3. Local Storage</h2>
+          <p>
+            We may use local storage in your browser to save your preferences and conversion history 
+            so that you can access them later. You can clear this data at any time through your browser settings.
+          </p>
+        </section>
+
+        <section>
+          <h2 className="text-headline-md font-bold mb-md uppercase">4. Third-Party Services</h2>
+          <p>
+            We use Supabase for authentication and database services. Your account data (such as email and conversion history logs) 
+            is stored securely by Supabase. Your actual document content is never stored by us or our third-party providers.
+          </p>
+        </section>
+
+        <section>
+          <h2 className="text-headline-md font-bold mb-md uppercase">5. Changes to This Policy</h2>
+          <p>
+            We may update our Privacy Policy from time to time. We will notify you of any changes by posting 
+            the new Privacy Policy on this page.
+          </p>
+        </section>
+
+        <section>
+          <h2 className="text-headline-md font-bold mb-md uppercase">6. Contact Us</h2>
+          <p>
+            If you have any questions about this Privacy Policy, please contact us at support@markitdown.com.
+          </p>
+        </section>
+      </div>
+    </main>
+  )
+}

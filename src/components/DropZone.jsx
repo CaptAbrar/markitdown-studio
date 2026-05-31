@@ -1,0 +1,84 @@
+import { useRef, useState, useCallback } from 'react'
+
+export default function DropZone({ onFileSelect, disabled }) {
+  const [isDragging, setIsDragging] = useState(false)
+  const fileInputRef = useRef(null)
+
+  const handleDragEvent = useCallback((e) => {
+    e.preventDefault()
+    e.stopPropagation()
+  }, [])
+
+  const handleDragEnter = useCallback((e) => {
+    handleDragEvent(e)
+    setIsDragging(true)
+  }, [handleDragEvent])
+
+  const handleDragLeave = useCallback((e) => {
+    handleDragEvent(e)
+    setIsDragging(false)
+  }, [handleDragEvent])
+
+  const handleDrop = useCallback((e) => {
+    handleDragEvent(e)
+    setIsDragging(false)
+    const files = e.dataTransfer.files
+    if (files.length > 0) {
+      onFileSelect(files[0])
+    }
+  }, [handleDragEvent, onFileSelect])
+
+  const handleClick = useCallback(() => {
+    if (!disabled) fileInputRef.current?.click()
+  }, [disabled])
+
+  const handleFileChange = useCallback((e) => {
+    const files = e.target.files
+    if (files.length > 0) {
+      onFileSelect(files[0])
+    }
+    e.target.value = ''
+  }, [onFileSelect])
+
+  return (
+    <div
+      id="drop-zone"
+      className={`
+        w-full min-h-[300px] border border-primary flex flex-col items-center justify-center
+        p-xl cursor-pointer transition-colors duration-200 group
+        ${isDragging ? 'bg-surface-variant' : 'bg-[#F4F4F0] hover:bg-surface-container-low'}
+        ${disabled ? 'opacity-50 cursor-not-allowed' : ''}
+      `}
+      onDragEnter={handleDragEnter}
+      onDragOver={handleDragEnter}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+      onClick={handleClick}
+      role="button"
+      tabIndex={0}
+      aria-label="Upload file drop zone"
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') handleClick() }}
+    >
+      <span
+        className="material-symbols-outlined text-[48px] mb-md text-primary group-hover:scale-110 transition-transform duration-200"
+        style={{ fontVariationSettings: "'FILL' 0, 'wght' 200" }}
+      >
+        add
+      </span>
+      <span className="text-label-caps text-primary">SELECT FILE</span>
+      <p className="text-body-md text-secondary mt-sm text-center max-w-md">
+        Drag and drop your PDF, DOCX, or PPTX file here, or click to browse.
+      </p>
+
+      <input
+        ref={fileInputRef}
+        type="file"
+        className="hidden"
+        accept=".pdf,.docx,.pptx"
+        onChange={handleFileChange}
+        disabled={disabled}
+        id="file-input"
+      />
+    </div>
+  )
+}

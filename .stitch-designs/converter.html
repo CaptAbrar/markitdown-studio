@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <title>MarkItDown - Converter</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;700&amp;family=JetBrains+Mono:wght@400;700&amp;display=swap"
+        rel="stylesheet" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+        rel="stylesheet" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+        rel="stylesheet" />
+    <style>
+        .material-symbols-outlined {
+            font-family: 'Material Symbols Outlined';
+            font-weight: normal;
+            font-style: normal;
+            font-size: 24px;
+            line-height: 1;
+            letter-spacing: normal;
+            text-transform: none;
+            display: inline-block;
+            white-space: nowrap;
+            word-wrap: normal;
+            direction: ltr;
+            -webkit-font-feature-settings: 'liga';
+            -webkit-font-smoothing: antialiased;
+        }
+    </style>
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "secondary-fixed-dim": "#c6c7c3",
+                        "on-primary-fixed-variant": "#474747",
+                        "surface-tint": "#5e5e5e",
+                        "on-secondary-fixed": "#1a1c1a",
+                        "tertiary-fixed-dim": "#c6c6c7",
+                        "on-primary-fixed": "#1b1b1b",
+                        "inverse-surface": "#303030",
+                        "on-secondary": "#ffffff",
+                        "surface-container-high": "#e8e8e8",
+                        "on-error": "#ffffff",
+                        "secondary": "#5d5f5c",
+                        "surface-dim": "#dadada",
+                        "tertiary-fixed": "#e2e2e2",
+                        "surface-container": "#eeeeee",
+                        "on-secondary-fixed-variant": "#454745",
+                        "surface-container-highest": "#e2e2e2",
+                        "on-tertiary-fixed-variant": "#454747",
+                        "surface-bright": "#f9f9f9",
+                        "outline": "#7e7576",
+                        "on-surface-variant": "#4c4546",
+                        "surface-variant": "#e2e2e2",
+                        "tertiary-container": "#1a1c1c",
+                        "surface-container-low": "#f3f3f3",
+                        "on-primary-container": "#848484",
+                        "error": "#ba1a1a",
+                        "primary-fixed": "#e2e2e2",
+                        "surface-container-lowest": "#ffffff",
+                        "secondary-fixed": "#e2e3df",
+                        "secondary-container": "#e2e3df",
+                        "inverse-primary": "#c6c6c6",
+                        "on-primary": "#ffffff",
+                        "error-container": "#ffdad6",
+                        "on-error-container": "#93000a",
+                        "on-background": "#1b1b1b",
+                        "tertiary": "#000000",
+                        "primary-container": "#1b1b1b",
+                        "background": "#f9f9f9",
+                        "primary": "#000000",
+                        "surface": "#f9f9f9",
+                        "outline-variant": "#cfc4c5",
+                        "on-surface": "#1b1b1b",
+                        "inverse-on-surface": "#f1f1f1",
+                        "primary-fixed-dim": "#c6c6c6",
+                        "on-tertiary-fixed": "#1a1c1c",
+                        "on-tertiary-container": "#838484",
+                        "on-secondary-container": "#636562",
+                        "on-tertiary": "#ffffff"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0rem",
+                        "lg": "0rem",
+                        "xl": "0rem",
+                        "full": "0rem"
+                    },
+                    "spacing": {
+                        "unit": "16px",
+                        "xxl": "128px",
+                        "margin-desktop": "64px",
+                        "xs": "4px",
+                        "sm": "8px",
+                        "md": "16px",
+                        "xl": "64px",
+                        "gutter": "32px",
+                        "lg": "32px",
+                        "margin-mobile": "16px"
+                    },
+                    "fontFamily": {
+                        "headline-lg": ["Libre Franklin"],
+                        "body-md": ["Libre Franklin"],
+                        "label-caps": ["JetBrains Mono"],
+                        "code-md": ["JetBrains Mono"],
+                        "body-lg": ["Libre Franklin"],
+                        "headline-md": ["Libre Franklin"],
+                        "display-lg": ["Libre Franklin"],
+                        "display-lg-mobile": ["Libre Franklin"]
+                    },
+                    "fontSize": {
+                        "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+                        "label-caps": ["12px", { "lineHeight": "16px", "letterSpacing": "0.1em", "fontWeight": "700" }],
+                        "code-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+                        "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+                        "display-lg": ["72px", { "lineHeight": "80px", "letterSpacing": "-0.04em", "fontWeight": "700" }],
+                        "display-lg-mobile": ["48px", { "lineHeight": "52px", "letterSpacing": "-0.04em", "fontWeight": "700" }]
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+
+<body
+    class="bg-[#F4F4F0] text-primary min-h-screen flex flex-col font-body-md antialiased selection:bg-primary selection:text-white">
+    <!-- TopNavBar -->
+    <nav
+        class="bg-background dark:bg-background docked full-width top-0 border-b border-primary dark:border-on-background flat no shadows w-full z-50">
+        <div class="max-w-[1024px] mx-auto flex justify-between items-center py-md px-md w-full">
+            <div class="font-label-caps text-headline-md tracking-widest text-primary dark:text-on-background">
+                MARKITDOWN</div>
+            <div class="hidden md:flex space-x-lg font-label-caps text-label-caps">
+                <a class="text-primary dark:text-on-background border-b-2 border-primary dark:border-on-background pb-1 hover:text-primary dark:hover:text-on-background transition-colors duration-200"
+                    href="#">CONVERTER</a>
+                <a class="text-secondary dark:text-secondary-fixed-dim hover:text-primary dark:hover:text-on-background transition-colors duration-200"
+                    href="#">HISTORY</a>
+                <a class="text-secondary dark:text-secondary-fixed-dim hover:text-primary dark:hover:text-on-background transition-colors duration-200"
+                    href="#">DOCUMENTATION</a>
+            </div>
+            <button
+                class="font-label-caps text-label-caps border border-primary px-md py-sm hover:bg-primary hover:text-white transition-colors duration-200">UPGRADE</button>
+        </div>
+    </nav>
+    <!-- Main Content -->
+    <main class="flex-grow w-full max-w-[1024px] mx-auto px-md py-xl md:py-xxl">
+        <!-- Header Section -->
+        <header class="mb-xl">
+            <h1 class="font-headline-lg text-headline-lg text-primary mb-md">MARKITDOWN CONVERTER</h1>
+            <div class="w-full h-[1px] bg-primary"></div>
+        </header>
+        <!-- Drop Zone -->
+        <section class="mb-xl">
+            <div class="w-full min-h-[300px] border border-primary bg-[#F4F4F0] flex flex-col items-center justify-center p-xl cursor-pointer hover:bg-surface-container-low transition-colors duration-200 group"
+                id="drop-zone">
+                <span
+                    class="material-symbols-outlined text-[48px] mb-md text-primary group-hover:scale-110 transition-transform duration-200"
+                    data-icon="add" style="font-variation-settings: 'FILL' 0, 'wght' 200;">add</span>
+                <span class="font-label-caps text-label-caps text-primary">SELECT FILE</span>
+                <p class="font-body-md text-body-md text-secondary mt-sm text-center max-w-md">Drag and drop your PDF,
+                    DOCX, or HTML file here, or click to browse.</p>
+            </div>
+        </section>
+        <!-- Action Area -->
+        <section class="flex justify-end">
+            <button
+                class="bg-primary text-white font-label-caps text-label-caps px-xl py-md opacity-30 cursor-not-allowed hover:opacity-30 transition-opacity duration-200"
+                disabled="">
+                CONVERT TO MARKDOWN
+            </button>
+        </section>
+    </main>
+    <!-- Footer -->
+    <footer
+        class="bg-background dark:bg-background full-width bottom-0 border-t border-primary dark:border-on-background flat no shadows mt-xxl w-full">
+        <div class="max-w-[1024px] mx-auto flex flex-col md:flex-row justify-between items-center py-xl px-md w-full">
+            <div class="font-label-caps text-label-caps text-primary dark:text-on-background mb-md md:mb-0">
+                © 2026 MARKITDOWN. ALL RIGHTS RESERVED.
+            </div>
+            <div class="flex space-x-lg font-label-caps text-label-caps">
+                <a class="text-secondary dark:text-secondary-fixed-dim hover:text-primary dark:hover:text-on-background transition-opacity duration-200"
+                    href="#">PRIVACY</a>
+                <a class="text-secondary dark:text-secondary-fixed-dim hover:text-primary dark:hover:text-on-background transition-opacity duration-200"
+                    href="#">TERMS</a>
+                <a class="text-secondary dark:text-secondary-fixed-dim hover:text-primary dark:hover:text-on-background transition-opacity duration-200"
+                    href="#">GITHUB</a>
+            </div>
+        </div>
+    </footer>
+    <script>
+        // Simple micro-interaction for drop zone
+        const dropZone = document.getElementById('drop-zone');
+
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, highlight, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, unhighlight, false);
+        });
+
+        function highlight(e) {
+            dropZone.classList.add('bg-surface-variant');
+        }
+
+        function unhighlight(e) {
+            dropZone.classList.remove('bg-surface-variant');
+        }
+    </script>
+</body>
+
+</html>

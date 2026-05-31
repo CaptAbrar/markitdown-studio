@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <title>MarkItDown - Documentation</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;700&amp;family=JetBrains+Mono:wght@400;700&amp;family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+        rel="stylesheet" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+        rel="stylesheet" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@100..900&amp;family=Libre+Franklin:wght@100..900&amp;display=swap"
+        rel="stylesheet" />
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "primary-container": "#1b1b1b",
+                        "surface-container-lowest": "#ffffff",
+                        "surface": "#f9f9f9",
+                        "secondary-container": "#e2e3df",
+                        "on-primary-fixed": "#1b1b1b",
+                        "on-secondary-fixed-variant": "#454745",
+                        "on-surface-variant": "#4c4546",
+                        "surface-container-high": "#e8e8e8",
+                        "on-secondary-fixed": "#1a1c1a",
+                        "error-container": "#ffdad6",
+                        "surface-container": "#eeeeee",
+                        "surface-container-low": "#f3f3f3",
+                        "on-secondary": "#ffffff",
+                        "tertiary-fixed-dim": "#c6c6c7",
+                        "outline": "#7e7576",
+                        "on-secondary-container": "#636562",
+                        "primary": "#000000",
+                        "on-tertiary-fixed-variant": "#454747",
+                        "secondary-fixed": "#e2e3df",
+                        "on-tertiary-fixed": "#1a1c1c",
+                        "on-error": "#ffffff",
+                        "surface-dim": "#dadada",
+                        "surface-bright": "#f9f9f9",
+                        "error": "#ba1a1a",
+                        "surface-tint": "#5e5e5e",
+                        "inverse-primary": "#c6c6c6",
+                        "surface-container-highest": "#e2e2e2",
+                        "on-tertiary": "#ffffff",
+                        "outline-variant": "#cfc4c5",
+                        "inverse-surface": "#303030",
+                        "on-tertiary-container": "#838484",
+                        "surface-variant": "#e2e2e2",
+                        "secondary-fixed-dim": "#c6c7c3",
+                        "primary-fixed-dim": "#c6c6c6",
+                        "on-background": "#1b1b1b",
+                        "on-primary-container": "#848484",
+                        "inverse-on-surface": "#f1f1f1",
+                        "primary-fixed": "#e2e2e2",
+                        "tertiary": "#000000",
+                        "secondary": "#5d5f5c",
+                        "tertiary-container": "#1a1c1c",
+                        "on-primary": "#ffffff",
+                        "on-primary-fixed-variant": "#474747",
+                        "background": "#f9f9f9",
+                        "on-surface": "#1b1b1b",
+                        "tertiary-fixed": "#e2e2e2",
+                        "on-error-container": "#93000a"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0px",
+                        "lg": "0px",
+                        "xl": "0px",
+                        "full": "0px"
+                    },
+                    "spacing": {
+                        "unit": "16px",
+                        "lg": "32px",
+                        "xl": "64px",
+                        "xxl": "128px",
+                        "margin-mobile": "16px",
+                        "margin-desktop": "64px",
+                        "md": "16px",
+                        "gutter": "32px",
+                        "xs": "4px",
+                        "sm": "8px"
+                    },
+                    "fontFamily": {
+                        "label-caps": ["JetBrains Mono"],
+                        "body-lg": ["Libre Franklin"],
+                        "headline-lg": ["Libre Franklin"],
+                        "headline-md": ["Libre Franklin"],
+                        "display-lg-mobile": ["Libre Franklin"],
+                        "display-lg": ["Libre Franklin"],
+                        "body-md": ["Libre Franklin"],
+                        "code-md": ["JetBrains Mono"]
+                    },
+                    "fontSize": {
+                        "label-caps": ["12px", { "lineHeight": "16px", "letterSpacing": "0.1em", "fontWeight": "700" }],
+                        "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+                        "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+                        "display-lg-mobile": ["48px", { "lineHeight": "52px", "letterSpacing": "-0.04em", "fontWeight": "700" }],
+                        "display-lg": ["72px", { "lineHeight": "80px", "letterSpacing": "-0.04em", "fontWeight": "700" }],
+                        "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+                        "code-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }]
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+    </style>
+</head>
+
+<body class="bg-background text-on-surface antialiased">
+    <!-- TopNavBar -->
+    <nav class="fixed top-0 w-full z-50 bg-background dark:bg-background border-b border-primary">
+        <div class="flex justify-between items-center h-16 px-margin-desktop w-full mx-auto">
+            <a class="font-headline-md text-headline-md font-bold tracking-tighter text-primary" href="#">MARKITDOWN</a>
+            <!-- Desktop Nav -->
+            <div class="hidden md:flex space-x-lg items-center">
+                <a class="font-label-caps text-label-caps text-secondary hover:text-primary transition-colors transition-all duration-75 ease-in-out"
+                    href="#">CONVERTER</a>
+                <a class="font-label-caps text-label-caps text-secondary hover:text-primary transition-colors transition-all duration-75 ease-in-out"
+                    href="#">HISTORY</a>
+                <a class="font-label-caps text-label-caps text-primary border-b-2 border-primary pb-1 transition-all duration-75 ease-in-out"
+                    href="#">DOCUMENTATION</a>
+            </div>
+            <!-- Mobile Menu Button (Hidden on Desktop) -->
+            <div class="md:hidden">
+                <button
+                    class="p-2 border border-primary text-primary hover:bg-primary hover:text-on-primary transition-all duration-75 ease-in-out">
+                    <span class="material-symbols-outlined">menu</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+    <!-- Main Content Layout -->
+    <div class="pt-[64px] min-h-screen flex flex-col md:flex-row max-w-[1440px] mx-auto w-full">
+        <!-- Left Sidebar (Documentation Nav) -->
+        <aside class="w-full md:w-64 border-r border-primary bg-background shrink-0 p-lg hidden md:block">
+            <h2 class="font-label-caps text-label-caps text-primary mb-lg">CONTENTS</h2>
+            <ul class="space-y-md">
+                <li><a class="font-label-caps text-label-caps text-primary block border-b border-primary pb-xs"
+                        href="#">GETTING STARTED</a></li>
+                <li><a class="font-label-caps text-label-caps text-secondary hover:text-primary transition-colors block pb-xs"
+                        href="#">SUPPORTED FORMATS</a></li>
+                <li><a class="font-label-caps text-label-caps text-secondary hover:text-primary transition-colors block pb-xs"
+                        href="#">API REFERENCE</a></li>
+                <li><a class="font-label-caps text-label-caps text-secondary hover:text-primary transition-colors block pb-xs"
+                        href="#">SECURITY</a></li>
+            </ul>
+        </aside>
+        <!-- Main Documentation Canvas -->
+        <main class="flex-1 p-margin-mobile md:p-xl">
+            <header class="mb-xl">
+                <h1 class="font-display-lg-mobile md:font-display-lg text-primary mb-md">GETTING STARTED</h1>
+                <div class="w-full border-b border-primary"></div>
+            </header>
+            <article class="max-w-3xl">
+                <section class="mb-xl">
+                    <h2 class="font-headline-lg text-headline-lg text-primary mb-md">Installation</h2>
+                    <p class="font-body-lg text-body-lg text-on-surface mb-lg">
+                        MarkItDown is available via standard package managers. The core engine runs entirely locally,
+                        ensuring maximum privacy and zero latency during conversion. To begin, install the CLI tool or
+                        the library depending on your implementation requirements.
+                    </p>
+                    <div class="bg-surface-container-lowest border border-primary p-md mb-lg">
+                        <pre><code class="font-code-md text-code-md text-primary">npm install -g markitdown-cli</code></pre>
+                    </div>
+                </section>
+                <div class="w-full border-b border-primary mb-xl"></div>
+                <section class="mb-xl">
+                    <h2 class="font-headline-lg text-headline-lg text-primary mb-md">Basic Usage</h2>
+                    <p class="font-body-lg text-body-lg text-on-surface mb-lg">
+                        Once installed, you can pass any supported document type to the converter. The system will
+                        automatically detect the mime type and output clean, structural Markdown.
+                    </p>
+                    <div class="bg-surface-container-lowest border border-primary p-md mb-lg">
+                        <div
+                            class="font-label-caps text-label-caps text-secondary mb-md border-b border-secondary pb-xs">
+                            EXAMPLE_CONVERSION.JS</div>
+                        <pre><code class="font-code-md text-code-md text-primary">const { MarkItDown } = require('markitdown');
+
+// Initialize the converter
+const converter = new MarkItDown();
+
+// Convert a PDF document
+async function convertDoc() {
+  const result = await converter.process('./annual_report.pdf');
+  console.log(result.markdown);
+}
+
+convertDoc();</code></pre>
+                    </div>
+                </section>
+                <section class="mb-xl">
+                    <h2 class="font-headline-lg text-headline-lg text-primary mb-md">Configuration</h2>
+                    <p class="font-body-lg text-body-lg text-on-surface mb-md">
+                        By default, MarkItDown strips complex styling to favor structural semantic HTML/Markdown. You
+                        can override these defaults via a configuration object.
+                    </p>
+                    <div class="overflow-x-auto border-b border-primary pb-md">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr>
+                                    <th
+                                        class="font-label-caps text-label-caps text-primary border-b border-primary p-sm w-1/3">
+                                        Option</th>
+                                    <th
+                                        class="font-label-caps text-label-caps text-primary border-b border-primary p-sm w-1/3">
+                                        Type</th>
+                                    <th
+                                        class="font-label-caps text-label-caps text-primary border-b border-primary p-sm">
+                                        Description</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td
+                                        class="font-code-md text-code-md text-primary border-b border-outline-variant p-sm">
+                                        preserveImages</td>
+                                    <td
+                                        class="font-code-md text-code-md text-secondary border-b border-outline-variant p-sm">
+                                        boolean</td>
+                                    <td
+                                        class="font-body-md text-body-md text-on-surface border-b border-outline-variant p-sm">
+                                        Extracts and links local image assets.</td>
+                                </tr>
+                                <tr>
+                                    <td
+                                        class="font-code-md text-code-md text-primary border-b border-outline-variant p-sm">
+                                        strictTables</td>
+                                    <td
+                                        class="font-code-md text-code-md text-secondary border-b border-outline-variant p-sm">
+                                        boolean</td>
+                                    <td
+                                        class="font-body-md text-body-md text-on-surface border-b border-outline-variant p-sm">
+                                        Forces strict GFM table compliance.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+                <div class="mt-xxl flex justify-between items-center border-t border-primary pt-lg">
+                    <span class="font-label-caps text-label-caps text-secondary">PREVIOUS: OVERVIEW</span>
+                    <a class="font-label-caps text-label-caps text-primary border border-primary px-lg py-sm hover:bg-primary hover:text-on-primary transition-colors"
+                        href="#">NEXT: SUPPORTED FORMATS →</a>
+                </div>
+            </article>
+        </main>
+    </div>
+    <!-- Footer -->
+    <footer class="w-full border-t border-primary bg-background dark:bg-background mt-xxl">
+        <div class="flex flex-col md:flex-row justify-between items-center py-md px-margin-desktop w-full">
+            <span class="font-label-caps text-label-caps text-primary dark:text-primary font-bold">© 2026
+                MARKITDOWN</span>
+            <div class="flex space-x-lg mt-md md:mt-0">
+                <a class="font-label-caps text-label-caps text-secondary hover:text-primary transition-opacity duration-150"
+                    href="#">Privacy</a>
+                <a class="font-label-caps text-label-caps text-secondary hover:text-primary transition-opacity duration-150"
+                    href="#">Terms</a>
+                <a class="font-label-caps text-label-caps text-secondary hover:text-primary transition-opacity duration-150"
+                    href="#">API</a>
+            </div>
+        </div>
+    </footer>
+</body>
+
+</html>

@@ -1,0 +1,62 @@
+export function formatFileSize(bytes) {
+  if (bytes === 0) return '0 B'
+  const k = 1024
+  const sizes = ['B', 'KB', 'MB', 'GB']
+  const i = Math.floor(Math.log(bytes) / Math.log(k))
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i]
+}
+
+export function formatDate(dateString) {
+  const date = new Date(dateString)
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  const hours = String(date.getHours()).padStart(2, '0')
+  const minutes = String(date.getMinutes()).padStart(2, '0')
+  return `${year}-${month}-${day} ${hours}:${minutes}`
+}
+
+export function getFileExtension(filename) {
+  return filename.split('.').pop().toLowerCase()
+}
+
+export const SUPPORTED_FORMATS = ['pdf', 'docx', 'pptx']
+export const MAX_FILE_SIZE = 8 * 1024 * 1024 // 8MB
+
+export function validateFile(file) {
+  const ext = getFileExtension(file.name)
+  if (!SUPPORTED_FORMATS.includes(ext)) {
+    return { valid: false, error: `Unsupported format: .${ext}. Supported: ${SUPPORTED_FORMATS.join(', ')}` }
+  }
+  if (file.size > MAX_FILE_SIZE) {
+    return { valid: false, error: `File too large (${formatFileSize(file.size)}). Maximum: ${formatFileSize(MAX_FILE_SIZE)}` }
+  }
+  return { valid: true, error: null }
+}
+
+export function downloadMarkdown(content, filename) {
+  const blob = new Blob([content], { type: 'text/markdown' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename.replace(/\.[^.]+$/, '.md')
+  document.body.appendChild(a)
+  a.click()
+  document.body.removeChild(a)
+  URL.revokeObjectURL(url)
+}
+
+export async function copyToClipboard(text) {
+  try {
+    await navigator.clipboard.writeText(text)
+    return true
+  } catch {
+    const textarea = document.createElement('textarea')
+    textarea.value = text
+    document.body.appendChild(textarea)
+    textarea.select()
+    document.execCommand('copy')
+    document.body.removeChild(textarea)
+    return true
+  }
+}
