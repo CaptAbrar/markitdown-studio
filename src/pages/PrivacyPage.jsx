@@ -14,8 +14,8 @@ export default function PrivacyPage() {
         <section>
           <h2 className="text-headline-md font-bold mb-md uppercase">1. Information We Collect</h2>
           <p>
-            When you use MarkItDown, we process your files entirely within your web browser. 
-            <strong> We do not upload, store, or transmit your files to any external servers.</strong> 
+            When you use MarkItDown, provided by <strong>NeoSparkX Software Agency</strong>, we process your files entirely within your web browser. 
+            <strong> We do not upload, store, or transmit your files to any external servers. </strong> 
             All document conversion happens locally on your device.
           </p>
         </section>
@@ -23,7 +23,7 @@ export default function PrivacyPage() {
         <section>
           <h2 className="text-headline-md font-bold mb-md uppercase">2. Use of Information</h2>
           <p>
-            If you create an account to access Pro features or save your conversion history, we collect 
+            If you create an account to save your conversion history, we collect 
             your email address and basic profile information solely for authentication and providing the service.
           </p>
         </section>
@@ -31,8 +31,8 @@ export default function PrivacyPage() {
         <section>
           <h2 className="text-headline-md font-bold mb-md uppercase">3. Local Storage</h2>
           <p>
-            We may use local storage in your browser to save your preferences and conversion history 
-            so that you can access them later. You can clear this data at any time through your browser settings.
+            We may use local storage in your browser to save your preferences and session state 
+            so that you can access them seamlessly. You can clear this data at any time through your browser settings.
           </p>
         </section>
 
@@ -45,17 +45,27 @@ export default function PrivacyPage() {
         </section>
 
         <section>
-          <h2 className="text-headline-md font-bold mb-md uppercase">5. Changes to This Policy</h2>
+          <h2 className="text-headline-md font-bold mb-md uppercase">5. Open Source Acknowledgement</h2>
           <p>
-            We may update our Privacy Policy from time to time. We will notify you of any changes by posting 
+            This site and its core conversion functionality have been made based on the open-source Microsoft MarkItDown repository: 
+            <a href="https://github.com/microsoft/markitdown" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline ml-1">
+              https://github.com/microsoft/markitdown
+            </a>.
+          </p>
+        </section>
+
+        <section>
+          <h2 className="text-headline-md font-bold mb-md uppercase">6. Changes to This Policy</h2>
+          <p>
+            NeoSparkX Software Agency reserves the right to update this Privacy Policy from time to time. We will notify you of any changes by posting 
             the new Privacy Policy on this page.
           </p>
         </section>
 
         <section>
-          <h2 className="text-headline-md font-bold mb-md uppercase">6. Contact Us</h2>
+          <h2 className="text-headline-md font-bold mb-md uppercase">7. Contact Us</h2>
           <p>
-            If you have any questions about this Privacy Policy, please contact us at support@markitdown.com.
+            If you have any questions about this Privacy Policy, please contact us at support@neosparkx.com.
           </p>
         </section>
       </div>
