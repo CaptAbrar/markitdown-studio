@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MarkItDown Companion</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div id="popup-root">
+    <!-- Header -->
+    <header id="popup-header">
+      <div class="header-brand">
+        <span class="material-symbols-outlined header-icon">description</span>
+        <h1 class="header-title">MARKITDOWN</h1>
+      </div>
+      <span class="header-badge text-label-caps">COMPANION</span>
+    </header>
+
+    <!-- Tab Navigation -->
+    <nav id="tab-nav">
+      <button class="tab-btn active" data-tab="files">
+        <span class="material-symbols-outlined tab-icon">folder</span>
+        <span class="tab-label">FILES</span>
+      </button>
+      <button class="tab-btn" data-tab="monitor">
+        <span class="material-symbols-outlined tab-icon">monitoring</span>
+        <span class="tab-label">TOKENS</span>
+      </button>
+      <button class="tab-btn" data-tab="export">
+        <span class="material-symbols-outlined tab-icon">download</span>
+        <span class="tab-label">EXPORT</span>
+      </button>
+    </nav>
+
+    <!-- Tab Content: Files -->
+    <div id="tab-files" class="tab-content active">
+      <div id="files-empty" class="empty-state">
+        <span class="material-symbols-outlined empty-icon">folder_off</span>
+        <p class="empty-title">NO SAVED FILES</p>
+        <p class="empty-subtitle">Convert documents on MarkItDown and click "Save to Extension" to sync files here.</p>
+      </div>
+      <div id="files-list" class="files-list" style="display:none;"></div>
+    </div>
+
+    <!-- Tab Content: Token Monitor -->
+    <div id="tab-monitor" class="tab-content">
+      <div class="monitor-section">
+        <div class="monitor-header">
+          <span class="material-symbols-outlined">neurology</span>
+          <h3 class="monitor-title">CLAUDE</h3>
+        </div>
+        <div class="usage-bar-container">
+          <div class="usage-bar-track">
+            <div id="claude-usage-bar" class="usage-bar-fill" style="width: 0%"></div>
+          </div>
+          <div class="usage-meta">
+            <span id="claude-usage-pct" class="usage-pct">—</span>
+            <span id="claude-usage-status" class="usage-status">WAITING FOR DATA</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="monitor-section">
+        <div class="monitor-header">
+          <span class="material-symbols-outlined">auto_awesome</span>
+          <h3 class="monitor-title">GEMINI</h3>
+        </div>
+        <div class="usage-bar-container">
+          <div class="usage-bar-track">
+            <div id="gemini-usage-bar" class="usage-bar-fill" style="width: 0%"></div>
+          </div>
+          <div class="usage-meta">
+            <span id="gemini-usage-pct" class="usage-pct">—</span>
+            <span id="gemini-usage-status" class="usage-status">WAITING FOR DATA</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="threshold-warning" class="threshold-warning" style="display:none;">
+        <div class="warning-header">
+          <span class="material-symbols-outlined warning-icon">warning</span>
+          <span class="warning-title">APPROACHING LIMIT (90%+)</span>
+        </div>
+        <p class="warning-body">Generate a summary of your current chat so you can continue in another LLM or new session.</p>
+        <div class="prompt-selector">
+          <label class="prompt-label">CONTEXT TYPE:</label>
+          <select id="prompt-context-select" class="prompt-select">
+            <option value="normal">General</option>
+            <option value="study">Study / Research</option>
+            <option value="coding">Coding / Development</option>
+            <option value="project">Project Management</option>
+          </select>
+        </div>
+        <button id="copy-summary-prompt-btn" class="action-btn primary-btn">
+          <span class="material-symbols-outlined btn-icon">content_copy</span>
+          COPY SUMMARY PROMPT
+        </button>
+      </div>
+    </div>
+
+    <!-- Tab Content: Export Chat -->
+    <div id="tab-export" class="tab-content">
+      <p class="export-description">Export the current AI chat from the active tab.</p>
+
+      <div id="export-platform" class="export-platform">
+        <span class="material-symbols-outlined">language</span>
+        <span id="detected-platform" class="platform-name">DETECTING PLATFORM...</span>
+      </div>
+
+      <div class="export-actions">
+        <button id="export-md-btn" class="action-btn">
+          <span class="material-symbols-outlined btn-icon">markdown</span>
+          EXPORT AS MARKDOWN
+        </button>
+        <button id="export-pdf-btn" class="action-btn">
+          <span class="material-symbols-outlined btn-icon">picture_as_pdf</span>
+          EXPORT AS PDF
+        </button>
+      </div>
+
+      <div id="export-status" class="export-status" style="display:none;">
+        <span class="material-symbols-outlined status-icon">check_circle</span>
+        <span class="status-text">EXPORT COMPLETE</span>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <footer id="popup-footer">
+      <span class="footer-text">markitdown.app</span>
+      <span class="footer-version">v1.0.0</span>
+    </footer>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

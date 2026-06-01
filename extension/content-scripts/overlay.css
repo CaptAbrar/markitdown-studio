@@ -1,0 +1,282 @@
+/* ===== MarkItDown Companion — Content Script Overlay Styles ===== */
+/* Injected UI elements on Claude, ChatGPT, and Gemini pages */
+/* Neo-Brutalist design consistent with MarkItDown brand */
+
+/* ===== Reset for injected elements ===== */
+.markitdown-overlay,
+.markitdown-overlay * {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  border-radius: 0 !important;
+  font-family: 'Segoe UI', -apple-system, system-ui, sans-serif;
+}
+
+/* ===== Token Usage Bar ===== */
+.markitdown-usage-bar {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 680px;
+  z-index: 99999;
+  padding: 6px 12px;
+  background: #F4F4F0;
+  border: 2px solid #000;
+  border-bottom: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  opacity: 0.92;
+  transition: opacity 0.2s ease;
+}
+
+.markitdown-usage-bar:hover {
+  opacity: 1;
+}
+
+.markitdown-usage-label {
+  font-weight: 700;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #000;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.markitdown-usage-track {
+  flex: 1;
+  height: 8px;
+  background: #e2e2e2;
+  border: 1px solid #000;
+  position: relative;
+  overflow: hidden;
+}
+
+.markitdown-usage-fill {
+  height: 100%;
+  background: #000;
+  transition: width 0.5s ease, background-color 0.3s ease;
+}
+
+.markitdown-usage-fill.warning {
+  background: #E65100;
+}
+
+.markitdown-usage-fill.critical {
+  background: #D32F2F;
+  animation: markitdown-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes markitdown-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+.markitdown-usage-pct {
+  font-weight: 700;
+  font-size: 12px;
+  color: #000;
+  min-width: 42px;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.markitdown-usage-close {
+  background: none;
+  border: 1px solid #000;
+  color: #000;
+  cursor: pointer;
+  padding: 2px 4px;
+  font-size: 14px;
+  line-height: 1;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.markitdown-usage-close:hover {
+  background: #000;
+  color: #fff;
+}
+
+/* ===== 90% Threshold Warning Panel ===== */
+.markitdown-warning-panel {
+  position: fixed;
+  bottom: 36px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 680px;
+  z-index: 99998;
+  background: #FFF3E0;
+  border: 2px solid #E65100;
+  padding: 14px;
+  animation: markitdown-slide-up 0.3s ease-out;
+}
+
+@keyframes markitdown-slide-up {
+  from { transform: translateX(-50%) translateY(20px); opacity: 0; }
+  to { transform: translateX(-50%) translateY(0); opacity: 1; }
+}
+
+.markitdown-warning-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.markitdown-warning-title {
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #E65100;
+}
+
+.markitdown-warning-body {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #BF360C;
+  margin-bottom: 10px;
+}
+
+.markitdown-prompt-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.markitdown-prompt-select {
+  font-size: 11px;
+  padding: 4px 8px;
+  border: 1px solid #000;
+  background: #fff;
+  color: #000;
+  cursor: pointer;
+  flex: 1;
+}
+
+.markitdown-copy-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 2px solid #E65100;
+  background: #E65100;
+  color: #fff;
+  font-weight: 700;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.markitdown-copy-btn:hover {
+  background: #BF360C;
+  border-color: #BF360C;
+}
+
+.markitdown-dismiss-btn {
+  background: none;
+  border: 1px solid #E65100;
+  color: #E65100;
+  cursor: pointer;
+  padding: 2px 6px;
+  font-size: 12px;
+  line-height: 1;
+  transition: all 0.15s ease;
+}
+
+.markitdown-dismiss-btn:hover {
+  background: #E65100;
+  color: #fff;
+}
+
+/* ===== Export Buttons (injected near chatbox) ===== */
+.markitdown-export-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 8px;
+  padding: 4px 6px;
+  z-index: 9999;
+  width: fit-content;
+  border-radius: 30px !important; /* Perfect floating pill shape */
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  background: #1e293b !important; /* Solid dark-slate background to completely block scrolling text behind it */
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18), 0 2px 4px rgba(0, 0, 0, 0.08);
+}
+
+.markitdown-export-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  color: #f8fafc !important; /* High-contrast white text for perfect visibility */
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  white-space: nowrap;
+  border-radius: 20px !important; /* Pill shaped buttons inside the pill container */
+}
+
+.markitdown-export-btn:hover {
+  background: rgba(255, 255, 255, 0.15) !important;
+  border-color: rgba(255, 255, 255, 0.3) !important;
+  transform: translateY(-1px);
+}
+
+.markitdown-export-btn:active {
+  transform: translateY(0);
+}
+
+.markitdown-export-btn svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* ===== Toast notification ===== */
+.markitdown-toast {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 100000;
+  background: #000;
+  color: #fff;
+  padding: 10px 16px;
+  border: 2px solid #000;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  animation: markitdown-toast-in 0.3s ease-out;
+  max-width: 300px;
+}
+
+@keyframes markitdown-toast-in {
+  from { transform: translateY(-10px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.markitdown-toast.success {
+  background: #000;
+  border-color: #000;
+}
+
+.markitdown-toast.error {
+  background: #D32F2F;
+  border-color: #D32F2F;
+}

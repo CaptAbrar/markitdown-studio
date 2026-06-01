@@ -1,0 +1,65 @@
+{
+  "manifest_version": 3,
+  "name": "MarkItDown Companion",
+  "version": "1.0.0",
+  "description": "Sync markdown files from MarkItDown, track AI token usage, and export chats from Claude, ChatGPT & Gemini.",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "tabs",
+    "downloads",
+    "offscreen"
+  ],
+  "host_permissions": [
+    "https://claude.ai/*",
+    "https://chatgpt.com/*",
+    "https://gemini.google.com/*"
+  ],
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "background": {
+    "service_worker": "background/service-worker.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://claude.ai/*"],
+      "js": ["lib/token-counter.js", "lib/exporter.js", "lib/prompts.js", "content-scripts/claude.js"],
+      "css": ["content-scripts/overlay.css"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://chatgpt.com/*"],
+      "js": ["lib/exporter.js", "lib/prompts.js", "content-scripts/chatgpt.js"],
+      "css": ["content-scripts/overlay.css"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://gemini.google.com/*"],
+      "js": ["lib/token-counter.js", "lib/exporter.js", "lib/prompts.js", "content-scripts/gemini.js"],
+      "css": ["content-scripts/overlay.css"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["http://localhost:*/*", "https://*.pages.dev/*", "https://*.workers.dev/*"],
+      "js": ["content-scripts/webapp-bridge.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["icons/*"],
+      "matches": ["<all_urls>"]
+    }
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

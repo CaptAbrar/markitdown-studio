@@ -1,3 +1,5 @@
+import JSZip from 'jszip'
+
 export function formatFileSize(bytes) {
   if (bytes === 0) return '0 B'
   const k = 1024
@@ -59,4 +61,31 @@ export async function copyToClipboard(text) {
     document.body.removeChild(textarea)
     return true
   }
+}
+
+export async function downloadAllAsZip(results) {
+  const zip = new JSZip()
+  let hasFiles = false
+
+  results.forEach((res, idx) => {
+    if (!res.error && res.markdown) {
+      const filename = res.fileName.replace(/\.[^.]+$/, '.md')
+      // Ensure unique filenames
+      const uniqueName = zip.file(filename) ? `${filename.replace('.md', '')}_${idx}.md` : filename
+      zip.file(uniqueName, res.markdown)
+      hasFiles = true
+    }
+  })
+
+  if (!hasFiles) return
+
+  const content = await zip.generateAsync({ type: 'blob' })
+  const url = URL.createObjectURL(content)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `markitdown_export_${Date.now()}.zip`
+  document.body.appendChild(a)
+  a.click()
+  document.body.removeChild(a)
+  URL.revokeObjectURL(url)
 }

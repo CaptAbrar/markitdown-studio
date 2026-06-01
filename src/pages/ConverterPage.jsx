@@ -3,8 +3,9 @@ import DropZone from '../components/DropZone'
 import ProcessingLoader from '../components/ProcessingLoader'
 import CodeViewer from '../components/CodeViewer'
 import FileMetaCard from '../components/FileMetaCard'
+import LLMSendButtons from '../components/LLMSendButtons'
 import { useFileConverter } from '../hooks/useFileConverter'
-import { downloadMarkdown, formatFileSize } from '../lib/utils'
+import { downloadMarkdown, formatFileSize, downloadAllAsZip } from '../lib/utils'
 
 export default function ConverterPage() {
   const {
@@ -132,13 +133,27 @@ export default function ConverterPage() {
           </div>
         </div>
 
+        {/* Send to LLM */}
+        <LLMSendButtons results={results} />
+
         {/* Bottom Action Area */}
         <div className="mt-xl border-t border-primary pt-xl flex flex-col sm:flex-row justify-end gap-md">
+          {results.filter(r => !r.error && r.markdown).length > 1 && (
+            <button
+              onClick={() => downloadAllAsZip(results)}
+              className="text-label-caps flex items-center justify-center gap-xs text-primary bg-surface-container-lowest border-2 border-primary px-md py-sm hover:bg-primary hover:text-on-primary transition-colors duration-200"
+              id="download-zip-btn"
+            >
+              <span className="material-symbols-outlined text-[18px]">folder_zip</span>
+              DOWNLOAD ALL (ZIP)
+            </button>
+          )}
           <button
             onClick={reset}
-            className="text-label-caps text-primary bg-transparent border border-primary px-md py-sm hover:bg-primary hover:text-on-primary transition-colors duration-200"
+            className="text-label-caps flex items-center justify-center gap-xs text-primary bg-transparent border-2 border-primary px-md py-sm hover:bg-primary hover:text-on-primary transition-colors duration-200"
             id="new-conversion-btn"
           >
+            <span className="material-symbols-outlined text-[18px]">refresh</span>
             START NEW CONVERSION
           </button>
         </div>
