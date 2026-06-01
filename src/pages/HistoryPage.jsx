@@ -6,36 +6,6 @@ export default function HistoryPage() {
   const { conversions, loading, page, totalPages, nextPage, prevPage } = useConversionHistory()
   const navigate = useNavigate()
 
-  // Mocking Pro user check since auth is currently anonymous/mocked
-  const isProUser = false
-
-  if (!isProUser) {
-    return (
-      <main className="flex-grow w-full max-w-[1024px] mx-auto px-md py-xl md:py-xxl">
-        {/* Header */}
-        <header className="mb-xl">
-          <h1 className="text-display-lg-mobile md:text-display-lg text-primary uppercase border-b border-primary pb-sm mb-lg">
-            CONVERSION HISTORY
-          </h1>
-        </header>
-
-        <div className="py-xxl flex flex-col items-center justify-center gap-md border-b border-primary">
-          <span className="material-symbols-outlined text-[48px] text-primary">lock</span>
-          <p className="text-headline-md text-primary font-bold uppercase">PRO FEATURE</p>
-          <p className="text-body-md text-secondary max-w-md text-center">
-            Conversion history is only available for Pro users. Upgrade to access your previous conversions, along with support for advanced file types like Images, Audio, and Excel.
-          </p>
-          <button
-            onClick={() => navigate('/upgrade')}
-            className="text-label-caps text-on-primary bg-primary border border-primary px-lg py-sm hover:bg-surface-container-lowest hover:text-primary transition-colors mt-sm"
-          >
-            UPGRADE TO PRO
-          </button>
-        </div>
-      </main>
-    )
-  }
-
   return (
     <main className="flex-grow w-full max-w-[1024px] mx-auto px-md py-xl md:py-xxl">
       {/* Header */}
@@ -96,12 +66,11 @@ export default function HistoryPage() {
                 <div className="col-span-6 md:col-span-2 flex justify-end gap-sm">
                   <button
                     onClick={() => {
-                      // Could navigate to result view — for now, copy to clipboard
                       navigator.clipboard.writeText(item.markdown_output || '')
                     }}
                     className="bg-transparent border border-primary text-primary text-label-caps px-sm py-xs hover:bg-primary hover:text-on-primary transition-colors"
                   >
-                    VIEW
+                    COPY
                   </button>
                   <button
                     onClick={() => downloadMarkdown(item.markdown_output || '', item.file_name)}

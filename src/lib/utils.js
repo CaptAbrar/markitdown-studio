@@ -20,8 +20,8 @@ export function getFileExtension(filename) {
   return filename.split('.').pop().toLowerCase()
 }
 
-export const SUPPORTED_FORMATS = ['pdf', 'docx', 'pptx']
-export const MAX_FILE_SIZE = 8 * 1024 * 1024 // 8MB
+export const SUPPORTED_FORMATS = ['pdf', 'docx', 'pptx', 'xlsx', 'xls', 'csv', 'json', 'xml', 'html', 'htm', 'txt', 'md', 'epub']
+export const MAX_FILE_SIZE = 16 * 1024 * 1024 // 16MB
 
 export function validateFile(file) {
   const ext = getFileExtension(file.name)

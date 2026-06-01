@@ -67,14 +67,14 @@ export default function DropZone({ onFileSelect, disabled }) {
       </span>
       <span className="text-label-caps text-primary">SELECT FILE</span>
       <p className="text-body-md text-secondary mt-sm text-center max-w-md">
-        Drag and drop your PDF, DOCX, or PPTX file here, or click to browse.
+        Drag and drop your file here, or click to browse. Supports PDF, DOCX, PPTX, XLSX, CSV, JSON, XML, HTML, TXT, EPUB.
       </p>
 
       <input
         ref={fileInputRef}
         type="file"
         className="hidden"
-        accept=".pdf,.docx,.pptx"
+        accept=".pdf,.docx,.pptx,.xlsx,.xls,.csv,.json,.xml,.html,.htm,.txt,.md,.epub"
         onChange={handleFileChange}
         disabled={disabled}
         id="file-input"

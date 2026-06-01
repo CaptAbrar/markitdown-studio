@@ -45,17 +45,21 @@ export function useFileConverter() {
       setResult(conversionResult)
       setState('result')
 
-      // Save to Supabase (fire and forget for anonymous)
+      // Save to Supabase with user_id (RLS handles ownership)
       try {
-        await supabase.from('conversions').insert({
-          file_name: conversionResult.fileName,
-          file_size: conversionResult.fileSize,
-          file_type: conversionResult.fileType,
-          page_count: conversionResult.pageCount,
-          processing_time_ms: conversionResult.processingTimeMs,
-          markdown_output: conversionResult.markdown,
-          status: 'success',
-        })
+        const { data: { user } } = await supabase.auth.getUser()
+        if (user) {
+          await supabase.from('conversions').insert({
+            user_id: user.id,
+            file_name: conversionResult.fileName,
+            file_size: conversionResult.fileSize,
+            file_type: conversionResult.fileType,
+            page_count: conversionResult.pageCount,
+            processing_time_ms: conversionResult.processingTimeMs,
+            markdown_output: conversionResult.markdown,
+            status: 'success',
+          })
+        }
       } catch {
         // Silent fail for DB save — don't block user
       }

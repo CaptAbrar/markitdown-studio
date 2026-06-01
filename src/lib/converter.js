@@ -1,5 +1,6 @@
 import * as mammoth from 'mammoth'
 import * as pdfjsLib from 'pdfjs-dist'
+import * as XLSX from 'xlsx'
 
 // Configure PDF.js worker
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
@@ -7,14 +8,154 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
   import.meta.url
 ).toString()
 
-/**
- * Convert a PDF file to Markdown text
- */
+// ─── Shared HTML → Markdown utility ─────────────────────────────────
+// Inspired by MarkItDown's _CustomMarkdownify — converts HTML to clean Markdown
+
+function htmlToMarkdown(html) {
+  const parser = new DOMParser()
+  const doc = parser.parseFromString(html, 'text/html')
+  return nodeToMarkdown(doc.body).trim()
+}
+
+function nodeToMarkdown(node) {
+  if (node.nodeType === Node.TEXT_NODE) {
+    return node.textContent.replace(/\s+/g, ' ')
+  }
+
+  if (node.nodeType !== Node.ELEMENT_NODE) return ''
+
+  const tag = node.tagName.toLowerCase()
+  const children = Array.from(node.childNodes).map(nodeToMarkdown).join('')
+
+  switch (tag) {
+    case 'h1': return `\n# ${children.trim()}\n\n`
+    case 'h2': return `\n## ${children.trim()}\n\n`
+    case 'h3': return `\n### ${children.trim()}\n\n`
+    case 'h4': return `\n#### ${children.trim()}\n\n`
+    case 'h5': return `\n##### ${children.trim()}\n\n`
+    case 'h6': return `\n###### ${children.trim()}\n\n`
+    case 'p': return `\n${children.trim()}\n\n`
+    case 'br': return '\n'
+    case 'hr': return '\n---\n\n'
+    case 'strong':
+    case 'b': return `**${children.trim()}**`
+    case 'em':
+    case 'i': return `*${children.trim()}*`
+    case 'code': return `\`${children.trim()}\``
+    case 'pre': return `\n\`\`\`\n${node.textContent.trim()}\n\`\`\`\n\n`
+    case 'blockquote': return `\n> ${children.trim().replace(/\n/g, '\n> ')}\n\n`
+    case 'a': {
+      const href = node.getAttribute('href') || ''
+      return `[${children.trim()}](${href})`
+    }
+    case 'img': {
+      const alt = node.getAttribute('alt') || 'image'
+      const src = node.getAttribute('src') || ''
+      return `![${alt}](${src})`
+    }
+    case 'ul':
+    case 'ol': return `\n${children}\n`
+    case 'li': {
+      const isOrdered = node.parentElement?.tagName.toLowerCase() === 'ol'
+      const siblings = Array.from(node.parentElement?.children || [])
+      const index = siblings.indexOf(node) + 1
+      const prefix = isOrdered ? `${index}. ` : '- '
+      return `${prefix}${children.trim()}\n`
+    }
+    case 'table': return `\n${convertTableElement(node)}\n\n`
+    case 'thead':
+    case 'tbody':
+    case 'tfoot':
+    case 'tr':
+    case 'td':
+    case 'th':
+      return children
+    case 'div':
+    case 'section':
+    case 'article':
+    case 'main':
+    case 'span':
+    case 'nav':
+    case 'header':
+    case 'footer':
+      return children
+    case 'script':
+    case 'style':
+    case 'link':
+    case 'meta':
+      return ''
+    default:
+      return children
+  }
+}
+
+function convertTableElement(tableNode) {
+  const rows = Array.from(tableNode.querySelectorAll('tr'))
+  if (rows.length === 0) return ''
+
+  const matrix = rows.map(row =>
+    Array.from(row.querySelectorAll('th, td')).map(cell =>
+      cell.textContent.trim().replace(/\|/g, '\\|').replace(/\n/g, ' ')
+    )
+  )
+
+  // Normalize column count
+  const maxCols = Math.max(...matrix.map(r => r.length))
+  matrix.forEach(row => {
+    while (row.length < maxCols) row.push('')
+  })
+
+  if (matrix.length === 0 || maxCols === 0) return ''
+
+  const header = matrix[0]
+  const separator = header.map(() => '---')
+  const body = matrix.slice(1)
+
+  const lines = [
+    '| ' + header.join(' | ') + ' |',
+    '| ' + separator.join(' | ') + ' |',
+    ...body.map(row => '| ' + row.join(' | ') + ' |')
+  ]
+
+  return lines.join('\n')
+}
+
+// ─── PDF Converter ───────────────────────────────────────────────────
+// Inspired by MarkItDown's PdfConverter: table detection, partial-numbering merge
+
+const PARTIAL_NUMBERING_RE = /^\.\d+$/
+
+function mergePartialNumberingLines(text) {
+  const lines = text.split('\n')
+  const result = []
+  let i = 0
+
+  while (i < lines.length) {
+    const stripped = lines[i].trim()
+    if (PARTIAL_NUMBERING_RE.test(stripped)) {
+      let j = i + 1
+      while (j < lines.length && !lines[j].trim()) j++
+      if (j < lines.length) {
+        result.push(`${stripped} ${lines[j].trim()}`)
+        i = j + 1
+      } else {
+        result.push(lines[i])
+        i++
+      }
+    } else {
+      result.push(lines[i])
+      i++
+    }
+  }
+
+  return result.join('\n')
+}
+
 async function convertPdf(file) {
   const arrayBuffer = await file.arrayBuffer()
   const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise
   const totalPages = pdf.numPages
-  let markdownLines = []
+  const markdownLines = []
 
   markdownLines.push(`# ${file.name.replace(/\.pdf$/i, '')}`)
   markdownLines.push('')
@@ -23,20 +164,66 @@ async function convertPdf(file) {
     const page = await pdf.getPage(i)
     const textContent = await page.getTextContent()
 
-    let lastY = null
-    let line = ''
+    markdownLines.push(`<!-- Page ${i} -->`)
+    markdownLines.push('')
+
+    // Group items by Y position to detect rows/columns for table-like content
+    const yTolerance = 5
+    const rowsByY = new Map()
 
     for (const item of textContent.items) {
-      if (item.str.trim() === '') continue
-
-      if (lastY !== null && Math.abs(item.transform[5] - lastY) > 2) {
-        if (line.trim()) markdownLines.push(line.trim())
-        line = ''
-      }
-      line += item.str + ' '
-      lastY = item.transform[5]
+      if (!item.str.trim()) continue
+      const yKey = Math.round(item.transform[5] / yTolerance) * yTolerance
+      if (!rowsByY.has(yKey)) rowsByY.set(yKey, [])
+      rowsByY.get(yKey).push(item)
     }
-    if (line.trim()) markdownLines.push(line.trim())
+
+    const sortedYKeys = Array.from(rowsByY.keys()).sort((a, b) => b - a)
+
+    // Heuristic: detect if page has tabular data (multiple rows with consistent column count)
+    const rowData = sortedYKeys.map(yKey => {
+      const items = rowsByY.get(yKey).sort((a, b) => a.transform[4] - b.transform[4])
+      return items.map(it => it.str.trim()).filter(Boolean)
+    })
+
+    const multiColumnRows = rowData.filter(r => r.length >= 2)
+    const isTabular = multiColumnRows.length >= 3 &&
+      multiColumnRows.length > rowData.length * 0.4
+
+    if (isTabular) {
+      // Render as Markdown table
+      const maxCols = Math.max(...rowData.map(r => r.length))
+      const normalizedRows = rowData.map(row => {
+        while (row.length < maxCols) row.push('')
+        return row
+      })
+
+      if (normalizedRows.length > 0) {
+        const header = normalizedRows[0]
+        const sep = header.map(() => '---')
+        markdownLines.push('| ' + header.join(' | ') + ' |')
+        markdownLines.push('| ' + sep.join(' | ') + ' |')
+        for (let r = 1; r < normalizedRows.length; r++) {
+          markdownLines.push('| ' + normalizedRows[r].join(' | ') + ' |')
+        }
+        markdownLines.push('')
+      }
+    } else {
+      // Standard text extraction with line-break detection
+      let lastY = null
+      let line = ''
+
+      for (const item of textContent.items) {
+        if (item.str.trim() === '') continue
+        if (lastY !== null && Math.abs(item.transform[5] - lastY) > 2) {
+          if (line.trim()) markdownLines.push(line.trim())
+          line = ''
+        }
+        line += item.str + ' '
+        lastY = item.transform[5]
+      }
+      if (line.trim()) markdownLines.push(line.trim())
+    }
 
     if (i < totalPages) {
       markdownLines.push('')
@@ -45,20 +232,37 @@ async function convertPdf(file) {
     }
   }
 
-  return {
-    markdown: markdownLines.join('\n'),
-    pageCount: totalPages,
-  }
+  const rawMarkdown = markdownLines.join('\n')
+  const markdown = mergePartialNumberingLines(rawMarkdown)
+
+  return { markdown, pageCount: totalPages }
 }
 
-/**
- * Convert a DOCX file to Markdown text
- */
+// ─── DOCX Converter ──────────────────────────────────────────────────
+// Uses mammoth (same as MarkItDown) with style-map support
+
 async function convertDocx(file) {
   const arrayBuffer = await file.arrayBuffer()
-  const result = await mammoth.convertToMarkdown({ arrayBuffer })
 
-  let markdown = result.value
+  const styleMap = [
+    "p[style-name='Title'] => h1:fresh",
+    "p[style-name='Subtitle'] => h2:fresh",
+    "p[style-name='Heading 1'] => h1:fresh",
+    "p[style-name='Heading 2'] => h2:fresh",
+    "p[style-name='Heading 3'] => h3:fresh",
+    "p[style-name='Heading 4'] => h4:fresh",
+    "p[style-name='Heading 5'] => h5:fresh",
+    "p[style-name='Heading 6'] => h6:fresh",
+  ]
+
+  const result = await mammoth.convertToHtml({
+    arrayBuffer,
+    styleMap: styleMap.join('\n'),
+  })
+
+  // Convert mammoth's HTML output to Markdown using our shared utility
+  let markdown = htmlToMarkdown(result.value)
+
   if (result.messages.length > 0) {
     const warnings = result.messages
       .filter(m => m.type === 'warning')
@@ -69,16 +273,12 @@ async function convertDocx(file) {
     }
   }
 
-  return {
-    markdown,
-    pageCount: null,
-  }
+  return { markdown, pageCount: null }
 }
 
-/**
- * Convert a PPTX file to Markdown text
- * Uses JSZip-based extraction of slide XML content
- */
+// ─── PPTX Converter ──────────────────────────────────────────────────
+// Inspired by MarkItDown: slide titles, table extraction, slide comments
+
 async function convertPptx(file) {
   const arrayBuffer = await file.arrayBuffer()
   const JSZip = (await import('jszip')).default
@@ -92,22 +292,79 @@ async function convertPptx(file) {
       return numA - numB
     })
 
-  let markdownLines = []
+  const markdownLines = []
   markdownLines.push(`# ${file.name.replace(/\.pptx$/i, '')}`)
   markdownLines.push('')
 
   for (let i = 0; i < slideFiles.length; i++) {
     const slideXml = await zip.files[slideFiles[i]].async('text')
-    const textContent = extractTextFromXml(slideXml)
+    const parser = new DOMParser()
+    const doc = parser.parseFromString(slideXml, 'text/xml')
 
-    markdownLines.push(`## Slide ${i + 1}`)
+    markdownLines.push(`<!-- Slide number: ${i + 1} -->`)
     markdownLines.push('')
 
+    // Extract slide title (first shape with title-like properties)
+    const titleEl = doc.querySelector('*|sp *|nvSpPr *|nvPr *|ph[type="title"], *|sp *|nvSpPr *|nvPr *|ph[type="ctrTitle"]')
+    let slideTitle = null
+    if (titleEl) {
+      const spEl = titleEl.closest('sp') || findAncestor(titleEl, 'sp')
+      if (spEl) {
+        const titleTexts = extractDrawingMlText(spEl)
+        if (titleTexts.length > 0) slideTitle = titleTexts.join(' ')
+      }
+    }
+
+    if (slideTitle) {
+      markdownLines.push(`## ${slideTitle}`)
+    } else {
+      markdownLines.push(`## Slide ${i + 1}`)
+    }
+    markdownLines.push('')
+
+    // Extract tables from slide
+    const tables = doc.querySelectorAll('*')
+    const tblElements = Array.from(tables).filter(el => el.localName === 'tbl' && el.namespaceURI?.includes('drawingml'))
+
+    for (const tbl of tblElements) {
+      const tableRows = Array.from(tbl.children).filter(el => el.localName === 'tr')
+      if (tableRows.length > 0) {
+        const matrix = tableRows.map(tr => {
+          const cells = Array.from(tr.children).filter(el => el.localName === 'tc')
+          return cells.map(tc => {
+            const texts = []
+            const tEls = tc.querySelectorAll('*')
+            for (const el of tEls) {
+              if (el.localName === 't' && el.namespaceURI?.includes('drawingml')) {
+                texts.push(el.textContent)
+              }
+            }
+            return texts.join(' ').trim().replace(/\|/g, '\\|')
+          })
+        })
+
+        const maxCols = Math.max(...matrix.map(r => r.length))
+        matrix.forEach(row => { while (row.length < maxCols) row.push('') })
+
+        if (matrix.length > 0 && maxCols > 0) {
+          const header = matrix[0]
+          markdownLines.push('| ' + header.join(' | ') + ' |')
+          markdownLines.push('| ' + header.map(() => '---').join(' | ') + ' |')
+          for (let r = 1; r < matrix.length; r++) {
+            markdownLines.push('| ' + matrix[r].join(' | ') + ' |')
+          }
+          markdownLines.push('')
+        }
+      }
+    }
+
+    // Extract text content (excluding table text already handled)
+    const textContent = extractTextFromXml(slideXml)
     if (textContent.length > 0) {
       for (const text of textContent) {
         markdownLines.push(text)
       }
-    } else {
+    } else if (!slideTitle && tblElements.length === 0) {
       markdownLines.push('*[No text content]*')
     }
 
@@ -118,25 +375,38 @@ async function convertPptx(file) {
     }
   }
 
-  return {
-    markdown: markdownLines.join('\n'),
-    pageCount: slideFiles.length,
-  }
+  return { markdown: markdownLines.join('\n'), pageCount: slideFiles.length }
 }
 
-/**
- * Extract text nodes from PPTX XML slide content
- */
+function findAncestor(el, localName) {
+  let current = el.parentElement
+  while (current) {
+    if (current.localName === localName) return current
+    current = current.parentElement
+  }
+  return null
+}
+
+function extractDrawingMlText(element) {
+  const texts = []
+  const allEls = element.querySelectorAll('*')
+  for (const el of allEls) {
+    if (el.localName === 't' && el.namespaceURI?.includes('drawingml')) {
+      const t = el.textContent.trim()
+      if (t) texts.push(t)
+    }
+  }
+  return texts
+}
+
 function extractTextFromXml(xml) {
   const parser = new DOMParser()
   const doc = parser.parseFromString(xml, 'text/xml')
-
   const texts = []
-  const textElements = doc.querySelectorAll('*')
-
+  const elements = doc.querySelectorAll('*')
   let currentParagraph = ''
 
-  for (const el of textElements) {
+  for (const el of elements) {
     if (el.localName === 'p' && el.namespaceURI?.includes('drawingml')) {
       if (currentParagraph.trim()) {
         texts.push(currentParagraph.trim())
@@ -154,9 +424,323 @@ function extractTextFromXml(xml) {
   return texts.filter(t => t.length > 0)
 }
 
-/**
- * Main conversion dispatcher
- */
+// ─── XLSX Converter ──────────────────────────────────────────────────
+// Inspired by MarkItDown's XlsxConverter: sheet-by-sheet Markdown tables
+
+async function convertXlsx(file) {
+  const arrayBuffer = await file.arrayBuffer()
+  const workbook = XLSX.read(arrayBuffer, { type: 'array' })
+  const markdownLines = []
+
+  markdownLines.push(`# ${file.name.replace(/\.xlsx?$/i, '')}`)
+  markdownLines.push('')
+
+  for (const sheetName of workbook.SheetNames) {
+    const sheet = workbook.Sheets[sheetName]
+    const data = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' })
+
+    markdownLines.push(`## Sheet: ${sheetName}`)
+    markdownLines.push('')
+
+    if (data.length === 0) {
+      markdownLines.push('*[Empty sheet]*')
+      markdownLines.push('')
+      continue
+    }
+
+    // Filter out entirely empty rows
+    const nonEmptyRows = data.filter(row => row.some(cell => String(cell).trim() !== ''))
+    if (nonEmptyRows.length === 0) {
+      markdownLines.push('*[Empty sheet]*')
+      markdownLines.push('')
+      continue
+    }
+
+    const maxCols = Math.max(...nonEmptyRows.map(r => r.length))
+    const normalizedRows = nonEmptyRows.map(row => {
+      const cells = Array.from({ length: maxCols }, (_, i) =>
+        String(row[i] ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ')
+      )
+      return cells
+    })
+
+    const header = normalizedRows[0]
+    const separator = header.map(() => '---')
+    markdownLines.push('| ' + header.join(' | ') + ' |')
+    markdownLines.push('| ' + separator.join(' | ') + ' |')
+    for (let r = 1; r < normalizedRows.length; r++) {
+      markdownLines.push('| ' + normalizedRows[r].join(' | ') + ' |')
+    }
+    markdownLines.push('')
+  }
+
+  return { markdown: markdownLines.join('\n'), pageCount: workbook.SheetNames.length }
+}
+
+// ─── CSV Converter ───────────────────────────────────────────────────
+// Inspired by MarkItDown's CsvConverter: delimiter detection, Markdown table
+
+async function convertCsv(file) {
+  const text = await file.text()
+  const lines = text.split(/\r?\n/).filter(line => line.trim())
+
+  if (lines.length === 0) {
+    return { markdown: '*[Empty CSV file]*', pageCount: null }
+  }
+
+  // Detect delimiter
+  const firstLine = lines[0]
+  const tabCount = (firstLine.match(/\t/g) || []).length
+  const commaCount = (firstLine.match(/,/g) || []).length
+  const semicolonCount = (firstLine.match(/;/g) || []).length
+  const delimiter = tabCount > commaCount && tabCount > semicolonCount ? '\t'
+    : semicolonCount > commaCount ? ';'
+    : ','
+
+  // Simple CSV parser (handles quoted fields)
+  const parseLine = (line) => {
+    const cells = []
+    let current = ''
+    let inQuotes = false
+
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i]
+      if (inQuotes) {
+        if (ch === '"') {
+          if (i + 1 < line.length && line[i + 1] === '"') {
+            current += '"'
+            i++
+          } else {
+            inQuotes = false
+          }
+        } else {
+          current += ch
+        }
+      } else {
+        if (ch === '"') {
+          inQuotes = true
+        } else if (ch === delimiter) {
+          cells.push(current.trim())
+          current = ''
+        } else {
+          current += ch
+        }
+      }
+    }
+    cells.push(current.trim())
+    return cells
+  }
+
+  const rows = lines.map(parseLine)
+  const maxCols = Math.max(...rows.map(r => r.length))
+  const normalized = rows.map(row => {
+    while (row.length < maxCols) row.push('')
+    return row.map(cell => cell.replace(/\|/g, '\\|'))
+  })
+
+  const markdownLines = []
+  markdownLines.push(`# ${file.name.replace(/\.csv$/i, '')}`)
+  markdownLines.push('')
+
+  const header = normalized[0]
+  markdownLines.push('| ' + header.join(' | ') + ' |')
+  markdownLines.push('| ' + header.map(() => '---').join(' | ') + ' |')
+  for (let r = 1; r < normalized.length; r++) {
+    markdownLines.push('| ' + normalized[r].join(' | ') + ' |')
+  }
+
+  return { markdown: markdownLines.join('\n'), pageCount: null }
+}
+
+// ─── JSON Converter ──────────────────────────────────────────────────
+// Renders JSON as a fenced code block (preserving structure for LLMs)
+
+async function convertJson(file) {
+  const text = await file.text()
+
+  let formatted
+  try {
+    const parsed = JSON.parse(text)
+    formatted = JSON.stringify(parsed, null, 2)
+  } catch {
+    formatted = text
+  }
+
+  const markdown = [
+    `# ${file.name.replace(/\.json$/i, '')}`,
+    '',
+    '```json',
+    formatted,
+    '```',
+  ].join('\n')
+
+  return { markdown, pageCount: null }
+}
+
+// ─── XML Converter ───────────────────────────────────────────────────
+// Extracts text with structure, renders as Markdown with nesting
+
+async function convertXml(file) {
+  const text = await file.text()
+  const parser = new DOMParser()
+  const doc = parser.parseFromString(text, 'text/xml')
+
+  const parseError = doc.querySelector('parsererror')
+  if (parseError) {
+    // Fallback: render as code block
+    return {
+      markdown: `# ${file.name}\n\n\`\`\`xml\n${text}\n\`\`\``,
+      pageCount: null,
+    }
+  }
+
+  const markdownLines = []
+  markdownLines.push(`# ${file.name.replace(/\.xml$/i, '')}`)
+  markdownLines.push('')
+
+  function walkXml(node, depth = 0) {
+    if (node.nodeType === Node.TEXT_NODE) {
+      const t = node.textContent.trim()
+      if (t) markdownLines.push('  '.repeat(depth) + t)
+      return
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE) return
+
+    const hasChildren = node.children.length > 0
+    const textOnly = !hasChildren && node.textContent.trim()
+
+    if (textOnly) {
+      markdownLines.push('  '.repeat(depth) + `**${node.tagName}**: ${node.textContent.trim()}`)
+    } else if (hasChildren) {
+      if (depth <= 3) {
+        markdownLines.push('')
+        markdownLines.push('#'.repeat(Math.min(depth + 2, 6)) + ` ${node.tagName}`)
+        markdownLines.push('')
+      } else {
+        markdownLines.push('  '.repeat(depth) + `- **${node.tagName}**`)
+      }
+      for (const child of node.childNodes) {
+        walkXml(child, depth + 1)
+      }
+    }
+  }
+
+  walkXml(doc.documentElement, 0)
+  return { markdown: markdownLines.join('\n'), pageCount: null }
+}
+
+// ─── HTML Converter ──────────────────────────────────────────────────
+// Uses the shared htmlToMarkdown utility
+
+async function convertHtml(file) {
+  const text = await file.text()
+  const markdown = `# ${file.name.replace(/\.html?$/i, '')}\n\n` + htmlToMarkdown(text)
+  return { markdown, pageCount: null }
+}
+
+// ─── Plain Text / Markdown Converter ─────────────────────────────────
+// Pass-through: already Markdown or plain text
+
+async function convertPlainText(file) {
+  const text = await file.text()
+  return { markdown: text, pageCount: null }
+}
+
+// ─── EPUB Converter ──────────────────────────────────────────────────
+// Inspired by MarkItDown's EpubConverter: unzip → find XHTML → convert to Markdown
+
+async function convertEpub(file) {
+  const arrayBuffer = await file.arrayBuffer()
+  const JSZip = (await import('jszip')).default
+  const zip = await JSZip.loadAsync(arrayBuffer)
+
+  const markdownLines = []
+  markdownLines.push(`# ${file.name.replace(/\.epub$/i, '')}`)
+  markdownLines.push('')
+
+  // Parse container.xml to find the OPF file
+  let opfPath = null
+  const containerFile = zip.files['META-INF/container.xml']
+  if (containerFile) {
+    const containerXml = await containerFile.async('text')
+    const parser = new DOMParser()
+    const containerDoc = parser.parseFromString(containerXml, 'text/xml')
+    const rootfile = containerDoc.querySelector('rootfile')
+    if (rootfile) {
+      opfPath = rootfile.getAttribute('full-path')
+    }
+  }
+
+  // Find content files (XHTML/HTML files in the EPUB)
+  let contentFiles = []
+
+  if (opfPath) {
+    const opfFile = zip.files[opfPath]
+    if (opfFile) {
+      const opfXml = await opfFile.async('text')
+      const parser = new DOMParser()
+      const opfDoc = parser.parseFromString(opfXml, 'text/xml')
+
+      // Get spine order
+      const spineItems = Array.from(opfDoc.querySelectorAll('spine itemref'))
+      const manifest = opfDoc.querySelectorAll('manifest item')
+      const manifestMap = new Map()
+      for (const item of manifest) {
+        manifestMap.set(item.getAttribute('id'), item.getAttribute('href'))
+      }
+
+      const opfDir = opfPath.includes('/') ? opfPath.substring(0, opfPath.lastIndexOf('/') + 1) : ''
+
+      if (spineItems.length > 0) {
+        contentFiles = spineItems
+          .map(ref => {
+            const idref = ref.getAttribute('idref')
+            const href = manifestMap.get(idref)
+            return href ? opfDir + href : null
+          })
+          .filter(Boolean)
+      }
+    }
+  }
+
+  // Fallback: find all XHTML/HTML files in the ZIP
+  if (contentFiles.length === 0) {
+    contentFiles = Object.keys(zip.files)
+      .filter(name => /\.(xhtml|html|htm)$/i.test(name))
+      .sort()
+  }
+
+  // Convert each content file to Markdown
+  let chapterNum = 0
+  for (const filePath of contentFiles) {
+    const contentFile = zip.files[filePath]
+    if (!contentFile) continue
+
+    chapterNum++
+    const htmlContent = await contentFile.async('text')
+    const chapterMd = htmlToMarkdown(htmlContent)
+
+    if (chapterMd.trim()) {
+      markdownLines.push(chapterMd.trim())
+      markdownLines.push('')
+      markdownLines.push('---')
+      markdownLines.push('')
+    }
+  }
+
+  // Remove trailing separator
+  while (markdownLines.length > 0 && (markdownLines[markdownLines.length - 1] === '' || markdownLines[markdownLines.length - 1] === '---')) {
+    markdownLines.pop()
+  }
+
+  return {
+    markdown: markdownLines.join('\n'),
+    pageCount: chapterNum || null,
+  }
+}
+
+// ─── Main Conversion Dispatcher ──────────────────────────────────────
+
 export async function convertFile(file) {
   const ext = file.name.split('.').pop().toLowerCase()
   const startTime = performance.now()
@@ -172,6 +756,30 @@ export async function convertFile(file) {
       break
     case 'pptx':
       result = await convertPptx(file)
+      break
+    case 'xlsx':
+    case 'xls':
+      result = await convertXlsx(file)
+      break
+    case 'csv':
+      result = await convertCsv(file)
+      break
+    case 'json':
+      result = await convertJson(file)
+      break
+    case 'xml':
+      result = await convertXml(file)
+      break
+    case 'html':
+    case 'htm':
+      result = await convertHtml(file)
+      break
+    case 'txt':
+    case 'md':
+      result = await convertPlainText(file)
+      break
+    case 'epub':
+      result = await convertEpub(file)
       break
     default:
       throw new Error(`Unsupported format: .${ext}`)

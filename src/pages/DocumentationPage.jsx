@@ -76,7 +76,7 @@ function GettingStarted() {
       <section className="mb-xl">
         <h2 className="text-headline-lg text-primary mb-md">Overview</h2>
         <p className="text-body-lg text-on-surface mb-lg">
-          MarkItDown is a web-based document converter that transforms PDF, DOCX, and PPTX files into clean, structured Markdown. All processing happens locally in your browser — no files are uploaded to any server, ensuring maximum privacy.
+          MarkItDown is a web-based document converter inspired by Microsoft&apos;s MarkItDown project. It transforms PDF, DOCX, PPTX, XLSX, CSV, JSON, XML, HTML, TXT, and EPUB files into clean, structured Markdown. All processing happens locally in your browser — no files are uploaded to any server, ensuring maximum privacy.
         </p>
       </section>
 
@@ -94,7 +94,7 @@ function GettingStarted() {
           <pre>
             <code className="text-code-md text-primary">
 {`1. Go to CONVERTER page
-2. Drag & drop your file (PDF, DOCX, PPTX)
+2. Drag & drop your file (PDF, DOCX, PPTX, XLSX, CSV, JSON, XML, HTML, TXT, EPUB)
 3. Click "CONVERT TO MARKDOWN"
 4. Copy or download the result`}
             </code>
@@ -105,7 +105,7 @@ function GettingStarted() {
       <section className="mb-xl">
         <h2 className="text-headline-lg text-primary mb-md">File Limits</h2>
         <p className="text-body-lg text-on-surface mb-md">
-          Files must be under 8MB. The converter supports PDF, DOCX, and PPTX formats in the free tier.
+          Files must be under 16MB. The converter supports all listed formats.
         </p>
         <div className="overflow-x-auto border-b border-primary pb-md">
           <table className="w-full text-left border-collapse">
@@ -125,7 +125,7 @@ function GettingStarted() {
                   Max File Size
                 </td>
                 <td className="text-body-md text-on-surface border-b border-outline-variant p-sm">
-                  8 MB
+                  16 MB
                 </td>
               </tr>
               <tr>
@@ -133,7 +133,7 @@ function GettingStarted() {
                   Supported Formats
                 </td>
                 <td className="text-body-md text-on-surface border-b border-outline-variant p-sm">
-                  .pdf, .docx, .pptx
+                  .pdf, .docx, .pptx, .xlsx, .csv, .json, .xml, .html, .txt, .md, .epub
                 </td>
               </tr>
               <tr>
@@ -153,6 +153,19 @@ function GettingStarted() {
 }
 
 function SupportedFormats() {
+  const formats = [
+    { format: 'PDF', ext: '.pdf', desc: 'Portable Document Format. Text extraction with table detection, page separation, and partial-numbering support.' },
+    { format: 'DOCX', ext: '.docx', desc: 'Microsoft Word documents. Full structural conversion including headings, lists, tables, and images.' },
+    { format: 'PPTX', ext: '.pptx', desc: 'PowerPoint presentations. Slide-by-slide extraction with titles, tables, and text hierarchy.' },
+    { format: 'XLSX', ext: '.xlsx', desc: 'Excel spreadsheets. Sheet-by-sheet conversion to Markdown tables with header detection.' },
+    { format: 'CSV', ext: '.csv', desc: 'Comma-separated values. Auto-detects delimiters (comma, tab, semicolon) and renders as Markdown table.' },
+    { format: 'JSON', ext: '.json', desc: 'JavaScript Object Notation. Pretty-printed as a fenced code block with syntax highlighting.' },
+    { format: 'XML', ext: '.xml', desc: 'Extensible Markup Language. Structured text extraction with hierarchical Markdown output.' },
+    { format: 'HTML', ext: '.html', desc: 'Web pages. Converts headings, links, lists, tables, and text formatting to Markdown equivalents.' },
+    { format: 'TXT / MD', ext: '.txt, .md', desc: 'Plain text and Markdown files. Pass-through with no modification needed.' },
+    { format: 'EPUB', ext: '.epub', desc: 'Electronic publications. Extracts chapter content in spine order and converts XHTML to Markdown.' },
+  ]
+
   return (
     <article className="max-w-3xl">
       <header className="mb-xl">
@@ -163,35 +176,15 @@ function SupportedFormats() {
       </header>
 
       <section className="mb-xl">
-        <h2 className="text-headline-lg text-primary mb-md">Free Tier</h2>
+        <h2 className="text-headline-lg text-primary mb-md">All Formats</h2>
         <div className="space-y-md">
-          {[
-            { format: 'PDF', ext: '.pdf', desc: 'Portable Document Format. Text extraction with page separation.' },
-            { format: 'DOCX', ext: '.docx', desc: 'Microsoft Word documents. Full structural conversion including headings, lists, and tables.' },
-            { format: 'PPTX', ext: '.pptx', desc: 'PowerPoint presentations. Slide-by-slide text extraction with heading hierarchy.' },
-          ].map((item) => (
+          {formats.map((item) => (
             <div key={item.format} className="border border-primary p-md">
               <div className="flex justify-between items-center mb-sm">
                 <h3 className="text-headline-md text-primary">{item.format}</h3>
                 <span className="text-label-caps text-secondary">{item.ext}</span>
               </div>
               <p className="text-body-md text-secondary">{item.desc}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <div className="w-full border-b border-primary mb-xl" />
-
-      <section className="mb-xl">
-        <h2 className="text-headline-lg text-primary mb-md">Pro Tier</h2>
-        <p className="text-body-lg text-secondary mb-md">
-          Upgrade to Pro to unlock additional format support:
-        </p>
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-md">
-          {['Images (OCR)', 'Audio (Transcription)', 'Excel (.xlsx)', 'HTML', 'CSV', 'JSON', 'XML', 'ZIP Archives', 'YouTube URLs', 'EPubs'].map((f) => (
-            <div key={f} className="border border-primary p-sm text-label-caps text-secondary text-center opacity-50">
-              {f}
             </div>
           ))}
         </div>
@@ -233,7 +226,8 @@ const result = await convertFile(file)
 //   processingTimeMs: number,
 //   fileName: string,
 //   fileSize: number,
-//   fileType: 'pdf' | 'docx' | 'pptx'
+//   fileType: 'pdf' | 'docx' | 'pptx' | 'xlsx' | 'csv'
+//            | 'json' | 'xml' | 'html' | 'txt' | 'md' | 'epub'
 // }`}
             </code>
           </pre>
@@ -264,8 +258,8 @@ function Security() {
         <h2 className="text-headline-lg text-primary mb-md">Security Measures</h2>
         <ul className="space-y-md">
           {[
-            'File size limited to 8MB to prevent memory exhaustion',
-            'Strict file type validation (PDF, DOCX, PPTX only)',
+            'File size limited to 16MB to prevent memory exhaustion',
+            'Strict file type validation across all 12 supported formats',
             'No server-side file storage — client-side processing only',
             'Conversion history stored securely with Row Level Security',
             'CORS restrictions on all API endpoints',
