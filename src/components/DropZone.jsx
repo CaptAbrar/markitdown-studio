@@ -24,7 +24,7 @@ export default function DropZone({ onFileSelect, disabled }) {
     setIsDragging(false)
     const files = e.dataTransfer.files
     if (files.length > 0) {
-      onFileSelect(files[0])
+      onFileSelect(Array.from(files))
     }
   }, [handleDragEvent, onFileSelect])
 
@@ -35,7 +35,7 @@ export default function DropZone({ onFileSelect, disabled }) {
   const handleFileChange = useCallback((e) => {
     const files = e.target.files
     if (files.length > 0) {
-      onFileSelect(files[0])
+      onFileSelect(Array.from(files))
     }
     e.target.value = ''
   }, [onFileSelect])
@@ -74,6 +74,7 @@ export default function DropZone({ onFileSelect, disabled }) {
         ref={fileInputRef}
         type="file"
         className="hidden"
+        multiple
         accept=".pdf,.docx,.pptx,.xlsx,.xls,.csv,.json,.xml,.html,.htm,.txt,.md,.epub"
         onChange={handleFileChange}
         disabled={disabled}
