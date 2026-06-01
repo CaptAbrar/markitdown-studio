@@ -53,7 +53,7 @@ export default function DocumentationPage() {
       </div>
 
       {/* Main Documentation Canvas */}
-      <main className="flex-1 p-md md:p-xl">
+      <main className="flex-1 p-md md:p-xl w-full max-w-full overflow-hidden">
         {activeSection === 'getting-started' && <GettingStarted />}
         {activeSection === 'supported-formats' && <SupportedFormats />}
         {activeSection === 'api-reference' && <ApiReference />}
@@ -91,8 +91,8 @@ function GettingStarted() {
           <div className="text-label-caps text-secondary mb-md border-b border-secondary pb-xs">
             STEPS
           </div>
-          <pre>
-            <code className="text-code-md text-primary">
+          <pre className="overflow-x-auto">
+            <code className="text-code-md text-primary whitespace-pre">
 {`1. Go to CONVERTER page
 2. Drag & drop your file (PDF, DOCX, PPTX, XLSX, CSV, JSON, XML, HTML, TXT, EPUB)
 3. Click "CONVERT TO MARKDOWN"
@@ -212,8 +212,8 @@ function ApiReference() {
           <div className="text-label-caps text-secondary mb-md border-b border-secondary pb-xs">
             CONVERTER.JS
           </div>
-          <pre>
-            <code className="text-code-md text-primary">
+          <pre className="overflow-x-auto">
+            <code className="text-code-md text-primary whitespace-pre">
 {`import { convertFile } from './lib/converter'
 
 // Convert a file
