@@ -20,11 +20,10 @@ export default function DocumentationPage() {
             <li key={item.id}>
               <button
                 onClick={() => setActiveSection(item.id)}
-                className={`text-label-caps block pb-xs text-left w-full transition-colors ${
-                  activeSection === item.id
+                className={`text-label-caps block pb-xs text-left w-full transition-colors ${activeSection === item.id
                     ? 'text-primary border-b border-primary'
                     : 'text-secondary hover:text-primary'
-                }`}
+                  }`}
               >
                 {item.label}
               </button>
@@ -40,11 +39,10 @@ export default function DocumentationPage() {
             <button
               key={item.id}
               onClick={() => setActiveSection(item.id)}
-              className={`text-label-caps whitespace-nowrap pb-xs transition-colors ${
-                activeSection === item.id
+              className={`text-label-caps whitespace-nowrap pb-xs transition-colors ${activeSection === item.id
                   ? 'text-primary border-b-2 border-primary'
                   : 'text-secondary'
-              }`}
+                }`}
             >
               {item.label}
             </button>
@@ -76,7 +74,7 @@ function GettingStarted() {
       <section className="mb-xl">
         <h2 className="text-headline-lg text-primary mb-md">Overview</h2>
         <p className="text-body-lg text-on-surface mb-lg">
-          MarkItDown is a web-based document converter inspired by Microsoft&apos;s MarkItDown project. It transforms PDF, DOCX, PPTX, XLSX, CSV, JSON, XML, HTML, TXT, and EPUB files into clean, structured Markdown. All processing happens locally in your browser — no files are uploaded to any server, ensuring maximum privacy.
+          MarkItDown is a web-based document converter inspired by Microsoft&apos;s MarkItDown project. It transforms PDF, DOCX, PPTX, XLSX, CSV, JSON, XML, HTML, TXT, and EPUB files into clean, structured Markdown. All processing happens locally in your browser, no files are uploaded to any server, ensuring maximum privacy.
         </p>
       </section>
 
@@ -93,7 +91,7 @@ function GettingStarted() {
           </div>
           <pre className="overflow-x-auto">
             <code className="text-code-md text-primary whitespace-pre">
-{`1. Go to CONVERTER page
+              {`1. Go to CONVERTER page
 2. Drag & drop your file (PDF, DOCX, PPTX, XLSX, CSV, JSON, XML, HTML, TXT, EPUB)
 3. Click "CONVERT TO MARKDOWN"
 4. Copy or download the result`}
@@ -214,7 +212,7 @@ function ApiReference() {
           </div>
           <pre className="overflow-x-auto">
             <code className="text-code-md text-primary whitespace-pre">
-{`import { convertFile } from './lib/converter'
+              {`import { convertFile } from './lib/converter'
 
 // Convert a file
 const result = await convertFile(file)
@@ -260,7 +258,7 @@ function Security() {
           {[
             'File size limited to 16MB to prevent memory exhaustion',
             'Strict file type validation across all 12 supported formats',
-            'No server-side file storage — client-side processing only',
+            'No server-side file storage, client-side processing only',
             'Conversion history stored securely with Row Level Security',
             'CORS restrictions on all API endpoints',
           ].map((item, i) => (

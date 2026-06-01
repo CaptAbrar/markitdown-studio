@@ -151,7 +151,7 @@ export default function ConverterPage() {
     <main className="flex-grow w-full max-w-[1024px] mx-auto px-md py-xl md:py-xxl">
       {/* Header */}
       <header className="mb-xl">
-        <h1 className="text-headline-lg text-primary mb-md">MARKDOWN CONVERTER FOR LLMS</h1>
+        <h1 className="text-headline-lg text-primary mb-md">Markdown Converter For LLMS</h1>
         <div className="w-full h-[1px] bg-primary" />
       </header>
 

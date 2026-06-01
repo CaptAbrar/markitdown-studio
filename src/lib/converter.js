@@ -9,7 +9,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
 ).toString()
 
 // ─── Shared HTML → Markdown utility ─────────────────────────────────
-// Inspired by MarkItDown's _CustomMarkdownify — converts HTML to clean Markdown
+// Inspired by MarkItDown's _CustomMarkdownify, converts HTML to clean Markdown
 
 function htmlToMarkdown(html) {
   const parser = new DOMParser()
@@ -495,7 +495,7 @@ async function convertCsv(file) {
   const semicolonCount = (firstLine.match(/;/g) || []).length
   const delimiter = tabCount > commaCount && tabCount > semicolonCount ? '\t'
     : semicolonCount > commaCount ? ';'
-    : ','
+      : ','
 
   // Simple CSV parser (handles quoted fields)
   const parseLine = (line) => {

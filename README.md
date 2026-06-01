@@ -4,7 +4,7 @@
 
 MarkItDown is a privacy-first, client-side document converter that allows you to transform your PDF, DOCX, and PPTX files into Markdown text instantly. Designed with raw utility and a bold Neo-Brutalist aesthetic, it prioritizes speed, efficiency, and data security. 
 
-All file processing happens locally in your browser — your documents are never uploaded to any external servers.
+All file processing happens locally in your browser, your documents are never uploaded to any external servers.
 
 ---
 
@@ -23,8 +23,8 @@ All file processing happens locally in your browser — your documents are never
 - **Styling**: Tailwind CSS v4 (Strict Neo-Brutalist Design System)
 - **Database & Auth**: Supabase (Conversion History)
 - **Core Libraries**:
-  - `mammoth.js` — DOCX to HTML/Markdown conversion
-  - `pdfjs-dist` — PDF text extraction
+  - `mammoth.js`, DOCX to HTML/Markdown conversion
+  - `pdfjs-dist`, PDF text extraction
 
 ## 🚀 Getting Started
 
