@@ -14,6 +14,7 @@ Allow: /terms#
 
 # Auth & private routes - disallow indexing
 Disallow: /login
+Disallow: /auth/callback
 Disallow: /forgot-password
 Disallow: /reset-password
 Disallow: /history

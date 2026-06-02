@@ -31,7 +31,8 @@ export function AuthProvider({ children }) {
       options: {
         data: {
           username: username
-        }
+        },
+        emailRedirectTo: `${window.location.origin}/auth/callback`
       }
     })
     if (error) throw error
@@ -51,7 +52,7 @@ export function AuthProvider({ children }) {
 
   const resetPassword = async (email) => {
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/reset-password`,
+      redirectTo: `${window.location.origin}/auth/callback`,
     })
     if (error) throw error
   }
