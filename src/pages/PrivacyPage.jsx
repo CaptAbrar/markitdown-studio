@@ -11,7 +11,7 @@ export default function PrivacyPage() {
       </header>
 
       <div className="prose max-w-none text-body-md text-primary space-y-lg">
-        <section>
+        <section id="information-we-collect">
           <h2 className="text-headline-md font-bold mb-md uppercase">1. Information We Collect</h2>
           <p>
             When you use MarkItDown, provided by <strong>NeoSparkX Software Agency</strong>, we process your files entirely within your web browser. 
@@ -20,7 +20,7 @@ export default function PrivacyPage() {
           </p>
         </section>
 
-        <section>
+        <section id="use-of-information">
           <h2 className="text-headline-md font-bold mb-md uppercase">2. Use of Information</h2>
           <p>
             If you create an account to save your conversion history, we collect 
@@ -28,7 +28,7 @@ export default function PrivacyPage() {
           </p>
         </section>
 
-        <section>
+        <section id="local-storage">
           <h2 className="text-headline-md font-bold mb-md uppercase">3. Local Storage</h2>
           <p>
             We may use local storage in your browser to save your preferences and session state 
@@ -36,7 +36,7 @@ export default function PrivacyPage() {
           </p>
         </section>
 
-        <section>
+        <section id="third-party-services">
           <h2 className="text-headline-md font-bold mb-md uppercase">4. Third-Party Services</h2>
           <p>
             We use Supabase for authentication and database services. Your account data (such as email and conversion history logs) 
@@ -44,7 +44,7 @@ export default function PrivacyPage() {
           </p>
         </section>
 
-        <section>
+        <section id="open-source-acknowledgement">
           <h2 className="text-headline-md font-bold mb-md uppercase">5. Open Source Acknowledgement</h2>
           <p>
             This site and its core conversion functionality have been made based on the open-source Microsoft MarkItDown repository: 
@@ -54,7 +54,7 @@ export default function PrivacyPage() {
           </p>
         </section>
 
-        <section>
+        <section id="companion-extension">
           <h2 className="text-headline-md font-bold mb-md uppercase">6. MarkItDown Companion Extension</h2>
           <p className="mb-sm">
             If you install the MarkItDown Companion browser extension, we process additional data specific to its functionality:
@@ -68,7 +68,7 @@ export default function PrivacyPage() {
           </p>
         </section>
 
-        <section>
+        <section id="changes-to-policy">
           <h2 className="text-headline-md font-bold mb-md uppercase">7. Changes to This Policy</h2>
           <p>
             NeoSparkX Software Agency reserves the right to update this Privacy Policy from time to time. We will notify you of any changes by posting 
@@ -76,7 +76,7 @@ export default function PrivacyPage() {
           </p>
         </section>
 
-        <section>
+        <section id="contact-us">
           <h2 className="text-headline-md font-bold mb-md uppercase">8. Contact Us</h2>
           <p>
             If you have any questions about this Privacy Policy, please contact us at support@neosparkx.com.
