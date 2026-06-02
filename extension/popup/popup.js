@@ -28,7 +28,20 @@
 
   function renderFiles() {
     chrome.storage.local.get({ savedFiles: [] }, (data) => {
-      const files = data.savedFiles || []
+      let files = data.savedFiles || []
+
+      // Filter out files older than 7 days (silent background cleanup)
+      const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000
+      const activeFiles = files.filter((f) => {
+        const savedTime = f.savedAt ? new Date(f.savedAt).getTime() : 0
+        return savedTime > sevenDaysAgo
+      })
+
+      // If any files were cleaned up, update storage silently
+      if (activeFiles.length !== files.length) {
+        chrome.storage.local.set({ savedFiles: activeFiles })
+        files = activeFiles
+      }
 
       if (files.length === 0) {
         filesEmpty.style.display = ''
@@ -115,15 +128,40 @@
     chrome.storage.local.get({ tokenUsage: {} }, (data) => {
       const usage = data.tokenUsage || {}
 
-      // Claude
+      // Claude (Redesigned Dual-Meters)
       if (usage.claude) {
+        const c = usage.claude
+        
+        // Session Meter
         updateUsageBar(
-          'claude-usage-bar',
-          'claude-usage-pct',
-          'claude-usage-status',
-          usage.claude.percentage || 0,
-          usage.claude.statusText || 'ACTIVE'
+          'claude-session-bar',
+          'claude-session-pct',
+          'claude-session-status',
+          c.sessionPct || 0,
+          c.sessionReset ? `RESETS IN ${fmtCountdown(Date.parse(c.sessionReset) - Date.now())}` : 'NO RESET TIMELINE'
         )
+
+        // Weekly Meter
+        updateUsageBar(
+          'claude-weekly-bar',
+          'claude-weekly-pct',
+          'claude-weekly-status',
+          c.weeklyPct || 0,
+          c.weeklyReset ? `RESETS IN ${fmtCountdown(Date.parse(c.weeklyReset) - Date.now())}` : 'NO RESET TIMELINE'
+        )
+
+        // Ratio / Efficiency
+        const ratioEl = document.getElementById('claude-ratio-val')
+        if (ratioEl) {
+          const eff = c.efficiency || '⚖ BALANCED'
+          const cleanedEff = eff.replace('HEAVY', 'PEAK')
+          ratioEl.textContent = cleanedEff
+          if (cleanedEff.includes('PEAK')) {
+            ratioEl.style.color = '#d32f2f'
+          } else {
+            ratioEl.style.color = '#000000'
+          }
+        }
       }
 
       // Gemini
@@ -138,11 +176,12 @@
       }
 
       // Threshold warning
-      const claudePct = usage.claude?.percentage || 0
+      const claudeSessionPct = usage.claude?.sessionPct || 0
+      const claudeWeeklyPct = usage.claude?.weeklyPct || 0
       const geminiPct = usage.gemini?.percentage || 0
       const warningEl = document.getElementById('threshold-warning')
 
-      if (claudePct >= 90 || geminiPct >= 90) {
+      if (claudeSessionPct >= 90 || claudeWeeklyPct >= 90 || geminiPct >= 90) {
         warningEl.style.display = ''
       } else {
         warningEl.style.display = 'none'
@@ -150,10 +189,24 @@
     })
   }
 
+  function fmtCountdown(ms) {
+    if (!ms || ms <= 0) return '0m'
+    const totalMin = Math.round(ms / 60000)
+    if (totalMin < 60) return `${totalMin}m`
+    const h = Math.floor(totalMin / 60)
+    const rm = totalMin % 60
+    if (h < 24) return rm ? `${h}h ${rm}m` : `${h}h`
+    const d = Math.floor(h / 24)
+    const rh = h % 24
+    return rh ? `${d}d ${rh}h` : `${d}d`
+  }
+
   function updateUsageBar(barId, pctId, statusId, percentage, statusText) {
     const bar = document.getElementById(barId)
     const pctEl = document.getElementById(pctId)
     const statusEl = document.getElementById(statusId)
+
+    if (!bar || !pctEl || !statusEl) return
 
     bar.style.width = Math.min(percentage, 100) + '%'
     bar.classList.remove('warning', 'critical')

@@ -8,6 +8,7 @@ export const LLM_PROVIDERS = {
     name: 'Claude',
     url: 'https://claude.ai/new',
     icon: 'neurology',
+    logo: '/claude-ai-icon.svg',
     hoverColor: '#D97706',
     label: 'SEND TO CLAUDE',
     maxUrlLength: 0, // Claude doesn't support URL query params
@@ -17,6 +18,7 @@ export const LLM_PROVIDERS = {
     name: 'ChatGPT',
     url: 'https://chatgpt.com/',
     icon: 'chat',
+    logo: '/ChatGPT-Logo.png',
     hoverColor: '#10A37F',
     label: 'SEND TO CHATGPT',
     maxUrlLength: 0,
@@ -26,6 +28,7 @@ export const LLM_PROVIDERS = {
     name: 'Gemini',
     url: 'https://gemini.google.com/app',
     icon: 'auto_awesome',
+    logo: '/gemini.svg',
     hoverColor: '#4285F4',
     label: 'SEND TO GEMINI',
     maxQueryLength: 6000, // Gemini supports ?q= param, but with limits
@@ -36,12 +39,13 @@ export const LLM_PROVIDERS = {
  * Combines multiple conversion results into a single prompt-ready payload.
  * Each file is separated by a header and horizontal rule.
  */
-export function buildLLMPayload(results) {
+export function buildLLMPayload(results, customPrompt = '') {
   const successfulResults = results.filter((r) => !r.error && r.markdown)
 
   if (successfulResults.length === 0) return ''
 
-  const header = `I'm sharing ${successfulResults.length} document${successfulResults.length > 1 ? 's' : ''} converted to Markdown. Please review and assist me with the content:\n\n`
+  const baseHeader = `I'm sharing ${successfulResults.length} document${successfulResults.length > 1 ? 's' : ''} converted to Markdown. Please review and assist me with the content:\n\n`
+  const header = customPrompt ? `${customPrompt}\n\n---\n\n${baseHeader}` : baseHeader
 
   const body = successfulResults
     .map((r, i) => {
@@ -115,4 +119,32 @@ export function sendToExtension(results) {
   )
 
   return files.length
+}
+
+/**
+ * Queues separate files for sequential injection in the Companion extension.
+ */
+export function queueInjectionsToExtension(providerId, selectedFiles, customPrompt = '') {
+  const payload = {
+    providerId: providerId,
+    queue: selectedFiles.map((f, i) => {
+      let markdown = f.markdown
+      // Prepend custom prompt to the very first file in the queue
+      if (i === 0 && customPrompt) {
+        markdown = `${customPrompt}\n\n---\n\n${markdown}`
+      }
+      return {
+        fileName: f.fileName,
+        markdown: markdown,
+      }
+    }),
+  }
+
+  window.postMessage(
+    {
+      type: 'MARKITDOWN_QUEUE_INJECTIONS',
+      payload: payload,
+    },
+    '*'
+  )
 }

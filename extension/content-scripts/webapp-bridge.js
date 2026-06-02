@@ -16,33 +16,68 @@
   window.addEventListener('message', (event) => {
     // Only accept messages from the same origin
     if (event.source !== window) return
-    if (!event.data || event.data.type !== 'MARKITDOWN_SAVE_FILES') return
+    if (!event.data) return
 
-    const files = event.data.payload
-    if (!Array.isArray(files) || files.length === 0) return
+    if (event.data.type === 'MARKITDOWN_SAVE_FILES') {
+      const files = event.data.payload
+      if (!Array.isArray(files) || files.length === 0) return
 
-    console.log(`[MarkItDown] Received ${files.length} file(s) from web app`)
+      console.log(`[MarkItDown] Received ${files.length} file(s) from web app`)
 
-    // Send to background script for storage
-    chrome.runtime.sendMessage(
-      {
-        type: 'SAVE_FILES_FROM_WEBAPP',
-        files: files,
-      },
-      (response) => {
-        // Send confirmation back to the web app
-        window.postMessage(
+      // Send to background script for storage
+      try {
+        if (!chrome?.runtime?.sendMessage) throw new Error('Extension context unavailable')
+        chrome.runtime.sendMessage(
           {
-            type: 'MARKITDOWN_SAVE_CONFIRMED',
-            payload: {
-              success: response?.success || false,
-              count: response?.count || 0,
-            },
+            type: 'SAVE_FILES_FROM_WEBAPP',
+            files: files,
           },
-          '*'
+          (response) => {
+            // Send confirmation back to the web app
+            window.postMessage(
+              {
+                type: 'MARKITDOWN_SAVE_CONFIRMED',
+                payload: {
+                  success: response?.success || false,
+                  count: response?.count || 0,
+                },
+              },
+              '*'
+            )
+          }
         )
+      } catch (err) {
+        console.warn('[MarkItDown] Extension communication failed:', err)
       }
-    )
+    } else if (event.data.type === 'MARKITDOWN_QUEUE_INJECTIONS') {
+      const queuePayload = event.data.payload
+      if (!queuePayload) return
+
+      console.log(`[MarkItDown] Received pending injections for ${queuePayload.providerId} from web app`)
+
+      try {
+        if (!chrome?.runtime?.sendMessage) throw new Error('Extension context unavailable')
+        chrome.runtime.sendMessage(
+          {
+            type: 'QUEUE_INJECTIONS_FROM_WEBAPP',
+            payload: queuePayload,
+          },
+          (response) => {
+            window.postMessage(
+              {
+                type: 'MARKITDOWN_QUEUE_CONFIRMED',
+                payload: {
+                  success: response?.success || false,
+                },
+              },
+              '*'
+            )
+          }
+        )
+      } catch (err) {
+        console.warn('[MarkItDown] Extension communication failed:', err)
+      }
+    }
   })
 
   // Inject a small indicator that the extension is connected
