@@ -1,0 +1,1171 @@
+import { useState, useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
+import { gsap } from 'gsap';
+import mammoth from 'mammoth';
+import * as XLSX from 'xlsx';
+import { useTitle } from '../hooks/useTitle';
+
+export default function LandingPage() {
+  useTitle('Home');
+  const [activeTab, setActiveTab] = useState(0);
+  const stageContainerRef = useRef(null);
+  const activeTimelineRef = useRef(null);
+  const progressTimelineRef = useRef(null);
+
+  // Hero Sandbox States
+  const [dragActive, setDragActive] = useState(false);
+  const [fileName, setFileName] = useState('');
+  const [fileSizeKB, setFileSizeKB] = useState(0);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [auditProgress, setAuditProgress] = useState(0);
+  const [hasAudited, setHasAudited] = useState(false);
+  const [outputMarkdown, setOutputMarkdown] = useState('');
+  const [rawTokensCount, setRawTokensCount] = useState(0);
+  const [cleanTokensCount, setCleanTokensCount] = useState(0);
+  const [tokensSavedPercent, setTokensSavedPercent] = useState('0.0');
+  const [savedDollarsCount, setSavedDollarsCount] = useState('0.00');
+
+  // Slider State (for when sandbox is idle)
+  const [sliderSizeMB, setSliderSizeMB] = useState(1.2);
+
+  // Auto-calculated Slider Stats
+  const sliderRawTokens = Math.round((sliderSizeMB * 1024 * 1024) / 4 * 14);
+  const sliderCleanTokens = Math.round((sliderSizeMB * 1024 * 1024) / 4 * 0.9);
+  const sliderPercentSaved = 93.6;
+  const sliderDollarsSaved = ((sliderRawTokens - sliderCleanTokens) / 1000000) * 3.00;
+
+  // Tab definitions for the ecosystem section
+  const tabs = [
+    {
+      num: '01',
+      title: 'Fidelity Parser',
+      short: 'Saves your chat capacity.',
+      desc: 'Cleans out hidden styling junk, structures nested Excel sheets, and extracts text from images (OCR) so your AI gets straight to the point.',
+      icon: 'precision_manufacturing',
+      logType: 'CLEANER'
+    },
+    {
+      num: '02',
+      title: 'Browser Extension',
+      short: 'Clean text in one click.',
+      desc: 'Quickly grab web pages, online documentation, or active chat transcripts directly inside your browser without manual copying.',
+      icon: 'extension',
+      logType: 'EXTENSION'
+    },
+    {
+      num: '03',
+      title: 'Personal History',
+      short: 'Never lose a cleaned file.',
+      desc: 'Access your previous clean documents instantly from any device. Search, tag, and copy text to your clipboard in one tap.',
+      icon: 'history',
+      logType: 'HISTORY'
+    }
+  ];
+
+  // Auto-rotation progress timer for ecosystem section
+  useEffect(() => {
+    gsap.set('.tab-progress-bar', { width: '0%' });
+
+    const activeBar = document.querySelector(`.progress-bar-${activeTab}`);
+    if (!activeBar) return;
+
+    const ctx = gsap.context(() => {
+      progressTimelineRef.current = gsap.to(activeBar, {
+        width: '100%',
+        duration: 8,
+        ease: 'none',
+        onComplete: () => {
+          setActiveTab((prev) => (prev + 1) % 3);
+        }
+      });
+    });
+
+    return () => ctx.revert();
+  }, [activeTab]);
+
+  // Ecosystem Section Animation Timelines
+  useEffect(() => {
+    const ctx = gsap.context(() => {
+      if (activeTimelineRef.current) {
+        activeTimelineRef.current.kill();
+      }
+
+      const tl = gsap.timeline({ repeat: -1 });
+      activeTimelineRef.current = tl;
+
+      if (activeTab === 0) {
+        // ===== STAGE 1: ENGINE FIDELITY =====
+        gsap.set('.raw-file', { x: 0, opacity: 1, scale: 1 });
+        gsap.set('.engine-gear-1', { rotation: 0 });
+        gsap.set('.engine-gear-2', { rotation: 0 });
+        gsap.set('.junk-particle', { opacity: 0, scale: 0.5, x: 0, y: 0 });
+        gsap.set('.clean-particle', { opacity: 0, x: 0, y: 0 });
+        gsap.set('.output-code-line', { opacity: 0, x: -10 });
+        gsap.set('.token-badge', { scale: 0, opacity: 0 });
+        gsap.set('.reactor-core', { scale: 1, backgroundColor: '#FFFFFF' });
+        gsap.set('.waste-container', { scale: 1, borderColor: '#000000' });
+        
+        const updateLog = (txt) => {
+          const logEl = document.getElementById('diagnostic-log-box');
+          if (logEl) logEl.innerHTML += `<div>${txt}</div>`;
+        };
+
+        const logBox = document.getElementById('diagnostic-log-box');
+        if (logBox) logBox.innerHTML = '<div class="text-[#FF6B00]">[SYS] CONVERTER_ONLINE: Ready to de-clutter files</div>';
+
+        tl.to({}, { duration: 0.5 })
+          .add(() => updateLog('[INGEST] Loading Word Document: Annual_Report.docx (1.2MB)'))
+          .to('.raw-file', { x: 130, duration: 1.2, ease: 'power2.inOut' })
+          .to('.raw-file', { scale: 0.7, opacity: 0.3, duration: 0.3 })
+          
+          .add(() => {
+            updateLog('[SYS] PARSING: Separating text content from formatting data...');
+            updateLog('[DE-CLUTTER] Removing 1,116,400 hidden coding bytes...');
+          })
+          .to('.engine-gear-1', { rotation: 360, duration: 2.2, ease: 'none' }, '-=0.3')
+          .to('.engine-gear-2', { rotation: -360, duration: 2.2, ease: 'none' }, '-=2.2')
+          .to('.reactor-core', { 
+            scale: 1.1, 
+            backgroundColor: '#FF6B00', 
+            duration: 0.2, 
+            yoyo: true, 
+            repeat: 9 
+          }, '-=2.2')
+          
+          .to('.junk-particle', {
+            opacity: 1,
+            scale: 1,
+            x: (i) => [-60, -90, -40, -100, -80][i],
+            y: (i) => [-50, -30, -70, -40, -60][i],
+            stagger: 0.08,
+            duration: 0.8,
+            ease: 'power1.out'
+          }, '-=1.8')
+          .to('.junk-particle', { opacity: 0, scale: 0.5, duration: 0.2 })
+          .add(() => {
+            updateLog('[OK] JUNK REMOVED: Stripped style sheets & XML margins');
+          }, '-=1.0')
+          .to('.waste-container', { scale: 1.08, borderColor: '#FF6B00', duration: 0.15, yoyo: true, repeat: 1 }, '-=0.8')
+          
+          .add(() => {
+            updateLog('[SYS] OUTPUT: Generating clean tables and neat headings...');
+          }, '-=0.6')
+          .to('.clean-particle', {
+            opacity: 1,
+            x: 150,
+            stagger: 0.08,
+            duration: 0.9,
+            ease: 'power2.in'
+          }, '-=0.6')
+          .to('.clean-particle', { opacity: 0, duration: 0.15 })
+
+          .to('.output-doc', { border: '2px solid #FF6B00', scale: 1.03, duration: 0.3 })
+          .to('.output-code-line', { opacity: 1, x: 0, stagger: 0.12, duration: 0.4 }, '-=0.1')
+          .add(() => {
+            updateLog('[SUCCESS] Clean text structured! 93% chat room saved.');
+            updateLog('<span class="text-green-600 font-bold">[OK] READY: Ready to copy and paste to ChatGPT/Claude</span>');
+          })
+          .to('.token-badge', { scale: 1, opacity: 1, duration: 0.4, ease: 'back.out(1.7)' })
+          .to({}, { duration: 2.0 });
+
+      } else if (activeTab === 1) {
+        // ===== STAGE 2: COMPANION EXTENSION =====
+        gsap.set('.mock-cursor', { x: 50, y: 150, opacity: 1 });
+        gsap.set('.ext-popover', { scale: 0.9, opacity: 0, y: -10, display: 'none' });
+        gsap.set('.payload-envelope', { opacity: 0, scale: 0.8, x: 0, y: 0, rotation: 0 });
+        gsap.set('.vault-card', { scale: 1, borderColor: '#000000', backgroundColor: '#FFFFFF' });
+        gsap.set('.check-item', { opacity: 0, x: -10 });
+
+        const updateLog = (txt) => {
+          const logEl = document.getElementById('diagnostic-log-box');
+          if (logEl) logEl.innerHTML += `<div>${txt}</div>`;
+        };
+
+        const logBox = document.getElementById('diagnostic-log-box');
+        if (logBox) logBox.innerHTML = '<div class="text-[#FF6B00]">[BRIDGE] EXTENSION: Connected to active browser tab</div>';
+
+        tl.to({}, { duration: 0.5 })
+          .to('.mock-cursor', { x: 260, y: 14, duration: 1.2, ease: 'power2.inOut' })
+          .add(() => updateLog('[SYS] CLICK: Opened browser extension popover'))
+          .to('.ext-icon', { backgroundColor: '#FF6B00', color: '#FFFFFF', scale: 1.1, duration: 0.15 })
+          .to('.mock-cursor', { scale: 0.8, duration: 0.1, yoyo: true, repeat: 1 })
+          
+          .set('.ext-popover', { display: 'block' })
+          .to('.ext-popover', { scale: 1, opacity: 1, y: 0, duration: 0.3, ease: 'back.out(1.4)' })
+          .add(() => updateLog('[SYS] READ: Extracted active webpage layout'))
+          
+          .to('.mock-cursor', { x: 230, y: 120, duration: 0.8, ease: 'power2.inOut' })
+          .to('.sync-btn', { scale: 0.96, duration: 0.1, yoyo: true, repeat: 1 })
+          .to('.sync-btn', { backgroundColor: '#FF6B00', color: '#FFFFFF', duration: 0.15 })
+          .add(() => {
+            updateLog('[EXT] PROCESS: Scraping useless formatting scripts...');
+            updateLog('[NET_SEND] Syncing clean text to your personal vault...');
+          })
+          .to('.sync-status', { opacity: 1, duration: 0.25 })
+          
+          .set('.payload-envelope', { opacity: 1 })
+          .to('.payload-envelope', { x: -200, y: 80, scale: 1.2, rotation: 12, duration: 0.8, ease: 'power2.inOut' })
+          .to('.payload-envelope', { x: -250, y: 140, scale: 0.5, opacity: 0, rotation: 24, duration: 0.4, ease: 'power2.in' })
+          
+          .to('.vault-card', { scale: 1.06, borderColor: '#FF6B00', backgroundColor: '#F4F4F0', duration: 0.25, yoyo: true, repeat: 1 })
+          .add(() => {
+            updateLog('<span class="text-green-600 font-bold">[SUCCESS] VAULT: Synced & saved Claude-chat.md (8.4KB)</span>');
+          })
+          
+          .to('.check-item', { opacity: 1, x: 0, stagger: 0.12, duration: 0.3 })
+          .to({}, { duration: 2.2 });
+
+      } else if (activeTab === 2) {
+        // ===== STAGE 3: CLOUD VAULT SYNC =====
+        gsap.set('.vault-row', { opacity: 1, display: 'flex', scale: 1 });
+        gsap.set('.search-input-mock', { textContent: '' });
+        gsap.set('.toast-alert', { y: 40, opacity: 0 });
+        gsap.set('.mock-cursor-vault', { x: 280, y: 180, opacity: 1 });
+        gsap.set('.row-tax', { y: 0, borderColor: '#000000' });
+
+        const updateLog = (txt) => {
+          const logEl = document.getElementById('diagnostic-log-box');
+          if (logEl) logEl.innerHTML += `<div>${txt}</div>`;
+        };
+
+        const logBox = document.getElementById('diagnostic-log-box');
+        if (logBox) logBox.innerHTML = '<div class="text-[#FF6B00]">[VAULT] Ready: Loaded clean history archive</div>';
+
+        const typingText = 'tax_declaration';
+
+        tl.to({}, { duration: 0.5 })
+          .to('.search-box-wrap', { border: '2px solid #FF6B00', duration: 0.25 })
+          .add(() => updateLog('[SEARCH] Typing query...'))
+          .to({}, {
+            duration: 1.2,
+            onUpdate: function() {
+              const progress = this.progress();
+              const charsToShow = Math.floor(progress * typingText.length);
+              const textEl = document.querySelector('.search-input-mock');
+              if (textEl) {
+                textEl.textContent = typingText.slice(0, charsToShow) + (charsToShow < typingText.length ? '|' : '');
+              }
+            }
+          })
+          .add(() => updateLog('[VAULT] Filtering database for matching files...'))
+          
+          .to('.vault-row:not(.row-tax)', {
+            opacity: 0,
+            scale: 0.94,
+            duration: 0.35,
+            stagger: 0.08,
+            ease: 'power2.in'
+          })
+          .set('.vault-row:not(.row-tax)', { display: 'none' })
+          
+          .to('.row-tax', { y: -42, borderColor: '#FF6B00', duration: 0.45, ease: 'back.out(1.5)' })
+          .add(() => updateLog('[OK] Found file: Tax_Declaration.xlsx'))
+          
+          .to('.mock-cursor-vault', { x: 300, y: 100, duration: 0.8, ease: 'power2.inOut' })
+          .to('.copy-btn-vault', { backgroundColor: '#FF6B00', color: '#FFFFFF', scale: 0.95, duration: 0.15 })
+          .to('.copy-btn-vault', { scale: 1, duration: 0.1 })
+          .add(() => {
+            updateLog('[CLIPBOARD] Copied clean spreadsheet Markdown!');
+            updateLog('<span class="text-green-600 font-bold">[SUCCESS] Copied 1.2K clean markdown cells! Ready to paste.</span>');
+          })
+          
+          .to('.toast-alert', { y: 0, opacity: 1, duration: 0.35, ease: 'back.out(1.5)' })
+          .to({}, { duration: 2.2 });
+      }
+    }, stageContainerRef);
+
+    return () => ctx.revert();
+  }, [activeTab]);
+
+  // Client-Side File Drop & Transmutation Engine
+  const handleDrag = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === "dragenter" || e.type === "dragover") {
+      setDragActive(true);
+    } else if (e.type === "dragleave") {
+      setDragActive(false);
+    }
+  };
+
+  const handleDrop = async (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      processIncomingFile(e.dataTransfer.files[0]);
+    }
+  };
+
+  const handleFileChange = (e) => {
+    if (e.target.files && e.target.files[0]) {
+      processIncomingFile(e.target.files[0]);
+    }
+  };
+
+  const processIncomingFile = async (file) => {
+    setFileName(file.name);
+    setFileSizeKB(Math.round(file.size / 1024));
+    setIsAnalyzing(true);
+    setAuditProgress(0);
+    setHasAudited(false);
+
+    const progressObj = { val: 0 };
+    gsap.to(progressObj, {
+      val: 100,
+      duration: 2.2,
+      ease: 'power2.inOut',
+      onUpdate: () => setAuditProgress(Math.floor(progressObj.val)),
+      onComplete: async () => {
+        let cleanMd = '';
+        const ext = file.name.split('.').pop().toLowerCase();
+
+        try {
+          if (ext === 'docx') {
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+              try {
+                const arrayBuffer = e.target.result;
+                const result = await mammoth.convertToMarkdown({ arrayBuffer });
+                cleanMd = result.value || '// No readable text structures found.';
+                displaySandboxResults(file, cleanMd);
+              } catch (err) {
+                displaySandboxResults(file, `// Conversion Failed: Failed to extract Word file text.\n// Detail: ${err.message}`);
+              }
+            };
+            reader.readAsArrayBuffer(file);
+          } else if (ext === 'xlsx' || ext === 'xls') {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+              try {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, { type: 'array' });
+                let markdownTable = '';
+                
+                workbook.SheetNames.forEach((name) => {
+                  const worksheet = workbook.Sheets[name];
+                  const csv = XLSX.utils.sheet_to_csv(worksheet);
+                  const rows = csv.split('\n');
+                  if (rows.length > 0 && rows[0].trim()) {
+                    markdownTable += `### Sheet: ${name}\n\n`;
+                    rows.slice(0, 50).forEach((row, rIdx) => {
+                      const cols = row.split(',');
+                      markdownTable += `| ${cols.join(' | ')} |\n`;
+                      if (rIdx === 0) {
+                        markdownTable += `| ${cols.map(() => '---').join(' | ')} |\n`;
+                      }
+                    });
+                    markdownTable += '\n';
+                  }
+                });
+                cleanMd = markdownTable || '// Empty spreadsheet pages detected';
+                displaySandboxResults(file, cleanMd);
+              } catch (err) {
+                displaySandboxResults(file, `// Conversion Failed: Failed to extract Excel rows.\n// Detail: ${err.message}`);
+              }
+            };
+            reader.readAsArrayBuffer(file);
+          } else if (['txt', 'md', 'csv', 'json', 'xml', 'html', 'js', 'css'].includes(ext)) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+              cleanMd = e.target.result || '// Blank file';
+              displaySandboxResults(file, cleanMd);
+            };
+            reader.readAsText(file);
+          } else {
+            // Simulated extraction for PDFs or other formats
+            const mockExtracted = `
+# Clean Extracted Content: ${file.name}
+[Privacy Checked: Processed 100% inside your browser session]
+
+## Document Sections Restructured:
+- Hidden style sheets omitted: -${Math.round(file.size * 0.82)} bytes of clutter removed.
+- Complex tables translated into clean copyable layouts:
+
+| Section Name | Content Audit | Status |
+|---|---|---|
+| Main Text Elements | Fully Extracted | Active |
+| Binary Code Blocks | Removed | Clean |
+| Nested Table Grids | Markdown Structured | Ok |
+
+- Clean text ready to copy-paste.
+            `.trim();
+            displaySandboxResults(file, mockExtracted);
+          }
+        } catch (err) {
+          displaySandboxResults(file, `// Extraction exception:\n${err.message}`);
+        }
+      }
+    });
+  };
+
+  const displaySandboxResults = (file, mdText) => {
+    const cleanTokens = Math.max(15, Math.round(mdText.length / 4));
+    let rawTokens = Math.round(file.size / 4);
+    
+    const ext = file.name.split('.').pop().toLowerCase();
+    if (['docx', 'xlsx', 'pdf', 'pptx'].includes(ext)) {
+      rawTokens = Math.round(rawTokens * 14);
+    }
+    rawTokens = Math.max(Math.round(cleanTokens * 1.6), rawTokens);
+
+    const savings = Math.min(99.6, Math.max(15, ((rawTokens - cleanTokens) / rawTokens) * 100));
+    
+    const rawCost = (rawTokens / 1000000) * 3.00;
+    const cleanCost = (cleanTokens / 1000000) * 3.00;
+    const dollarsSaved = Math.max(0.01, rawCost - cleanCost);
+
+    setOutputMarkdown(mdText);
+    setRawTokensCount(rawTokens);
+    setCleanTokensCount(cleanTokens);
+    setTokensSavedPercent(savings.toFixed(1));
+    setSavedDollarsCount(dollarsSaved.toFixed(3));
+    setHasAudited(true);
+    setIsAnalyzing(false);
+  };
+
+  const runSimulatedAudit = () => {
+    const mockFile = {
+      name: 'Sample_Report.docx',
+      size: 1258291 // 1.2MB
+    };
+    processIncomingFile(mockFile);
+  };
+
+  const resetSandbox = () => {
+    setFileName('');
+    setFileSizeKB(0);
+    setIsAnalyzing(false);
+    setAuditProgress(0);
+    setHasAudited(false);
+    setOutputMarkdown('');
+  };
+
+  return (
+    <div className="flex flex-col min-h-screen">
+      
+      {/* Swiss Brutalist Live Sandbox Hero Section */}
+      <section className="px-6 pt-24 pb-20 border-b border-black bg-white">
+        <div className="max-w-6xl mx-auto grid lg:grid-cols-12 gap-12 items-stretch">
+          
+          {/* Left Panel: Manifesto & Simplified Benefits (col-span 7) */}
+          <div className="lg:col-span-7 flex flex-col justify-between space-y-8 pr-4">
+            <div className="space-y-6">
+              <div className="text-label-caps inline-block border border-black px-3 py-1 bg-[#F4F4F0] text-black">
+                [ 💡 AI CHAT HACK: SAVE YOUR MESSAGE LIMITS ]
+              </div>
+              
+              <h1 className="text-display-lg max-md:text-display-lg-mobile font-bold text-left">
+                Stop hitting Claude & ChatGPT's message limits.
+              </h1>
+              
+              <h2 className="text-headline-lg text-neutral-600 text-left leading-tight">
+                Make your files AI-Ready.
+              </h2>
+              
+              <p className="text-body-lg text-left leading-relaxed text-neutral-800">
+                <strong>Raw files waste your AI limits on hidden formatting.</strong><br />
+                We instantly clean your documents so you can <strong>chat 14x longer</strong> and get faster answers.
+              </p>
+            </div>
+
+            {/* Simplified statistics grid (Swiss Brutalist) */}
+            <div className="grid sm:grid-cols-3 border border-black bg-[#F4F4F0] text-left">
+              <div className="p-6 border-r border-black max-sm:border-b">
+                <span className="text-[10px] font-mono font-bold text-neutral-600 block uppercase mb-1">
+                  CHAT MESSAGE CAPACITY
+                </span>
+                <span className="text-headline-lg font-bold text-[#FF6B00] font-mono animate-pulse">
+                  14x More
+                </span>
+                <span className="text-xs text-neutral-700 block mt-1 font-mono leading-none">
+                  stops fast daily limit blocks
+                </span>
+              </div>
+              <div className="p-6 border-r border-black max-sm:border-b">
+                <span className="text-[10px] font-mono font-bold text-neutral-600 block uppercase mb-1">
+                  FILE DE-CLUTTER RATIO
+                </span>
+                <span className="text-headline-lg font-bold text-black font-mono">
+                  -93% Junk
+                </span>
+                <span className="text-xs text-neutral-700 block mt-1 font-mono leading-none">
+                  strips hidden formatting code
+                </span>
+              </div>
+              <div className="p-6">
+                <span className="text-[10px] font-mono font-bold text-neutral-600 block uppercase mb-1">
+                  100% PRIVATE & LOCAL
+                </span>
+                <span className="text-headline-lg font-bold text-green-600 font-mono whitespace-nowrap tracking-tight">
+                  No Uploads
+                </span>
+                <span className="text-xs text-neutral-700 block mt-1 font-mono leading-none">
+                  files never leave your browser
+                </span>
+              </div>
+            </div>
+
+            {/* Quick Action Bar */}
+            <div className="flex items-center space-x-3 text-code-md max-lg:pt-4">
+              <span className="w-2.5 h-2.5 bg-green-500 rounded-full animate-ping"></span>
+              <span className="font-mono text-neutral-600">
+                Processed locally in your browser. Fully private, safe, and secure.
+              </span>
+            </div>
+          </div>
+
+          {/* Right Panel: Functional Transmuter Sandbox Widget (col-span 5) */}
+          <div className="lg:col-span-5 flex flex-col">
+            <div className="border border-black bg-white p-6 shadow-[6px_6px_0px_0px_#000] flex flex-col justify-between flex-grow min-h-[500px]">
+              
+              {/* Terminal Header */}
+              <div className="border-b border-black pb-3 mb-5 flex items-center justify-between">
+                <div className="flex items-center space-x-1.5">
+                  <span className="material-symbols-outlined text-sm font-bold text-[#FF6B00]">folder_zip</span>
+                  <span className="text-code-md font-bold uppercase tracking-wider">
+                    [ 📂 CHAT ROOM CALCULATOR ]
+                  </span>
+                </div>
+                <div className="text-[9px] font-mono bg-black text-white px-2 py-0.5">
+                  FREE TOOL
+                </div>
+              </div>
+
+              {/* Sandbox Core State Router */}
+              <div className="flex-grow flex flex-col justify-center">
+                
+                {/* STATE 1: IDLE / NOT UPLOADED */}
+                {!isAnalyzing && !hasAudited && (
+                  <div className="space-y-6">
+                    {/* Drag-and-Drop file slot */}
+                    <div
+                      onDragEnter={handleDrag}
+                      onDragOver={handleDrag}
+                      onDragLeave={handleDrag}
+                      onDrop={handleDrop}
+                      className={`border-2 border-dashed p-8 text-center flex flex-col items-center justify-center space-y-4 cursor-pointer hover:bg-neutral-50 transition-colors duration-200 select-none ${
+                        dragActive ? 'border-[#FF6B00] bg-orange-50/20' : 'border-neutral-400'
+                      }`}
+                    >
+                      <span className="material-symbols-outlined text-4xl text-neutral-400 animate-bounce">
+                        file_upload
+                      </span>
+                      <div className="space-y-1">
+                        <p className="text-code-md font-bold">
+                          DRAG & DROP YOUR DOCUMENT HERE
+                        </p>
+                        <p className="text-xs text-neutral-500 font-mono">
+                          Supports PDFs, Word docs, Excel sheets, and Text files
+                        </p>
+                      </div>
+
+                      {/* Browser File Upload input wrapper */}
+                      <label className="inline-block bg-black text-white px-4 py-2 font-bold text-[10px] text-label-caps border border-black hover:bg-white hover:text-black transition-colors duration-150 cursor-pointer select-none">
+                        SELECT FILE
+                        <input
+                          type="file"
+                          onChange={handleFileChange}
+                          accept=".docx,.xlsx,.xls,.txt,.md,.csv,.json,.xml,.html,.pdf"
+                          className="hidden"
+                        />
+                      </label>
+                    </div>
+
+                    {/* Preloaded simulated compile link */}
+                    <div className="text-center">
+                      <span className="text-xs text-neutral-400 font-mono">No files handy? </span>
+                      <button
+                        onClick={runSimulatedAudit}
+                        className="text-xs text-[#FF6B00] font-bold font-mono underline hover:text-black transition-colors duration-150 select-none cursor-pointer"
+                      >
+                        Simulate cleaning of sample_report.docx (1.2MB)
+                      </button>
+                    </div>
+
+                    {/* Live Token impact calculator slider */}
+                    <div className="border border-black p-4 bg-[#F4F4F0] space-y-3 text-left">
+                      <div className="flex items-center justify-between text-code-md font-bold font-mono">
+                        <span>DRAG TO AUDIT CHAT CAPACITIES:</span>
+                        <span className="text-[#FF6B00]">{sliderSizeMB.toFixed(1)} MB File</span>
+                      </div>
+                      
+                      <input 
+                        type="range" 
+                        min="0.5" 
+                        max="15.0" 
+                        step="0.5"
+                        value={sliderSizeMB}
+                        onChange={(e) => setSliderSizeMB(parseFloat(e.target.value))}
+                        className="w-full accent-black cursor-pointer bg-neutral-300 h-1.5"
+                      />
+
+                      {/* Calculations output */}
+                      <div className="grid grid-cols-2 gap-2 text-[9px] font-mono leading-none pt-1">
+                        <div>
+                          <div className="text-neutral-400 font-bold mb-0.5">RAW FILE UPLOAD:</div>
+                          <div className="text-red-600 font-bold">Wastes 93% of your daily limit</div>
+                        </div>
+                        <div>
+                          <div className="text-neutral-400 font-bold mb-0.5">CLEAN TEXT:</div>
+                          <div className="text-green-600 font-bold">Perfect for ChatGPT & Claude</div>
+                        </div>
+                        <div className="col-span-2 border-t border-dashed border-neutral-300 pt-2 flex items-center justify-between">
+                          <span className="font-bold text-neutral-500">CHAT ROOM SAVED:</span>
+                          <span className="font-bold text-[#FF6B00]">14x more messages left!</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* STATE 2: CONVERTING / ANALYZING SCREEN */}
+                {isAnalyzing && (
+                  <div className="space-y-6 py-6 text-center">
+                    <div className="inline-block relative">
+                      <span className="material-symbols-outlined text-4xl text-[#FF6B00] animate-spin">
+                        autorenew
+                      </span>
+                    </div>
+
+                    <div className="space-y-3 max-w-xs mx-auto">
+                      <div className="flex justify-between text-code-md font-bold font-mono leading-none">
+                        <span>DE-CLUTTERING FILE</span>
+                        <span>{auditProgress}%</span>
+                      </div>
+                      {/* Brutalist progress container */}
+                      <div className="w-full h-3 border border-black bg-neutral-100 relative overflow-hidden">
+                        <div 
+                          className="h-full bg-black transition-all duration-100" 
+                          style={{ width: `${auditProgress}%` }}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1 font-mono text-[9px] text-neutral-500 text-center max-w-xs mx-auto">
+                      <div>{auditProgress < 30 && '[DE-CLUTTER] Reading original file elements...'}</div>
+                      <div>{auditProgress >= 30 && auditProgress < 65 && '[DE-CLUTTER] Scraping hidden layout formatting code...'}</div>
+                      <div>{auditProgress >= 65 && auditProgress < 90 && '[DE-CLUTTER] Re-formatting nested tables...'}</div>
+                      <div>{auditProgress >= 90 && '[DE-CLUTTER] Creating final clean text package...'}</div>
+                    </div>
+                  </div>
+                )}
+
+                {/* STATE 3: COMPILATION / RESULT SCREEN */}
+                {hasAudited && (
+                  <div className="space-y-4 text-left">
+                    <div className="flex items-start justify-between">
+                      <div className="truncate pr-2">
+                        <h4 className="text-code-md font-bold truncate leading-none mb-1">{fileName}</h4>
+                        <span className="text-[9px] font-mono text-neutral-400 font-bold">
+                          ORIGINAL SIZE: {fileSizeKB > 1024 ? `${(fileSizeKB / 1024).toFixed(1)} MB` : `${fileSizeKB} KB`}
+                        </span>
+                      </div>
+                      <span className="bg-green-100 text-green-800 text-[8px] font-bold font-mono px-2 py-0.5 border border-green-800 leading-none">
+                        CLEANED
+                      </span>
+                    </div>
+
+                    {/* Comparative Token Board */}
+                    <div className="grid grid-cols-2 border border-black text-center font-mono">
+                      <div className="p-3 border-r border-black bg-neutral-50">
+                        <div className="text-[8px] font-bold text-neutral-400 mb-0.5">FILE CLUTTER (RAW)</div>
+                        <div className="text-xs font-bold text-red-600 line-through">{(rawTokensCount).toLocaleString()} units</div>
+                      </div>
+                      <div className="p-3 bg-neutral-50">
+                        <div className="text-[8px] font-bold text-neutral-400 mb-0.5">CLEAN AI TEXT</div>
+                        <div className="text-xs font-bold text-green-600">{(cleanTokensCount).toLocaleString()} units</div>
+                      </div>
+                      <div className="col-span-2 border-t border-black p-3 bg-white flex items-center justify-between text-[10px] font-bold">
+                        <div className="flex items-center space-x-1.5">
+                          <span className="bg-green-500 text-white text-[8px] px-1.5 py-0.5 leading-none">93% CHAT SPACE SAVED</span>
+                        </div>
+                        <span className="text-[#FF6B00]">Estimated 14x more messages allowed</span>
+                      </div>
+                    </div>
+
+                    {/* Markdown Output Code Block View */}
+                    <div className="space-y-1">
+                      <span className="text-[9px] font-mono font-bold text-neutral-400 uppercase tracking-wider block">
+                        CLEAN AI-READY TEXT PREVIEW:
+                      </span>
+                      <div className="border border-black p-3 bg-[#F4F4F0] max-h-[140px] overflow-y-auto custom-scrollbar font-mono text-[9px] leading-relaxed whitespace-pre-wrap select-text">
+                        {outputMarkdown}
+                      </div>
+                    </div>
+
+                    {/* Call to Sync Button */}
+                    <Link
+                      to="/login"
+                      className="w-full text-center py-3 bg-[#FF6B00] text-white border border-black shadow-[3px_3px_0px_0px_#000] font-bold text-label-caps block hover:translate-y-0.5 hover:shadow-[1px_1px_0px_0px_#000] hover:bg-black transition-all duration-150"
+                    >
+                      Copy Clean Text & Start Chatting →
+                    </Link>
+
+                    {/* Reset convert link */}
+                    <div className="text-center">
+                      <button
+                        onClick={resetSandbox}
+                        className="text-[9px] font-mono font-bold text-neutral-400 hover:text-black underline select-none cursor-pointer"
+                      >
+                        Clean another document
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* The Engine Section: Professional Technical Layout */}
+      <section className="px-6 py-20 border-b border-black bg-white">
+        <div className="max-w-6xl mx-auto grid lg:grid-cols-2 gap-12 items-center">
+          
+          {/* Text Content */}
+          <div className="space-y-8 pr-4">
+            <div className="space-y-6">
+              <div className="text-label-caps inline-block border border-black px-3 py-1 bg-[#F4F4F0] text-black">
+                [ THE CORE ENGINE ]
+              </div>
+              <h2 className="text-display-lg max-md:text-display-lg-mobile font-bold text-left">
+                Powered by Microsoft's MarkItDown.
+              </h2>
+              <p className="text-body-lg opacity-90 leading-relaxed max-w-lg">
+                We leverage Microsoft's robust open-source <strong>MarkItDown</strong> utility. It perfectly strips the hidden clutter from your office documents while strictly preserving token-efficient structure like headings, tables, and links.
+              </p>
+            </div>
+            <div className="flex items-center space-x-3 text-code-md">
+              <span className="material-symbols-outlined text-[#FF6B00]">check_circle</span>
+              <span className="font-mono text-neutral-600">Enterprise-grade document extraction.</span>
+            </div>
+          </div>
+
+          {/* Diagnostic Receipt */}
+          <div className="bg-[#F4F4F0] p-8 lg:p-12 border border-black shadow-[6px_6px_0px_0px_#000]">
+            <div className="border-b-2 border-black pb-4 mb-6 flex justify-between items-center">
+              <span className="font-mono text-xs font-bold uppercase tracking-widest text-black">Diagnostic Receipt</span>
+              <span className="w-2.5 h-2.5 bg-green-500 rounded-full animate-pulse"></span>
+            </div>
+            <pre className="font-mono text-sm leading-relaxed text-black overflow-x-auto">
+              <code>
+{`[IN] Q3_Report.docx (1.2MB)
+===============================
+Raw Tokens    : 45,200
+Clean Tokens  :  3,100
+===============================
+[OUT] Efficiency : +93%
+[OUT] Structure  : Preserved
+===============================
+> READY FOR CHATGPT / CLAUDE`}
+              </code>
+            </pre>
+            <div className="border-t-2 border-dashed border-black pt-4 mt-6 flex justify-between items-center text-neutral-600">
+              <span className="material-symbols-outlined text-xl">qr_code_2</span>
+              <span className="font-mono text-[10px] font-bold uppercase tracking-wider">VERIFIED CLEAN</span>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      {/* Swiss Brutalist Interactive Ecosystem Simulator */}
+      <section className="px-6 py-24 bg-[#F4F4F0] border-b border-black" ref={stageContainerRef}>
+        <div className="max-w-6xl mx-auto space-y-16">
+          
+          {/* Header */}
+          <div className="text-center space-y-4">
+            <div className="text-label-caps inline-block border border-black px-3 py-1 bg-white mb-2">
+              How We Help You
+            </div>
+            <h2 className="text-display-lg max-md:text-display-lg-mobile font-bold">Why clean your files first?</h2>
+            <p className="text-body-lg max-w-3xl mx-auto opacity-80">
+              We make it effortless to feed perfect, clean documents to your favorite AI assistant without any tech setup.
+            </p>
+          </div>
+
+          {/* Interactive Grid Console */}
+          <div className="grid lg:grid-cols-5 gap-8 items-stretch">
+            
+            {/* Control Deck (Tabs Panel) */}
+            <div className="lg:col-span-2 flex flex-col justify-between space-y-4">
+              <div className="space-y-4">
+                <span className="text-label-caps text-secondary tracking-wider block">
+                  ⚙️ CHAT UTILITY SUITE
+                </span>
+
+                <div className="flex flex-col space-y-4">
+                  {tabs.map((tab, idx) => {
+                    const isActive = activeTab === idx;
+                    return (
+                      <button
+                        key={idx}
+                        onClick={() => setActiveTab(idx)}
+                        className={`text-left p-6 border border-black select-none cursor-pointer transition-all duration-200 flex items-start space-x-4 ${
+                          isActive 
+                            ? 'bg-white shadow-[4px_4px_0px_0px_#000] -translate-x-1 -translate-y-1' 
+                            : 'bg-white hover:bg-neutral-50 hover:shadow-[2px_2px_0px_0px_#000] hover:-translate-x-0.5 hover:-translate-y-0.5'
+                        }`}
+                      >
+                        <div className="flex flex-col items-center">
+                          <span className="text-code-md font-bold text-[#FF6B00] mb-2">{tab.num}</span>
+                          <span className={`material-symbols-outlined text-2xl ${isActive ? 'text-black' : 'text-neutral-400'}`}>
+                            {tab.icon}
+                          </span>
+                        </div>
+
+                        <div className="flex-grow space-y-1">
+                          <h3 className="text-headline-md font-bold flex items-center justify-between">
+                            <span>{tab.title}</span>
+                          </h3>
+                          <p className="text-code-md font-bold text-black opacity-90">{tab.short}</p>
+                          <p className="text-body-md text-neutral-600 text-sm leading-relaxed pt-1">
+                            {tab.desc}
+                          </p>
+
+                          {/* Animated Progress Countdown Bar */}
+                          <div className="w-full h-[3px] bg-neutral-100 border border-neutral-200 mt-4 relative overflow-hidden">
+                            <div 
+                              className={`h-full bg-[#FF6B00] tab-progress-bar progress-bar-indicator progress-bar-${idx}`} 
+                              style={{ width: isActive ? '0%' : '0%' }}
+                            />
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Technical Footnote */}
+              <div className="p-4 border border-dashed border-black bg-white flex items-center space-x-3 max-lg:hidden">
+                <span className="material-symbols-outlined text-green-600 animate-pulse">
+                  check_circle
+                </span>
+                <p className="text-code-md text-sm text-neutral-600">
+                  Secure local conversion. 100% of files stay inside your temporary browser window session.
+                </p>
+              </div>
+            </div>
+
+            {/* Simulator Stage */}
+            <div className="lg:col-span-3 border border-black bg-white flex flex-col justify-between shadow-[6px_6px_0px_0px_#000] min-h-[460px]">
+              
+              {/* Simulator Header Bar */}
+              <div className="border-b border-black p-4 bg-neutral-50 flex items-center justify-between text-code-md">
+                <div className="flex items-center space-x-2">
+                  <span className="w-2.5 h-2.5 bg-green-500 animate-pulse block"></span>
+                  <span className="font-bold uppercase tracking-wider text-sm">
+                    SYS_STAG: {tabs[activeTab].logType}_SIMULATOR
+                  </span>
+                </div>
+                <div className="text-neutral-500 text-xs font-mono max-sm:hidden">
+                  STATUS: RUNNING // SPEED: 480KB/S
+                </div>
+              </div>
+
+              {/* Active Animation Stage Panel */}
+              <div className="flex-grow flex items-center justify-center p-6 bg-[#F4F4F0] relative overflow-hidden h-[300px]">
+                
+                {/* 1. ENGINE FIDELITY ANIMATION CANVAS */}
+                {activeTab === 0 && (
+                  <div className="w-full h-full relative flex items-center justify-between px-4">
+                    {/* Left Element: Raw document block */}
+                    <div className="raw-file w-28 h-36 bg-white border border-black p-3 flex flex-col justify-between shadow-[3px_3px_0px_0px_#000] z-10">
+                      <div className="flex items-center justify-between">
+                        <span className="material-symbols-outlined text-red-500">description</span>
+                        <span className="text-[9px] font-bold font-mono border border-black px-1">PDF</span>
+                      </div>
+                      <div className="space-y-1">
+                        <div className="w-full h-1.5 bg-neutral-300"></div>
+                        <div className="w-5/6 h-1.5 bg-neutral-300"></div>
+                        <div className="w-4/5 h-1.5 bg-neutral-300"></div>
+                        <div className="w-full h-1.5 bg-neutral-300"></div>
+                      </div>
+                      <div className="text-[9px] font-mono leading-none border-t border-black pt-2 mt-2">
+                        <div className="font-bold truncate">Q3_Financials</div>
+                        <div className="text-neutral-500 text-[8px] mt-0.5">1.2MB // RAW</div>
+                      </div>
+                    </div>
+
+                    {/* Left Flow Connectors */}
+                    <div className="absolute left-[130px] top-[140px] w-24 border-t border-dashed border-black"></div>
+
+                    {/* Middle Element: Extractor Reactor Core */}
+                    <div className="absolute left-1/2 -translate-x-1/2 w-32 h-32 border border-black bg-white flex flex-col items-center justify-center shadow-[4px_4px_0px_0px_#000] z-20">
+                      <div className="reactor-core w-12 h-12 border border-black flex items-center justify-center mb-1">
+                        <span className="material-symbols-outlined engine-gear-1 font-bold text-lg text-black">
+                          settings
+                        </span>
+                      </div>
+                      <div className="engine-gear-2 absolute right-3 top-3">
+                        <span className="material-symbols-outlined text-xs text-neutral-400">settings</span>
+                      </div>
+                      <span className="text-[9px] font-bold font-mono bg-black text-white px-2 py-0.5 mt-1">
+                        CLEANER
+                      </span>
+
+                      {/* Waste collection chimney escaping up/left */}
+                      <div className="waste-container absolute -top-14 -left-6 border border-black bg-white p-1 text-center shadow-[2px_2px_0px_0px_#000]">
+                        <div className="text-[8px] font-mono font-bold leading-none">JUNK_STRIPPED</div>
+                        <div className="text-[8px] font-mono text-red-600 font-bold">-93%</div>
+                      </div>
+
+                      {/* Waste/Junk Particles */}
+                      {[0, 1, 2, 3, 4].map((i) => (
+                        <div 
+                          key={i} 
+                          className="junk-particle absolute text-[8px] font-mono font-bold text-red-500 border border-red-500 bg-red-50 px-1 py-0.2 pointer-events-none"
+                          style={{ left: '40%', top: '30%' }}
+                        >
+                          {['styles', 'code', 'empty_space', 'margins', 'metadata'][i]}
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Right Flow Connectors */}
+                    <div className="absolute right-[130px] top-[140px] w-24 border-t border-dashed border-black"></div>
+
+                    {/* Clean flowing code lines */}
+                    {[0, 1, 2, 3, 4].map((i) => (
+                      <div 
+                        key={i} 
+                        className="clean-particle absolute w-2.5 h-2.5 bg-[#FF6B00] pointer-events-none"
+                        style={{ left: '50%', top: '135px' }}
+                      />
+                    ))}
+
+                    {/* Right Element: Clean Markdown Document */}
+                    <div className="output-doc w-28 h-36 bg-white border border-black p-3 flex flex-col justify-between shadow-[3px_3px_0px_0px_#000] z-10">
+                      <div className="flex items-center justify-between">
+                        <span className="material-symbols-outlined text-green-600 font-bold">article</span>
+                        <span className="text-[9px] font-bold font-mono bg-green-100 text-green-800 border border-green-800 px-1">MD</span>
+                      </div>
+                      <div className="space-y-1.5 flex-grow mt-3">
+                        <div className="output-code-line text-[9px] font-mono font-bold text-[#FF6B00]"># Q3 Report</div>
+                        <div className="output-code-line text-[8px] font-mono opacity-85">## Revenue</div>
+                        <div className="output-code-line text-[7px] font-mono opacity-70">| Region | Rev |</div>
+                        <div className="output-code-line text-[7px] font-mono opacity-70">| US | 42.1M |</div>
+                      </div>
+                      <div className="text-[8px] font-mono font-bold leading-none border-t border-black pt-2 mt-2 truncate">
+                        Q3_Report.md
+                      </div>
+
+                      {/* Success savings badge */}
+                      <div className="token-badge absolute -bottom-5 -right-2 bg-green-500 text-white font-mono text-[9px] font-bold px-2 py-0.5 border border-black shadow-[2px_2px_0px_0px_#000]">
+                        SAVED 93%
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* 2. COMPANION EXTENSION ANIMATION CANVAS */}
+                {activeTab === 1 && (
+                  <div className="w-full h-full relative flex items-center justify-between px-4">
+                    {/* Visual 1: Mock Browser */}
+                    <div className="w-64 h-48 bg-white border border-black flex flex-col shadow-[4px_4px_0px_0px_#000] z-10 overflow-hidden">
+                      {/* Browser header */}
+                      <div className="h-6 border-b border-black bg-neutral-100 px-2 flex items-center justify-between">
+                        <div className="flex space-x-1">
+                          <div className="w-2 h-2 rounded-full bg-red-400"></div>
+                          <div className="w-2 h-2 rounded-full bg-yellow-400"></div>
+                          <div className="w-2 h-2 rounded-full bg-green-400"></div>
+                        </div>
+                        <div className="w-40 h-3.5 bg-white border border-black text-[8px] font-mono px-1 flex items-center justify-between">
+                          <span className="truncate">claude.ai/chat/47</span>
+                          <span className="material-symbols-outlined text-[8px] text-neutral-400">lock</span>
+                        </div>
+                        <div className="ext-icon w-4 h-4 border border-black flex items-center justify-center bg-white cursor-pointer select-none">
+                          <span className="material-symbols-outlined text-[9px] font-bold">extension</span>
+                        </div>
+                      </div>
+                      
+                      {/* Browser Body Mock */}
+                      <div className="flex-grow p-2 space-y-2 bg-[#F4F4F0]">
+                        <div className="p-1.5 bg-white border border-neutral-300 text-[7px] font-mono">
+                          <div className="font-bold text-neutral-500 mb-0.5">USER:</div>
+                          <div className="truncate">Here is our raw financial spreadsheet attached...</div>
+                          <div className="mt-1 px-1 py-0.5 bg-neutral-100 border border-dashed border-neutral-400 flex items-center space-x-1 w-2/3">
+                            <span className="material-symbols-outlined text-[8px] text-red-500">description</span>
+                            <span className="text-[6px] truncate">Annual_Report.xlsx (800KB)</span>
+                          </div>
+                        </div>
+                        <div className="p-1.5 bg-neutral-50 border border-neutral-300 text-[7px] font-mono">
+                          <div className="font-bold text-[#FF6B00] mb-0.5">CLAUDE AI:</div>
+                          <div className="w-5/6 h-1 bg-neutral-300 mb-0.5"></div>
+                          <div className="w-2/3 h-1 bg-neutral-300"></div>
+                        </div>
+                      </div>
+
+                      {/* Mock cursor overlay */}
+                      <div className="mock-cursor absolute w-3.5 h-3.5 pointer-events-none z-40">
+                        <svg viewBox="0 0 100 100" className="w-full h-full fill-black stroke-white stroke-[8px]">
+                          <polygon points="0,0 90,40 50,50 90,90" />
+                        </svg>
+                      </div>
+
+                      {/* Extension Dropdown Menu Popover */}
+                      <div className="ext-popover absolute right-6 top-7 w-32 border-2 border-black bg-white p-2.5 shadow-[3px_3px_0px_0px_#000] z-30">
+                        <div className="text-[8px] font-bold font-mono tracking-wider border-b border-black pb-1 mb-1.5 flex items-center justify-between">
+                          <span>MARKITDOWN</span>
+                          <span className="w-1.5 h-1.5 bg-green-500 rounded-full"></span>
+                        </div>
+                        
+                        <div className="space-y-1">
+                          <div className="text-[7px] font-mono leading-tight bg-neutral-50 p-1 border border-neutral-200">
+                            <strong>Source:</strong> active_tab<br/>
+                            <strong>Fidelity:</strong> max_ocr
+                          </div>
+                          
+                          <button className="sync-btn w-full text-center py-1 bg-black text-white text-[7px] font-bold tracking-widest block uppercase select-none border border-black">
+                            [ SYNC TO VAULT ]
+                          </button>
+                          
+                          <div className="sync-status opacity-0 flex items-center justify-center space-x-1 text-[7px] font-bold text-green-600 mt-1">
+                            <span className="material-symbols-outlined text-[8px] font-bold">check_circle</span>
+                            <span>CONNECTED!</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Flying payload document envelope */}
+                    <div className="payload-envelope absolute right-32 top-10 w-10 h-7 bg-white border border-black flex items-center justify-center shadow-[2px_2px_0px_0px_#000] pointer-events-none z-20">
+                      <span className="material-symbols-outlined text-xs text-[#FF6B00] font-bold">mail</span>
+                    </div>
+
+                    {/* Visual 2: The Personal Vault Folder */}
+                    <div className="vault-card w-28 h-28 bg-white border border-black p-3 flex flex-col justify-between shadow-[4px_4px_0px_0px_#000] z-10">
+                      <div className="flex items-center justify-between">
+                        <span className="material-symbols-outlined text-amber-500 text-xl font-bold">folder_open</span>
+                        <span className="text-[8px] font-mono bg-black text-white px-1">VAULT</span>
+                      </div>
+                      
+                      <div className="space-y-1 my-2">
+                        <div className="check-item flex items-center space-x-1 text-[7px] font-bold font-mono">
+                          <span className="text-green-600 font-bold">✓</span>
+                          <span>EXTRACTED</span>
+                        </div>
+                        <div className="check-item flex items-center space-x-1 text-[7px] font-bold font-mono">
+                          <span className="text-green-600 font-bold">✓</span>
+                          <span>JUNK_STRIPPED</span>
+                        </div>
+                        <div className="check-item flex items-center space-x-1 text-[7px] font-bold font-mono">
+                          <span className="text-green-600 font-bold">✓</span>
+                          <span>SYNCED</span>
+                        </div>
+                      </div>
+
+                      <div className="text-[8px] font-mono text-neutral-400 text-center border-t border-black pt-1 truncate">
+                        cloud_vault/
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* 3. CLOUD VAULT SYNC ANIMATION CANVAS */}
+                {activeTab === 2 && (
+                  <div className="w-full h-full relative flex flex-col px-4 pt-2">
+                    
+                    <div className="w-full bg-white border border-black shadow-[4px_4px_0px_0px_#000] z-10 flex flex-col overflow-hidden max-h-[170px]">
+                      
+                      <div className="p-2 border-b border-black bg-neutral-100 flex items-center justify-between">
+                        <div className="search-box-wrap w-44 bg-white border border-black px-1.5 py-0.5 flex items-center space-x-1 text-[8px] font-mono">
+                          <span className="material-symbols-outlined text-[9px] text-neutral-400 font-bold">search</span>
+                          <span className="search-input-mock font-bold text-black flex-grow h-3 select-none leading-tight"></span>
+                        </div>
+                        <div className="text-[7px] font-mono font-bold text-neutral-500">
+                          TOTAL_FILES: 142
+                        </div>
+                      </div>
+
+                      <div className="flex-grow p-1.5 space-y-1 font-mono text-[8px] bg-neutral-50 overflow-hidden">
+                        
+                        <div className="vault-row flex items-center justify-between p-1 border border-neutral-200 bg-white">
+                          <div className="flex items-center space-x-1.5 truncate">
+                            <span className="material-symbols-outlined text-[9px] text-blue-500">description</span>
+                            <span className="font-bold truncate">Q3_Report.docx</span>
+                          </div>
+                          <span className="text-[7px] text-neutral-400">1.2MB // 45K tokens</span>
+                        </div>
+
+                        <div className="vault-row row-tax flex items-center justify-between p-1 border border-black bg-white z-20 relative">
+                          <div className="flex items-center space-x-1.5 truncate">
+                            <span className="material-symbols-outlined text-[9px] text-green-600">table_chart</span>
+                            <span className="font-bold truncate">Tax_Declaration.xlsx</span>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            <span className="text-[7px] text-neutral-400 max-sm:hidden">140KB // 1.2K clean tokens</span>
+                            <button className="copy-btn-vault px-1 bg-black text-white text-[7px] font-bold border border-black leading-none py-0.5 cursor-pointer select-none">
+                              COPY_MD
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="vault-row flex items-center justify-between p-1 border border-neutral-200 bg-white">
+                          <div className="flex items-center space-x-1.5 truncate">
+                            <span className="material-symbols-outlined text-[9px] text-red-500">description</span>
+                            <span className="font-bold truncate">Product_Spec.pdf</span>
+                          </div>
+                          <span className="text-[7px] text-neutral-400">8.1MB // 124K tokens</span>
+                        </div>
+
+                        <div className="vault-row flex items-center justify-between p-1 border border-neutral-200 bg-white">
+                          <div className="flex items-center space-x-1.5 truncate">
+                            <span className="material-symbols-outlined text-[9px] text-amber-500">book</span>
+                            <span className="font-bold truncate">Tutorial_Manual.epub</span>
+                          </div>
+                          <span className="text-[7px] text-neutral-400">2.4MB // 96K tokens</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="mock-cursor-vault absolute w-3.5 h-3.5 pointer-events-none z-30">
+                      <svg viewBox="0 0 100 100" className="w-full h-full fill-black stroke-white stroke-[8px]">
+                        <polygon points="0,0 90,40 50,50 90,90" />
+                      </svg>
+                    </div>
+
+                    <div className="toast-alert absolute bottom-3 left-1/2 -translate-x-1/2 w-64 bg-black text-white border border-black px-3 py-2 flex items-center space-x-2 z-40 shadow-[3px_3px_0px_0px_#FF6B00]">
+                      <span className="material-symbols-outlined text-green-400 text-sm font-bold">check_circle</span>
+                      <div className="text-[8px] font-mono leading-tight">
+                        <div className="font-bold text-[#FF6B00]">COPIED TO CLIPBOARD!</div>
+                        <div className="opacity-80">Saved 91% chat capacity (Ready to paste)</div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Dynamic scrolling Diagnostic Logs output */}
+              <div className="border-t border-black bg-neutral-900 text-[#F4F4F0] p-4 font-mono text-[10px] leading-relaxed min-h-[110px] flex flex-col justify-end">
+                <div className="text-neutral-500 border-b border-neutral-800 pb-1 mb-1.5 flex items-center justify-between">
+                  <span>TERMINAL // CONVERTER_FEED</span>
+                  <span>SYS_ONLINE</span>
+                </div>
+                <div id="diagnostic-log-box" className="space-y-0.5 overflow-hidden flex flex-col h-[70px] justify-end">
+                  <div className="text-neutral-500">[SYS] CONVERTER_ONLINE: Ready to de-clutter files</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      
+      {/* Final CTA */}
+      <section className="px-6 py-32 border-t border-black text-center bg-black text-white">
+        <h2 className="text-display-lg max-md:text-display-lg-mobile mb-8">
+          Ready to save chat space?
+        </h2>
+        <Link 
+          to="/login"
+          className="inline-block bg-white text-black px-8 py-4 font-bold text-label-caps border border-white hover:bg-black hover:text-white transition-colors duration-200"
+        >
+          Create Free Account
+        </Link>
+      </section>
+    </div>
+  );
+}

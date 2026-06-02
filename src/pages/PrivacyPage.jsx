@@ -1,4 +1,7 @@
+import { useTitle } from '../hooks/useTitle'
+
 export default function PrivacyPage() {
+  useTitle('Privacy Policy')
   return (
     <main className="flex-grow w-full max-w-[1024px] mx-auto px-md py-xl md:py-xxl">
       <header className="mb-xl">

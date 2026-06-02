@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTitle } from '../hooks/useTitle'
 
 const NAV_ITEMS = [
   { id: 'getting-started', label: 'GETTING STARTED' },
@@ -9,6 +10,7 @@ const NAV_ITEMS = [
 ]
 
 export default function DocumentationPage() {
+  useTitle('Documentation')
   const [activeSection, setActiveSection] = useState('getting-started')
 
   return (

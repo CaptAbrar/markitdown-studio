@@ -3,8 +3,10 @@ import { useConversionHistory } from '../hooks/useConversionHistory'
 import { formatFileSize, formatDate, downloadMarkdown } from '../lib/utils'
 import { useNavigate } from 'react-router-dom'
 import LLMSendButtons from '../components/LLMSendButtons'
+import { useTitle } from '../hooks/useTitle'
 
 export default function HistoryPage() {
+  useTitle('Conversion History')
   const { conversions, loading, page, totalPages, nextPage, prevPage, deleteHistoryItem } = useConversionHistory()
   const navigate = useNavigate()
 

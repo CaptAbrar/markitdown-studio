@@ -1,5 +1,5 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
-import { AuthProvider } from './hooks/useAuth'
+import { AuthProvider, useAuth } from './hooks/useAuth'
 import ProtectedRoute from './components/ProtectedRoute'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
@@ -12,6 +12,23 @@ import HistoryPage from './pages/HistoryPage'
 import DocumentationPage from './pages/DocumentationPage'
 import PrivacyPage from './pages/PrivacyPage'
 import TermsPage from './pages/TermsPage'
+import LandingPage from './pages/LandingPage'
+
+function RootRoute() {
+  const { user, loading } = useAuth()
+
+  if (loading) {
+    return (
+      <main className="flex-grow flex items-center justify-center">
+        <div className="text-label-caps text-secondary animate-pulse">
+          LOADING...
+        </div>
+      </main>
+    )
+  }
+
+  return user ? <ConverterPage /> : <LandingPage />
+}
 
 export default function App() {
   return (
@@ -23,7 +40,7 @@ export default function App() {
             <Route path="/login" element={<AuthPage />} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
-            <Route path="/" element={<ProtectedRoute><ConverterPage /></ProtectedRoute>} />
+            <Route path="/" element={<RootRoute />} />
             <Route path="/history" element={<ProtectedRoute><HistoryPage /></ProtectedRoute>} />
             <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
             <Route path="/docs" element={<ProtectedRoute><DocumentationPage /></ProtectedRoute>} />
