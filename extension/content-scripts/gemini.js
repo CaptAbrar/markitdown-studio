@@ -13,21 +13,21 @@
 
   const PLATFORM = 'gemini'
   const GEMINI_TOKEN_LIMIT = 1000000 // ~1M tokens for Gemini 1.5 Pro
-  let usageBarEl = null
-  let warningPanelEl = null
+  let usageLineEl = null
   let currentUsage = { percentage: 0, level: 'normal' }
   let totalTokensEstimated = 0
-  let warningDismissed = false
 
   // ===== Initialize =====
   function init() {
     console.log('[MarkItDown] Gemini content script loaded')
-    injectUsageBar()
     startTokenEstimation()
     listenForMessages()
     injectExportButtons()
     checkHandoffPrompt()
     checkPendingInjections()
+
+    // Ensure the inline usage bar is attached and updated periodically
+    setInterval(attachUsageLine, 1000)
   }
 
   function checkHandoffPrompt() {
@@ -263,65 +263,152 @@
   }
 
   // ===== Usage Bar =====
-  function injectUsageBar() {
-    if (document.getElementById('markitdown-usage-bar')) return
+  function isDarkMode() {
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+      return true
+    }
+    try {
+      const targets = [document.body, document.documentElement]
+      for (const el of targets) {
+        if (!el) continue
+        const bg = window.getComputedStyle(el).backgroundColor
+        if (bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') {
+          const rgb = bg.match(/\d+/g)
+          if (rgb && rgb.length >= 3) {
+            const r = parseInt(rgb[0], 10)
+            const g = parseInt(rgb[1], 10)
+            const b = parseInt(rgb[2], 10)
+            const brightness = (r * 299 + g * 587 + b * 114) / 1000
+            return brightness < 120
+          }
+        }
+      }
+    } catch (e) {}
+    return false
+  }
 
-    usageBarEl = document.createElement('div')
-    usageBarEl.id = 'markitdown-usage-bar'
-    usageBarEl.className = 'markitdown-overlay markitdown-usage-bar'
-    usageBarEl.innerHTML = `
-      <span class="markitdown-usage-label">GEMINI (EST.)</span>
-      <div class="markitdown-usage-track">
-        <div class="markitdown-usage-fill" style="width: 0%"></div>
+  function injectUsageLine() {
+    if (document.getElementById('markitdown-usage-line')) {
+      usageLineEl = document.getElementById('markitdown-usage-line')
+      return
+    }
+
+    usageLineEl = document.createElement('div')
+    usageLineEl.id = 'markitdown-usage-line'
+
+    renderUsageLineHtml(0)
+    setupUsageLineListeners()
+  }
+
+  function renderUsageLineHtml(percentage) {
+    if (!usageLineEl) return
+
+    const pctText = percentage.toFixed(1) + '%'
+    const fillWidth = Math.min(percentage, 100)
+
+    usageLineEl.innerHTML = `
+      <div class="markitdown-inline-seg" style="gap: 4px;">
+        <div class="markitdown-inline-row">
+          <span class="markitdown-inline-label" style="font-size: 13px !important; font-weight: bold;">GEMINI ( Estimated Token )</span>
+          <span class="markitdown-inline-pct" style="font-size: 15px !important; font-weight: bold;">${pctText}</span>
+        </div>
+        <div class="markitdown-inline-track" style="height: 6px !important;">
+          <div class="markitdown-inline-fill session-fill" style="width: ${fillWidth}%"></div>
+        </div>
+        <div class="markitdown-inline-reset" style="color: var(--mid-fg); font-size: 12px !important; font-weight: 500;">~${formatNumber(totalTokensEstimated)} / ~${formatNumber(GEMINI_TOKEN_LIMIT)} TOKENS ( Daily Limit )</div>
       </div>
-      <span class="markitdown-usage-pct">—</span>
-      <button class="markitdown-usage-close" title="Hide">&times;</button>
+      <button class="markitdown-inline-refresh" title="Refresh usage" style="width: 24px; height: 24px;">
+        <svg width="14" height="14" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M11 6A5 5 0 1 1 6 1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M6 0.5 9.5 0 9.5 3.5Z" fill="currentColor"/></svg>
+      </button>
     `
+  }
 
-    document.body.appendChild(usageBarEl)
+  function setupUsageLineListeners() {
+    if (!usageLineEl) return
+    const refreshBtn = usageLineEl.querySelector('.markitdown-inline-refresh')
+    if (refreshBtn) {
+      refreshBtn.addEventListener('click', (e) => {
+        e.stopPropagation()
+        const svg = refreshBtn.querySelector('svg')
+        if (svg) svg.style.animation = 'markitdown-spin 0.65s linear infinite'
+        try {
+          estimateTokens()
+        } finally {
+          setTimeout(() => {
+            if (svg) svg.style.animation = ''
+          }, 700)
+        }
+      })
+    }
+  }
 
-    usageBarEl.querySelector('.markitdown-usage-close').addEventListener('click', () => {
-      usageBarEl.style.display = 'none'
-    })
+  function attachUsageLine() {
+    // Find Gemini's chat input text area
+    const inputEl = document.querySelector('textarea, [contenteditable="true"], [role="textbox"]')
+    if (!inputEl) return
+
+    // Find the main chatbox wrapper (form, or container with prompt/input class)
+    const chatbox = inputEl.closest('form') || 
+                    inputEl.closest('[class*="input-area"]') ||
+                    inputEl.closest('[class*="prompt"]') ||
+                    inputEl.closest('[class*="input"]') ||
+                    inputEl.parentElement
+
+    if (!chatbox) return
+
+    injectUsageLine()
+
+    // Append it inside the chatbox container at the bottom
+    if (usageLineEl) {
+      // Keep theme variables correctly aligned by applying theme-dark dynamically
+      if (isDarkMode()) {
+        usageLineEl.classList.add('theme-dark')
+      } else {
+        usageLineEl.classList.remove('theme-dark')
+      }
+
+      // Force a clean Sans-Serif font-family stack
+      usageLineEl.style.setProperty(
+        'font-family', 
+        "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif", 
+        'important'
+      )
+
+      if (chatbox.contains(inputEl) && usageLineEl.parentElement !== chatbox) {
+        chatbox.appendChild(usageLineEl)
+      }
+    }
   }
 
   function updateUsageBar(percentage) {
-    if (!usageBarEl) return
-
-    usageBarEl.style.display = ''
-    const fill = usageBarEl.querySelector('.markitdown-usage-fill')
-    const pct = usageBarEl.querySelector('.markitdown-usage-pct')
-
-    fill.style.width = Math.min(percentage, 100) + '%'
-    fill.classList.remove('warning', 'critical')
-
     if (percentage >= 90) {
-      fill.classList.add('critical')
       currentUsage = { percentage, level: 'critical' }
     } else if (percentage >= 70) {
-      fill.classList.add('warning')
       currentUsage = { percentage, level: 'warning' }
     } else {
       currentUsage = { percentage, level: 'normal' }
     }
 
-    pct.textContent = percentage.toFixed(1) + '%'
+    // Attach inline usage line to chat input container
+    attachUsageLine()
+
+    // Render updated values in the inline usage line
+    if (usageLineEl) {
+      renderUsageLineHtml(percentage)
+      setupUsageLineListeners()
+    }
 
     // Send to background for popup display
     try {
       chrome.runtime.sendMessage({
         type: 'UPDATE_TOKEN_USAGE',
         platform: PLATFORM,
-        percentage,
+        sessionPct: percentage,
+        percentage: percentage,
         statusText: `~${formatNumber(totalTokensEstimated)} TOKENS EST.`,
       }).catch(() => { })
     } catch (e) {
       // Ignore context invalidated
-    }
-
-    // Show warning at 90%
-    if (percentage >= 90 && !warningDismissed) {
-      showWarningPanel()
     }
   }
 
@@ -376,56 +463,7 @@
     updateUsageBar(percentage)
   }
 
-  // ===== 90% Warning Panel =====
-  function showWarningPanel() {
-    if (warningPanelEl) return
 
-    warningPanelEl = document.createElement('div')
-    warningPanelEl.id = 'markitdown-warning-panel'
-    warningPanelEl.className = 'markitdown-overlay markitdown-warning-panel'
-    warningPanelEl.innerHTML = `
-      <div class="markitdown-warning-header">
-        <span class="markitdown-warning-title">⚠ ESTIMATED TOKEN LIMIT ~90%</span>
-        <button class="markitdown-dismiss-btn" id="markitdown-dismiss-warning">&times;</button>
-      </div>
-      <p class="markitdown-warning-body">
-        Estimated ~${formatNumber(totalTokensEstimated)} of ~${formatNumber(GEMINI_TOKEN_LIMIT)} tokens used.
-        Generate a summary to continue in another LLM or new session.
-      </p>
-      <div class="markitdown-prompt-row">
-        <select class="markitdown-prompt-select" id="markitdown-context-select">
-          <option value="normal">General</option>
-          <option value="study">Study / Research</option>
-          <option value="examPrep">Exam-prep</option>
-          <option value="devProjects">Dev Focused Projects</option>
-        </select>
-      </div>
-      <button class="markitdown-copy-btn" id="markitdown-copy-prompt">
-        📋 COPY SUMMARY PROMPT
-      </button>
-    `
-
-    document.body.appendChild(warningPanelEl)
-
-    warningPanelEl.querySelector('#markitdown-dismiss-warning').addEventListener('click', () => {
-      warningPanelEl.remove()
-      warningPanelEl = null
-      warningDismissed = true
-    })
-
-    warningPanelEl.querySelector('#markitdown-copy-prompt').addEventListener('click', () => {
-      const context = warningPanelEl.querySelector('#markitdown-context-select').value
-      const prompt = SummaryPrompts.getPrompt(context)
-
-      navigator.clipboard.writeText(prompt).then(() => {
-        const btn = warningPanelEl.querySelector('#markitdown-copy-prompt')
-        btn.textContent = '✓ COPIED!'
-        setTimeout(() => {
-          btn.innerHTML = '📋 COPY SUMMARY PROMPT'
-        }, 2000)
-      })
-    })
-  }
 
   // ===== Chat Scraping =====
   function scrapeMessages() {
@@ -454,7 +492,12 @@
           txt.includes('Download') ||
           txt.includes('Used Google Search') ||
           txt.includes('Searched Google') ||
-          txt.includes('Used tool')
+          txt.includes('Used tool') ||
+          txt.includes('Used Python') ||
+          (txt.includes('Searched ') && txt.includes('site')) ||
+          txt.includes('DALL-E') ||
+          txt.includes('Architected professional') ||
+          txt.includes('Orchestrated comprehensive')
         ) {
           item.remove()
         }
@@ -465,46 +508,51 @@
       return { text, html }
     }
 
-    // Try specific Gemini selectors first
-    const queryEls = document.querySelectorAll(
-      '[class*="query"], [class*="user-query"], .query-text'
-    )
-    const responseEls = document.querySelectorAll(
-      '[class*="model-response"], [class*="response-container"], .model-response-text'
-    )
+    // Modern Gemini uses custom tags <user-query> and <message-content>
+    const selectors = [
+      'user-query',
+      'message-content',
+      'user-query-content',
+      '.query-text',
+      '.message-content',
+      '.model-response-text',
+      '[class*="user-query"]',
+      '[class*="model-response"]',
+      '[class*="response-container"]',
+      '[class*="response-content"]',
+      '[class*="query"]'
+    ]
 
-    if (queryEls.length > 0 || responseEls.length > 0) {
-      // Interleave queries and responses
-      const maxLen = Math.max(queryEls.length, responseEls.length)
-      for (let i = 0; i < maxLen; i++) {
-        if (i < queryEls.length) {
-          const res = cleanAndExtract(queryEls[i])
-          if (res && res.text) messages.push({ role: 'user', content: res.text, htmlContent: res.html })
-        }
-        if (i < responseEls.length) {
-          const res = cleanAndExtract(responseEls[i])
-          if (res && res.text) messages.push({ role: 'assistant', content: res.text, htmlContent: res.html })
-        }
+    let nodes = Array.from(document.querySelectorAll(selectors.join(', ')))
+
+    // Filter out parent nodes of matched nodes to avoid extracting nested content twice
+    nodes = nodes.filter(node => {
+      return !nodes.some(otherNode => node !== otherNode && node.contains(otherNode))
+    })
+
+    nodes.forEach((node) => {
+      const res = cleanAndExtract(node)
+      if (!res || !res.text || res.text.length < 2) return
+
+      // Determine role
+      let role = 'assistant'
+      const isUser = node.matches('user-query') ||
+        node.closest('user-query') !== null ||
+        node.matches('user-query-content') ||
+        node.closest('user-query-content') !== null ||
+        node.matches('.query-text') ||
+        node.closest('.query-text') !== null ||
+        node.matches('[class*="user-query"]') ||
+        node.closest('[class*="user-query"]') !== null ||
+        (node.className && typeof node.className === 'string' && node.className.toLowerCase().includes('user-query')) ||
+        (node.closest('[class*="query"]') !== null)
+
+      if (isUser) {
+        role = 'user'
       }
-    }
 
-    // Fallback: generic message containers
-    if (messages.length === 0) {
-      const turnEls = document.querySelectorAll(
-        '[class*="turn"], [class*="message"], [class*="content-container"]'
-      )
-
-      turnEls.forEach((el) => {
-        const res = cleanAndExtract(el)
-        if (!res || !res.text || res.text.length < 3) return
-
-        const classes = (el.className || '').toLowerCase()
-        const role =
-          classes.includes('query') || classes.includes('user') ? 'user' : 'assistant'
-
-        messages.push({ role, content: res.text, htmlContent: res.html })
-      })
-    }
+      messages.push({ role, content: res.text, htmlContent: res.html })
+    })
 
     return dedupeMessages(messages)
   }

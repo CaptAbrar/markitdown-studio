@@ -178,10 +178,9 @@
       // Threshold warning
       const claudeSessionPct = usage.claude?.sessionPct || 0
       const claudeWeeklyPct = usage.claude?.weeklyPct || 0
-      const geminiPct = usage.gemini?.percentage || 0
       const warningEl = document.getElementById('threshold-warning')
 
-      if (claudeSessionPct >= 90 || claudeWeeklyPct >= 90 || geminiPct >= 90) {
+      if (claudeSessionPct >= 90 || claudeWeeklyPct >= 90) {
         warningEl.style.display = ''
       } else {
         warningEl.style.display = 'none'

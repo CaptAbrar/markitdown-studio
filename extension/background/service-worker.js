@@ -334,32 +334,36 @@ function handleGetSummaryPrompt(message, sendResponse) {
 }
 
 function handleUpdateTokenUsage(message, sender) {
-  const { platform, sessionPct, sessionReset, weeklyPct, weeklyReset, efficiency } = message
+  const { platform, sessionPct, sessionReset, weeklyPct, weeklyReset, efficiency, percentage, statusText } = message
 
   chrome.storage.local.get({ tokenUsage: {} }, (data) => {
     const usage = data.tokenUsage || {}
     usage[platform] = {
-      percentage: sessionPct || 0, // Fallback for any standard one-bar readers
-      sessionPct: sessionPct || 0,
+      percentage: percentage !== undefined ? percentage : (sessionPct || 0),
+      sessionPct: percentage !== undefined ? percentage : (sessionPct || 0),
       sessionReset: sessionReset || null,
       weeklyPct: weeklyPct || 0,
       weeklyReset: weeklyReset || null,
       efficiency: efficiency || 'BALANCED',
+      statusText: statusText || null,
       lastUpdated: new Date().toISOString(),
     }
     chrome.storage.local.set({ tokenUsage: usage })
 
-    const maxPct = Math.max(sessionPct || 0, weeklyPct || 0)
+    // We only show warning badge for Claude's actual token usage, not Gemini
+    if (platform === 'claude') {
+      const maxPct = Math.max(usage[platform].sessionPct || 0, usage[platform].weeklyPct || 0)
 
-    // Update badge if critical
-    if (maxPct >= 90) {
-      chrome.action.setBadgeText({ text: '⚠' })
-      chrome.action.setBadgeBackgroundColor({ color: '#ef4444' }) // Brutalist critical red
-    } else if (maxPct >= 70) {
-      chrome.action.setBadgeText({ text: '!' })
-      chrome.action.setBadgeBackgroundColor({ color: '#f59e0b' }) // Brutalist warning yellow
-    } else {
-      chrome.action.setBadgeText({ text: '' })
+      // Update badge if critical
+      if (maxPct >= 90) {
+        chrome.action.setBadgeText({ text: '⚠' })
+        chrome.action.setBadgeBackgroundColor({ color: '#ef4444' }) // Brutalist critical red
+      } else if (maxPct >= 70) {
+        chrome.action.setBadgeText({ text: '!' })
+        chrome.action.setBadgeBackgroundColor({ color: '#f59e0b' }) // Brutalist warning yellow
+      } else {
+        chrome.action.setBadgeText({ text: '' })
+      }
     }
   })
 }
