@@ -29,3 +29,5 @@ dist-ssr
 !.dev.vars.example
 .env*
 !.env.example
+MarkItDown Companion Extension.pem
+MarkItDown Companion Extension.crx
