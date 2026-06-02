@@ -5,6 +5,7 @@ const NAV_ITEMS = [
   { id: 'supported-formats', label: 'SUPPORTED FORMATS' },
   { id: 'api-reference', label: 'API REFERENCE' },
   { id: 'security', label: 'SECURITY' },
+  { id: 'extensions', label: 'EXTENSIONS' },
 ]
 
 export default function DocumentationPage() {
@@ -56,6 +57,7 @@ export default function DocumentationPage() {
         {activeSection === 'supported-formats' && <SupportedFormats />}
         {activeSection === 'api-reference' && <ApiReference />}
         {activeSection === 'security' && <Security />}
+        {activeSection === 'extensions' && <Extensions />}
       </main>
     </div>
   )
@@ -268,6 +270,60 @@ function Security() {
             </li>
           ))}
         </ul>
+      </section>
+    </article>
+  )
+}
+
+function Extensions() {
+  return (
+    <article className="max-w-3xl">
+      <header className="mb-xl">
+        <h1 className="text-display-lg-mobile md:text-display-lg text-primary mb-md">
+          EXTENSIONS
+        </h1>
+        <div className="w-full border-b border-primary" />
+      </header>
+
+      <section className="mb-xl">
+        <h2 className="text-headline-lg text-primary mb-md">MarkItDown Companion</h2>
+        <p className="text-body-lg text-on-surface mb-lg">
+          The MarkItDown Companion is the official browser extension designed to bridge your AI conversations with your markdown workflow. It allows you to seamlessly export your entire chat history from AI platforms directly into clean Markdown or PDF formats.
+        </p>
+      </section>
+
+      <section className="mb-xl">
+        <h2 className="text-headline-lg text-primary mb-md">Supported AI Platforms</h2>
+        <ul className="space-y-md">
+          {[
+            'Claude (claude.ai)',
+            'ChatGPT (chatgpt.com)',
+            'Gemini (gemini.google.com)',
+          ].map((item, i) => (
+            <li key={i} className="flex items-start gap-sm border-b border-outline-variant pb-sm">
+              <span className="material-symbols-outlined text-primary text-[16px] mt-1">check</span>
+              <span className="text-body-md text-on-surface">{item}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="mb-xl">
+        <h2 className="text-headline-lg text-primary mb-md">Key Features</h2>
+        <div className="space-y-md">
+          <div className="border border-primary p-md">
+            <h3 className="text-headline-md text-primary mb-sm">Chat Export</h3>
+            <p className="text-body-md text-secondary">Export entire conversation histories from supported platforms into perfectly formatted Markdown files or high-quality PDFs with a single click.</p>
+          </div>
+          <div className="border border-primary p-md">
+            <h3 className="text-headline-md text-primary mb-sm">Live Token Tracking</h3>
+            <p className="text-body-md text-secondary">Keep an eye on context window usage with live token tracking indicators injected directly into the AI platform's UI.</p>
+          </div>
+          <div className="border border-primary p-md">
+            <h3 className="text-headline-md text-primary mb-sm">One-Click Sync</h3>
+            <p className="text-body-md text-secondary">Save extracted snippets and markdown files directly to your MarkItDown instance workspace instantly.</p>
+          </div>
+        </div>
       </section>
     </article>
   )
