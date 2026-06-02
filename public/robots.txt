@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /
+Allow: /docs
+Allow: /privacy
+Allow: /terms
+
+Disallow: /login
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /history
+Disallow: /profile
+
+Sitemap: https://markitdown.neosparkx.com/sitemap.xml
