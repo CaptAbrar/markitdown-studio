@@ -456,7 +456,7 @@ export default function LandingPage() {
                 [ 💡 AI CHAT HACK: SAVE YOUR MESSAGE LIMITS ]
               </div>
               
-              <h1 className="text-display-lg max-md:text-display-lg-mobile font-bold text-left">
+              <h1 className="text-display-lg font-bold text-left">
                 Stop hitting Claude & ChatGPT's message limits.
               </h1>
               
@@ -472,7 +472,7 @@ export default function LandingPage() {
 
             {/* Simplified statistics grid (Swiss Brutalist) */}
             <div className="grid sm:grid-cols-3 border border-black bg-[#F4F4F0] text-left">
-              <div className="p-6 border-r border-black max-sm:border-b">
+              <div className="p-6 border-b sm:border-b-0 sm:border-r border-black">
                 <span className="text-[10px] font-mono font-bold text-neutral-600 block uppercase mb-1">
                   CHAT MESSAGE CAPACITY
                 </span>
@@ -483,7 +483,7 @@ export default function LandingPage() {
                   stops fast daily limit blocks
                 </span>
               </div>
-              <div className="p-6 border-r border-black max-sm:border-b">
+              <div className="p-6 border-b sm:border-b-0 sm:border-r border-black">
                 <span className="text-[10px] font-mono font-bold text-neutral-600 block uppercase mb-1">
                   FILE DE-CLUTTER RATIO
                 </span>
@@ -677,7 +677,7 @@ export default function LandingPage() {
                         <div className="text-[8px] font-bold text-neutral-400 mb-0.5">CLEAN AI TEXT</div>
                         <div className="text-xs font-bold text-green-600">{(cleanTokensCount).toLocaleString()} units</div>
                       </div>
-                      <div className="col-span-2 border-t border-black p-3 bg-white flex items-center justify-between text-[10px] font-bold">
+                      <div className="col-span-2 border-t border-black p-3 bg-white flex flex-col sm:flex-row gap-sm items-center justify-between text-center sm:text-left text-[10px] font-bold">
                         <div className="flex items-center space-x-1.5">
                           <span className="bg-green-500 text-white text-[8px] px-1.5 py-0.5 leading-none">93% CHAT SPACE SAVED</span>
                         </div>
@@ -730,7 +730,7 @@ export default function LandingPage() {
               <div className="text-label-caps inline-block border border-black px-3 py-1 bg-[#F4F4F0] text-black">
                 [ THE CORE ENGINE ]
               </div>
-              <h2 className="text-display-lg max-md:text-display-lg-mobile font-bold text-left">
+              <h2 className="text-display-lg font-bold text-left">
                 Powered by Microsoft's MarkItDown.
               </h2>
               <p className="text-body-lg opacity-90 leading-relaxed max-w-lg">
@@ -744,7 +744,7 @@ export default function LandingPage() {
           </div>
 
           {/* Diagnostic Receipt */}
-          <div className="bg-[#F4F4F0] p-8 lg:p-12 border border-black shadow-[6px_6px_0px_0px_#000]">
+          <div className="bg-[#F4F4F0] p-6 sm:p-8 lg:p-12 border border-black shadow-[6px_6px_0px_0px_#000]">
             <div className="border-b-2 border-black pb-4 mb-6 flex justify-between items-center">
               <span className="font-mono text-xs font-bold uppercase tracking-widest text-black">Diagnostic Receipt</span>
               <span className="w-2.5 h-2.5 bg-green-500 rounded-full animate-pulse"></span>
@@ -780,7 +780,7 @@ Clean Tokens  :  3,100
             <div className="text-label-caps inline-block border border-black px-3 py-1 bg-white mb-2">
               How We Help You
             </div>
-            <h2 className="text-display-lg max-md:text-display-lg-mobile font-bold">Why clean your files first?</h2>
+            <h2 className="text-display-lg font-bold">Why clean your files first?</h2>
             <p className="text-body-lg max-w-3xl mx-auto opacity-80">
               We make it effortless to feed perfect, clean documents to your favorite AI assistant without any tech setup.
             </p>
@@ -871,7 +871,7 @@ Clean Tokens  :  3,100
                 
                 {/* 1. ENGINE FIDELITY ANIMATION CANVAS */}
                 {activeTab === 0 && (
-                  <div className="w-full h-full relative flex items-center justify-between px-4">
+                  <div className="w-[544px] h-[300px] absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-between scale-[0.52] sm:scale-[0.8] md:scale-100 origin-center px-4">
                     {/* Left Element: Raw document block */}
                     <div className="raw-file w-28 h-36 bg-white border border-black p-3 flex flex-col justify-between shadow-[3px_3px_0px_0px_#000] z-10">
                       <div className="flex items-center justify-between">
@@ -963,7 +963,7 @@ Clean Tokens  :  3,100
 
                 {/* 2. COMPANION EXTENSION ANIMATION CANVAS */}
                 {activeTab === 1 && (
-                  <div className="w-full h-full relative flex items-center justify-between px-4">
+                  <div className="w-[450px] h-[300px] absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-between scale-[0.62] sm:scale-[0.8] md:scale-100 origin-center px-4">
                     {/* Visual 1: Mock Browser */}
                     <div className="w-64 h-48 bg-white border border-black flex flex-col shadow-[4px_4px_0px_0px_#000] z-10 overflow-hidden">
                       {/* Browser header */}
@@ -1072,7 +1072,7 @@ Clean Tokens  :  3,100
                     <div className="w-full bg-white border border-black shadow-[4px_4px_0px_0px_#000] z-10 flex flex-col overflow-hidden max-h-[170px]">
                       
                       <div className="p-2 border-b border-black bg-neutral-100 flex items-center justify-between">
-                        <div className="search-box-wrap w-44 bg-white border border-black px-1.5 py-0.5 flex items-center space-x-1 text-[8px] font-mono">
+                        <div className="search-box-wrap w-28 sm:w-44 bg-white border border-black px-1.5 py-0.5 flex items-center space-x-1 text-[8px] font-mono">
                           <span className="material-symbols-outlined text-[9px] text-neutral-400 font-bold">search</span>
                           <span className="search-input-mock font-bold text-black flex-grow h-3 select-none leading-tight"></span>
                         </div>
@@ -1156,7 +1156,7 @@ Clean Tokens  :  3,100
       
       {/* Final CTA */}
       <section className="px-6 py-32 border-t border-black text-center bg-black text-white">
-        <h2 className="text-display-lg max-md:text-display-lg-mobile mb-8">
+        <h2 className="text-display-lg mb-8">
           Ready to save chat space?
         </h2>
         <Link 
