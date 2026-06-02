@@ -42,25 +42,28 @@ body {
 .text-display-lg {
   font-family: 'Libre Franklin', sans-serif;
   font-size: 72px;
-  line-height: 80px;
+  line-height: 72px;
   font-weight: 700;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.03em;
+  word-spacing: -0.01em;
 }
 
 .text-display-lg-mobile {
   font-family: 'Libre Franklin', sans-serif;
   font-size: 48px;
-  line-height: 52px;
+  line-height: 48px;
   font-weight: 700;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.03em;
+  word-spacing: -0.01em;
 }
 
 .text-headline-lg {
   font-family: 'Libre Franklin', sans-serif;
   font-size: 32px;
-  line-height: 40px;
+  line-height: 36px;
   font-weight: 700;
   letter-spacing: -0.02em;
+  word-spacing: normal;
 }
 
 .text-headline-md {

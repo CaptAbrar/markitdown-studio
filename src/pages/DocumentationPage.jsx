@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTitle } from '../hooks/useTitle'
 
 const NAV_ITEMS = [
   { id: 'getting-started', label: 'GETTING STARTED' },
@@ -9,6 +10,7 @@ const NAV_ITEMS = [
 ]
 
 export default function DocumentationPage() {
+  useTitle('Documentation')
   const [activeSection, setActiveSection] = useState('getting-started')
 
   return (
@@ -73,8 +75,7 @@ function GettingStarted() {
         <div className="w-full border-b border-primary" />
       </header>
 
-      <section className="mb-xl">
-        <h2 className="text-headline-lg text-primary mb-md">Overview</h2>
+      <section id="overview" className="mb-xl">
         <p className="text-body-lg text-on-surface mb-lg">
           MarkItDown is a web-based document converter inspired by Microsoft&apos;s MarkItDown project. It transforms PDF, DOCX, PPTX, XLSX, CSV, JSON, XML, HTML, TXT, and EPUB files into clean, structured Markdown. All processing happens locally in your browser, no files are uploaded to any server, ensuring maximum privacy.
         </p>
@@ -82,8 +83,7 @@ function GettingStarted() {
 
       <div className="w-full border-b border-primary mb-xl" />
 
-      <section className="mb-xl">
-        <h2 className="text-headline-lg text-primary mb-md">How to Convert</h2>
+      <section id="how-to-convert" className="mb-xl">
         <p className="text-body-lg text-on-surface mb-lg">
           Navigate to the Converter page, then drag and drop your file or click to browse. The system will automatically detect the file type and output clean Markdown.
         </p>
@@ -102,8 +102,7 @@ function GettingStarted() {
         </div>
       </section>
 
-      <section className="mb-xl">
-        <h2 className="text-headline-lg text-primary mb-md">File Limits</h2>
+      <section id="file-limits" className="mb-xl">
         <p className="text-body-lg text-on-surface mb-md">
           Files must be under 16MB. The converter supports all listed formats.
         </p>
@@ -175,8 +174,7 @@ function SupportedFormats() {
         <div className="w-full border-b border-primary" />
       </header>
 
-      <section className="mb-xl">
-        <h2 className="text-headline-lg text-primary mb-md">All Formats</h2>
+      <section id="all-formats" className="mb-xl">
         <div className="space-y-md">
           {formats.map((item) => (
             <div key={item.format} className="border border-primary p-md">
@@ -203,8 +201,7 @@ function ApiReference() {
         <div className="w-full border-b border-primary" />
       </header>
 
-      <section className="mb-xl">
-        <h2 className="text-headline-lg text-primary mb-md">Client-Side API</h2>
+      <section id="client-side-api" className="mb-xl">
         <p className="text-body-lg text-on-surface mb-lg">
           MarkItDown processes files entirely in the browser. The core conversion function accepts a File object and returns structured output.
         </p>
@@ -247,15 +244,13 @@ function Security() {
         <div className="w-full border-b border-primary" />
       </header>
 
-      <section className="mb-xl">
-        <h2 className="text-headline-lg text-primary mb-md">Privacy First</h2>
+      <section id="privacy-first" className="mb-xl">
         <p className="text-body-lg text-on-surface mb-lg">
           All document processing happens locally in your browser. Your files never leave your device. No data is transmitted to external servers during the conversion process.
         </p>
       </section>
 
-      <section className="mb-xl">
-        <h2 className="text-headline-lg text-primary mb-md">Security Measures</h2>
+      <section id="security-measures" className="mb-xl">
         <ul className="space-y-md">
           {[
             'File size limited to 16MB to prevent memory exhaustion',
@@ -285,15 +280,13 @@ function Extensions() {
         <div className="w-full border-b border-primary" />
       </header>
 
-      <section className="mb-xl">
-        <h2 className="text-headline-lg text-primary mb-md">MarkItDown Companion</h2>
+      <section id="markitdown-companion" className="mb-xl">
         <p className="text-body-lg text-on-surface mb-lg">
           The MarkItDown Companion is the official browser extension designed to bridge your AI conversations with your markdown workflow. It allows you to seamlessly export your entire chat history from AI platforms directly into clean Markdown or PDF formats.
         </p>
       </section>
 
-      <section className="mb-xl">
-        <h2 className="text-headline-lg text-primary mb-md">Supported AI Platforms</h2>
+      <section id="supported-ai-platforms" className="mb-xl">
         <ul className="space-y-md">
           {[
             'Claude (claude.ai)',
@@ -308,8 +301,7 @@ function Extensions() {
         </ul>
       </section>
 
-      <section className="mb-xl">
-        <h2 className="text-headline-lg text-primary mb-md">Key Features</h2>
+      <section id="key-features" className="mb-xl">
         <div className="space-y-md">
           <div className="border border-primary p-md">
             <h3 className="text-headline-md text-primary mb-sm">Chat Export</h3>

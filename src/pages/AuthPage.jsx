@@ -2,9 +2,11 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { supabase } from '../lib/supabase'
+import { useTitle } from '../hooks/useTitle'
 
 export default function AuthPage() {
   const [mode, setMode] = useState('login') // 'login' | 'signup'
+  useTitle(mode === 'login' ? 'Login' : 'Sign Up')
   const [email, setEmail] = useState('')
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
@@ -102,6 +104,14 @@ export default function AuthPage() {
   return (
     <main className="flex-grow flex items-center justify-center px-md py-xl">
       <div className="w-full max-w-[440px]">
+        {/* Back Link */}
+        <div className="mb-lg">
+          <Link to="/" className="inline-flex items-center text-label-caps text-secondary hover:text-primary transition-colors">
+            <span className="material-symbols-outlined text-[16px] mr-xs">arrow_back</span>
+            BACK TO HOME
+          </Link>
+        </div>
+
         {/* Header */}
         <header className="mb-xl">
           <h1 className="text-display-lg-mobile md:text-display-lg text-primary mb-sm">

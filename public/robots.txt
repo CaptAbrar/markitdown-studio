@@ -1,13 +1,25 @@
-User-agent: *
-Allow: /
-Allow: /docs
-Allow: /privacy
-Allow: /terms
+# MarkItDown - robots.txt
+# https://markitdown.neosparkx.com
 
+User-agent: *
+
+# Public pages - allow indexing
+Allow: /$
+Allow: /docs
+Allow: /docs#
+Allow: /privacy
+Allow: /privacy#
+Allow: /terms
+Allow: /terms#
+
+# Auth & private routes - disallow indexing
 Disallow: /login
 Disallow: /forgot-password
 Disallow: /reset-password
 Disallow: /history
 Disallow: /profile
+
+# Assets
+Disallow: /src/
 
 Sitemap: https://markitdown.neosparkx.com/sitemap.xml

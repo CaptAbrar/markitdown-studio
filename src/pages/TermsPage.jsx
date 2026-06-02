@@ -1,4 +1,7 @@
+import { useTitle } from '../hooks/useTitle'
+
 export default function TermsPage() {
+  useTitle('Terms of Service')
   return (
     <main className="flex-grow w-full max-w-[1024px] mx-auto px-md py-xl md:py-xxl">
       <header className="mb-xl">
@@ -11,7 +14,7 @@ export default function TermsPage() {
       </header>
 
       <div className="prose max-w-none text-body-md text-primary space-y-lg">
-        <section>
+        <section id="acceptance-of-terms">
           <h2 className="text-headline-md font-bold mb-md uppercase">1. Acceptance of Terms</h2>
           <p>
             By accessing or using MarkItDown, provided by <strong>NeoSparkX Software Agency</strong>, you agree to be bound by these Terms of Service. 
@@ -19,7 +22,7 @@ export default function TermsPage() {
           </p>
         </section>
 
-        <section>
+        <section id="description-of-service">
           <h2 className="text-headline-md font-bold mb-md uppercase">2. Description of Service</h2>
           <p>
             MarkItDown is a web-based utility that converts various document formats (such as PDF, DOCX, PPTX, and more) 
@@ -27,7 +30,7 @@ export default function TermsPage() {
           </p>
         </section>
 
-        <section>
+        <section id="user-content">
           <h2 className="text-headline-md font-bold mb-md uppercase">3. User Content</h2>
           <p>
             Since all document processing occurs locally on your device, you retain full ownership and responsibility 
@@ -35,7 +38,7 @@ export default function TermsPage() {
           </p>
         </section>
 
-        <section>
+        <section id="open-source-acknowledgement">
           <h2 className="text-headline-md font-bold mb-md uppercase">4. Open Source Acknowledgement</h2>
           <p>
             This service utilizes the core concepts and functionality based on the open-source Microsoft MarkItDown project. You can find the original repository at: 
@@ -45,7 +48,7 @@ export default function TermsPage() {
           </p>
         </section>
 
-        <section>
+        <section id="disclaimer-of-warranties">
           <h2 className="text-headline-md font-bold mb-md uppercase">5. Disclaimer of Warranties</h2>
           <p>
             The service is provided "as is" and "as available" without any warranties of any kind. 
@@ -53,7 +56,7 @@ export default function TermsPage() {
           </p>
         </section>
 
-        <section>
+        <section id="limitation-of-liability">
           <h2 className="text-headline-md font-bold mb-md uppercase">6. Limitation of Liability</h2>
           <p>
             In no event shall NeoSparkX Software Agency be liable for any indirect, incidental, special, consequential, 
@@ -61,7 +64,7 @@ export default function TermsPage() {
           </p>
         </section>
 
-        <section>
+        <section id="changes-to-terms">
           <h2 className="text-headline-md font-bold mb-md uppercase">7. Changes to Terms</h2>
           <p>
             NeoSparkX Software Agency reserves the right to modify or replace these Terms at any time. Your continued use of the service 

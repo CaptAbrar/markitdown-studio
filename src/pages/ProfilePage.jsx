@@ -2,8 +2,10 @@ import { useState, useEffect } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import { supabase } from '../lib/supabase'
 import { formatFileSize, formatDate } from '../lib/utils'
+import { useTitle } from '../hooks/useTitle'
 
 export default function ProfilePage() {
+  useTitle('Profile')
   const { user, updatePassword, signOut } = useAuth()
   const [stats, setStats] = useState({ count: 0, totalSize: 0, latest: null })
   const [loading, setLoading] = useState(true)

@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
+import { useTitle } from '../hooks/useTitle'
 
 export default function ResetPasswordPage() {
+  useTitle('Reset Password')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -70,6 +72,14 @@ export default function ResetPasswordPage() {
   return (
     <main className="flex-grow flex items-center justify-center px-md py-xl">
       <div className="w-full max-w-[440px]">
+        {/* Back Link */}
+        <div className="mb-lg">
+          <Link to="/" className="inline-flex items-center text-label-caps text-secondary hover:text-primary transition-colors">
+            <span className="material-symbols-outlined text-[16px] mr-xs">arrow_back</span>
+            BACK TO HOME
+          </Link>
+        </div>
+
         {/* Header */}
         <header className="mb-xl">
           <h1 className="text-display-lg-mobile md:text-display-lg text-primary mb-sm">

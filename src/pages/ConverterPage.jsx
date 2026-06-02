@@ -6,8 +6,10 @@ import FileMetaCard from '../components/FileMetaCard'
 import LLMSendButtons from '../components/LLMSendButtons'
 import { useFileConverter } from '../hooks/useFileConverter'
 import { downloadMarkdown, formatFileSize, downloadAllAsZip } from '../lib/utils'
+import { useTitle } from '../hooks/useTitle'
 
 export default function ConverterPage() {
+  useTitle('Converter')
   const {
     state,
     files,
