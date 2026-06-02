@@ -17,7 +17,7 @@ export default function AuthPage() {
   const [loading, setLoading] = useState(false)
   const [signupSuccess, setSignupSuccess] = useState(false)
 
-  const { signIn, signUp } = useAuth()
+  const { signIn, signUp, signInWithGoogle } = useAuth()
   const navigate = useNavigate()
 
   const handleSubmit = async (e) => {
@@ -264,6 +264,34 @@ export default function AuthPage() {
             }
           </button>
         </form>
+
+        {/* OAuth Options */}
+        <div className="mt-md">
+          <div className="flex items-center gap-sm mb-md">
+            <div className="h-[1px] flex-grow bg-primary/20"></div>
+            <span className="text-label-caps text-secondary text-[10px]">OR</span>
+            <div className="h-[1px] flex-grow bg-primary/20"></div>
+          </div>
+          
+          <button
+            type="button"
+            onClick={async () => {
+              try {
+                setLoading(true)
+                setError(null)
+                await signInWithGoogle()
+              } catch (err) {
+                setError(err.message || 'Failed to authenticate with Google')
+                setLoading(false)
+              }
+            }}
+            disabled={loading}
+            className="w-full bg-white border border-primary text-primary text-label-caps px-md py-sm transition-all duration-100 hover:bg-surface flex items-center justify-center gap-sm disabled:opacity-50 disabled:cursor-not-allowed shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] hover:translate-x-[2px] hover:translate-y-[2px]"
+          >
+            <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" className="w-5 h-5" />
+            CONTINUE WITH GOOGLE
+          </button>
+        </div>
 
         {/* Toggle */}
         <div className="mt-xl border-t border-primary pt-lg text-center">
