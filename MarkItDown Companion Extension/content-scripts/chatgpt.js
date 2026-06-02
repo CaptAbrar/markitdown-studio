@@ -10,6 +10,29 @@
 ;(function () {
   'use strict'
 
+  function createSafeElement(tag, attrs = {}, children = []) {
+    const el = document.createElement(tag)
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === 'style') {
+        el.style.cssText = v
+      } else if (k === 'class' || k === 'className') {
+        el.className = v
+      } else if (k.startsWith('on') && typeof v === 'function') {
+        el.addEventListener(k.substring(2).toLowerCase(), v)
+      } else {
+        el.setAttribute(k, v)
+      }
+    }
+    children.forEach((child) => {
+      if (typeof child === 'string') {
+        el.appendChild(document.createTextNode(child))
+      } else if (child instanceof HTMLElement || child instanceof SVGElement || child instanceof Text) {
+        el.appendChild(child)
+      }
+    })
+    return el
+  }
+
   const PLATFORM = 'chatgpt'
 
   // ===== Initialize =====
@@ -202,45 +225,68 @@
       border-radius: 0 !important;
     `
 
-    overlay.innerHTML = `
-      <div style="display: flex; align-items: center; gap: 8px; font-weight: bold; margin-bottom: 6px; color: #10b981; text-transform: uppercase; letter-spacing: 0.08em; font-size: 11px;">
-        <span class="markitdown-pulse-block" style="display: inline-block; width: 6px; height: 6px; background-color: #10b981; border-radius: 50%;"></span>
-        📄 MULTI-DOCUMENT PIPELINE
-      </div>
-      <div style="margin-bottom: 14px; color: #e0e0e0; line-height: 1.5; font-size: 11px;">
-        Next file ready: <span style="color: #ffffff; font-weight: bold;">"${nextFileName}"</span>
-        <br/>
-        <span style="color: #848484; font-size: 10px;">${remaining} file${remaining > 1 ? 's' : ''} remaining in queue</span>
-      </div>
-      <div style="display: flex; gap: 10px;">
-        <button id="markitdown-queue-paste-btn" class="markitdown-btn-hover" style="
-          flex: 1;
-          background: #ffffff;
-          color: #000000;
-          border: 1px solid #ffffff;
-          padding: 8px 12px;
-          cursor: pointer;
-          font-family: inherit;
-          font-weight: bold;
-          font-size: 10px;
-          text-transform: uppercase;
-          transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-          border-radius: 0 !important;
-        ">INJECT NEXT FILE</button>
-        <button id="markitdown-queue-cancel-btn" class="markitdown-cancel-hover" style="
-          background: transparent;
-          color: #848484;
-          border: 1px solid #7e7576;
-          padding: 8px 12px;
-          cursor: pointer;
-          font-family: inherit;
-          font-size: 10px;
-          text-transform: uppercase;
-          transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-          border-radius: 0 !important;
-        ">SKIP QUEUE</button>
-      </div>
-    `
+    overlay.replaceChildren();
+
+    const titleDiv = createSafeElement('div', {
+      style: "display: flex; align-items: center; gap: 8px; font-weight: bold; margin-bottom: 6px; color: #10b981; text-transform: uppercase; letter-spacing: 0.08em; font-size: 11px;"
+    }, [
+      createSafeElement('span', {
+        class: 'markitdown-pulse-block',
+        style: 'display: inline-block; width: 6px; height: 6px; background-color: #10b981; border-radius: 50%;'
+      }),
+      ' 📄 MULTI-DOCUMENT PIPELINE'
+    ]);
+
+    const descDiv = createSafeElement('div', {
+      style: "margin-bottom: 14px; color: #e0e0e0; line-height: 1.5; font-size: 11px;"
+    }, [
+      'Next file ready: ',
+      createSafeElement('span', { style: 'color: #ffffff; font-weight: bold;' }, [`"${nextFileName}"`]),
+      createSafeElement('br'),
+      createSafeElement('span', { style: 'color: #848484; font-size: 10px;' }, [`${remaining} file${remaining > 1 ? 's' : ''} remaining in queue`])
+    ]);
+
+    const pasteBtn = createSafeElement('button', {
+      id: 'markitdown-queue-paste-btn',
+      class: 'markitdown-btn-hover',
+      style: `
+        flex: 1;
+        background: #ffffff;
+        color: #000000;
+        border: 1px solid #ffffff;
+        padding: 8px 12px;
+        cursor: pointer;
+        font-family: inherit;
+        font-weight: bold;
+        font-size: 10px;
+        text-transform: uppercase;
+        transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        border-radius: 0 !important;
+      `
+    }, ['INJECT NEXT FILE']);
+
+    const cancelBtn = createSafeElement('button', {
+      id: 'markitdown-queue-cancel-btn',
+      class: 'markitdown-cancel-hover',
+      style: `
+        background: transparent;
+        color: #848484;
+        border: 1px solid #7e7576;
+        padding: 8px 12px;
+        cursor: pointer;
+        font-family: inherit;
+        font-size: 10px;
+        text-transform: uppercase;
+        transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        border-radius: 0 !important;
+      `
+    }, ['SKIP QUEUE']);
+
+    const btnDiv = createSafeElement('div', { style: 'display: flex; gap: 10px;' }, [pasteBtn, cancelBtn]);
+
+    overlay.appendChild(titleDiv);
+    overlay.appendChild(descDiv);
+    overlay.appendChild(btnDiv);
 
     document.body.appendChild(overlay)
 
@@ -382,14 +428,20 @@
       const group = document.createElement('div')
       group.id = 'markitdown-export-group'
       group.className = 'markitdown-overlay markitdown-export-group'
-      group.innerHTML = `
-        <button class="markitdown-export-btn" id="markitdown-export-md">
-          MD
-        </button>
-        <button class="markitdown-export-btn" id="markitdown-export-pdf">
-          PDF
-        </button>
-      `
+      group.replaceChildren();
+
+      const mdBtn = createSafeElement('button', {
+        class: 'markitdown-export-btn',
+        id: 'markitdown-export-md'
+      }, ['MD']);
+
+      const pdfBtn = createSafeElement('button', {
+        class: 'markitdown-export-btn',
+        id: 'markitdown-export-pdf'
+      }, ['PDF']);
+
+      group.appendChild(mdBtn);
+      group.appendChild(pdfBtn);
       
       // Inject at the very top of the chatbox container
       chatbox.insertBefore(group, chatbox.firstChild)

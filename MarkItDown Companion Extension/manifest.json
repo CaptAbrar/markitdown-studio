@@ -51,7 +51,7 @@
       "run_at": "document_idle"
     },
     {
-      "matches": ["http://localhost:*/*", "https://markitdown.neosparkx.com/*"],
+      "matches": ["http://localhost/*", "https://markitdown.neosparkx.com/*"],
       "js": ["content-scripts/webapp-bridge.js"],
       "run_at": "document_idle"
     }

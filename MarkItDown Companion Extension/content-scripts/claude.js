@@ -11,6 +11,29 @@
 ; (function () {
   'use strict'
 
+  function createSafeElement(tag, attrs = {}, children = []) {
+    const el = document.createElement(tag)
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === 'style') {
+        el.style.cssText = v
+      } else if (k === 'class' || k === 'className') {
+        el.className = v
+      } else if (k.startsWith('on') && typeof v === 'function') {
+        el.addEventListener(k.substring(2).toLowerCase(), v)
+      } else {
+        el.setAttribute(k, v)
+      }
+    }
+    children.forEach((child) => {
+      if (typeof child === 'string') {
+        el.appendChild(document.createTextNode(child))
+      } else if (child instanceof HTMLElement || child instanceof SVGElement || child instanceof Text) {
+        el.appendChild(child)
+      }
+    })
+    return el
+  }
+
   const PLATFORM = 'claude'
   let usageBarEl = null
   let usageLineEl = null
@@ -199,45 +222,68 @@
       border-radius: 0 !important;
     `
 
-    overlay.innerHTML = `
-      <div style="display: flex; align-items: center; gap: 8px; font-weight: bold; margin-bottom: 6px; color: #10b981; text-transform: uppercase; letter-spacing: 0.08em; font-size: 11px;">
-        <span class="markitdown-pulse-block" style="display: inline-block; width: 6px; height: 6px; background-color: #10b981; border-radius: 50%;"></span>
-        📄 MULTI-DOCUMENT PIPELINE
-      </div>
-      <div style="margin-bottom: 14px; color: #e0e0e0; line-height: 1.5; font-size: 11px;">
-        Next file ready: <span style="color: #ffffff; font-weight: bold;">"${nextFileName}"</span>
-        <br/>
-        <span style="color: #848484; font-size: 10px;">${remaining} file${remaining > 1 ? 's' : ''} remaining in queue</span>
-      </div>
-      <div style="display: flex; gap: 10px;">
-        <button id="markitdown-queue-paste-btn" class="markitdown-btn-hover" style="
-          flex: 1;
-          background: #ffffff;
-          color: #000000;
-          border: 1px solid #ffffff;
-          padding: 8px 12px;
-          cursor: pointer;
-          font-family: inherit;
-          font-weight: bold;
-          font-size: 10px;
-          text-transform: uppercase;
-          transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-          border-radius: 0 !important;
-        ">INJECT NEXT FILE</button>
-        <button id="markitdown-queue-cancel-btn" class="markitdown-cancel-hover" style="
-          background: transparent;
-          color: #848484;
-          border: 1px solid #7e7576;
-          padding: 8px 12px;
-          cursor: pointer;
-          font-family: inherit;
-          font-size: 10px;
-          text-transform: uppercase;
-          transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-          border-radius: 0 !important;
-        ">SKIP QUEUE</button>
-      </div>
-    `
+    overlay.replaceChildren();
+
+    const titleDiv = createSafeElement('div', {
+      style: "display: flex; align-items: center; gap: 8px; font-weight: bold; margin-bottom: 6px; color: #10b981; text-transform: uppercase; letter-spacing: 0.08em; font-size: 11px;"
+    }, [
+      createSafeElement('span', {
+        class: 'markitdown-pulse-block',
+        style: 'display: inline-block; width: 6px; height: 6px; background-color: #10b981; border-radius: 50%;'
+      }),
+      ' 📄 MULTI-DOCUMENT PIPELINE'
+    ]);
+
+    const descDiv = createSafeElement('div', {
+      style: "margin-bottom: 14px; color: #e0e0e0; line-height: 1.5; font-size: 11px;"
+    }, [
+      'Next file ready: ',
+      createSafeElement('span', { style: 'color: #ffffff; font-weight: bold;' }, [`"${nextFileName}"`]),
+      createSafeElement('br'),
+      createSafeElement('span', { style: 'color: #848484; font-size: 10px;' }, [`${remaining} file${remaining > 1 ? 's' : ''} remaining in queue`])
+    ]);
+
+    const pasteBtn = createSafeElement('button', {
+      id: 'markitdown-queue-paste-btn',
+      class: 'markitdown-btn-hover',
+      style: `
+        flex: 1;
+        background: #ffffff;
+        color: #000000;
+        border: 1px solid #ffffff;
+        padding: 8px 12px;
+        cursor: pointer;
+        font-family: inherit;
+        font-weight: bold;
+        font-size: 10px;
+        text-transform: uppercase;
+        transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        border-radius: 0 !important;
+      `
+    }, ['INJECT NEXT FILE']);
+
+    const cancelBtn = createSafeElement('button', {
+      id: 'markitdown-queue-cancel-btn',
+      class: 'markitdown-cancel-hover',
+      style: `
+        background: transparent;
+        color: #848484;
+        border: 1px solid #7e7576;
+        padding: 8px 12px;
+        cursor: pointer;
+        font-family: inherit;
+        font-size: 10px;
+        text-transform: uppercase;
+        transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        border-radius: 0 !important;
+      `
+    }, ['SKIP QUEUE']);
+
+    const btnDiv = createSafeElement('div', { style: 'display: flex; gap: 10px;' }, [pasteBtn, cancelBtn]);
+
+    overlay.appendChild(titleDiv);
+    overlay.appendChild(descDiv);
+    overlay.appendChild(btnDiv);
 
     document.body.appendChild(overlay)
 
@@ -518,37 +564,62 @@
     const eff = getEfficiencyText(usageData || {})
     const effClass = eff.includes('PEAK') ? 'markitdown-inline-eff peak' : 'markitdown-inline-eff'
 
-    usageLineEl.innerHTML = `
-      <div class="markitdown-inline-seg">
-        <div class="markitdown-inline-row">
-          <span class="markitdown-inline-label">SESSION</span>
-          <span class="markitdown-inline-pct">${spPct}</span>
-        </div>
-        <div class="markitdown-inline-track">
-          <div class="markitdown-inline-fill session-fill" style="width: ${sFill}%"></div>
-        </div>
-        <div class="markitdown-inline-reset">${sResetText}</div>
-      </div>
+    usageLineEl.replaceChildren();
 
-      <div class="markitdown-inline-divider"></div>
+    const seg1 = createSafeElement('div', { class: 'markitdown-inline-seg' }, [
+      createSafeElement('div', { class: 'markitdown-inline-row' }, [
+        createSafeElement('span', { class: 'markitdown-inline-label' }, ['SESSION']),
+        createSafeElement('span', { class: 'markitdown-inline-pct' }, [spPct])
+      ]),
+      createSafeElement('div', { class: 'markitdown-inline-track' }, [
+        createSafeElement('div', { class: 'markitdown-inline-fill session-fill', style: `width: ${sFill}%` })
+      ]),
+      createSafeElement('div', { class: 'markitdown-inline-reset' }, [sResetText])
+    ]);
 
-      <div class="markitdown-inline-seg">
-        <div class="markitdown-inline-row">
-          <span class="markitdown-inline-label">WEEKLY</span>
-          <span class="markitdown-inline-pct">${wpPct}</span>
-        </div>
-        <div class="markitdown-inline-track">
-          <div class="markitdown-inline-fill weekly-fill" style="width: ${wFill}%"></div>
-        </div>
-        <div class="markitdown-inline-reset">${wResetText}</div>
-      </div>
+    const divider = createSafeElement('div', { class: 'markitdown-inline-divider' });
 
-      <span class="${effClass}">[ ${eff} ]</span>
+    const seg2 = createSafeElement('div', { class: 'markitdown-inline-seg' }, [
+      createSafeElement('div', { class: 'markitdown-inline-row' }, [
+        createSafeElement('span', { class: 'markitdown-inline-label' }, ['WEEKLY']),
+        createSafeElement('span', { class: 'markitdown-inline-pct' }, [wpPct])
+      ]),
+      createSafeElement('div', { class: 'markitdown-inline-track' }, [
+        createSafeElement('div', { class: 'markitdown-inline-fill weekly-fill', style: `width: ${wFill}%` })
+      ]),
+      createSafeElement('div', { class: 'markitdown-inline-reset' }, [wResetText])
+    ]);
 
-      <button class="markitdown-inline-refresh" title="Refresh usage">
-        <svg width="10" height="10" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M11 6A5 5 0 1 1 6 1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M6 0.5 9.5 0 9.5 3.5Z" fill="currentColor"/></svg>
-      </button>
-    `
+    const effBadge = createSafeElement('span', { class: effClass }, [`[ ${eff} ]`]);
+
+    const refreshBtn = createSafeElement('button', { class: 'markitdown-inline-refresh', title: 'Refresh usage' });
+    
+    // SVG element creation
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('width', '10');
+    svg.setAttribute('height', '10');
+    svg.setAttribute('viewBox', '0 0 12 12');
+    svg.setAttribute('fill', 'none');
+
+    const path1 = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path1.setAttribute('d', 'M11 6A5 5 0 1 1 6 1');
+    path1.setAttribute('stroke', 'currentColor');
+    path1.setAttribute('stroke-width', '1.7');
+    path1.setAttribute('stroke-linecap', 'round');
+
+    const path2 = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path2.setAttribute('d', 'M6 0.5 9.5 0 9.5 3.5Z');
+    path2.setAttribute('fill', 'currentColor');
+
+    svg.appendChild(path1);
+    svg.appendChild(path2);
+    refreshBtn.appendChild(svg);
+
+    usageLineEl.appendChild(seg1);
+    usageLineEl.appendChild(divider);
+    usageLineEl.appendChild(seg2);
+    usageLineEl.appendChild(effBadge);
+    usageLineEl.appendChild(refreshBtn);
   }
 
   function setupUsageLineListeners() {
@@ -585,35 +656,43 @@
     warningPanelEl = document.createElement('div')
     warningPanelEl.id = 'markitdown-warning-panel'
     warningPanelEl.className = 'markitdown-overlay markitdown-warning-panel'
-    warningPanelEl.innerHTML = `
-      <div class="markitdown-warning-header">
-        <span class="markitdown-warning-title">⚠ TOKEN LIMIT ~${Math.round(percentage)}% REACHED</span>
-        <button class="markitdown-dismiss-btn" id="markitdown-dismiss-warning">&times;</button>
-      </div>
-      <p class="markitdown-warning-body">
-        You are reaching your Claude utilization limits. Generate a context-variant summary to seamlessly hand off this session to another LLM.
-      </p>
-      <div class="markitdown-prompt-row">
-        <select class="markitdown-prompt-select" id="markitdown-context-select">
-          <option value="normal">General Summary</option>
-          <option value="study">Study / Research</option>
-          <option value="examPrep">Exam-prep</option>
-          <option value="devProjects">Dev Focused Projects</option>
-        </select>
-      </div>
-      <div class="markitdown-prompt-preview-container">
-        <div class="markitdown-preview-label">PROMPT PREVIEW</div>
-        <textarea class="markitdown-prompt-preview" id="markitdown-prompt-preview" readonly></textarea>
-      </div>
-      <div class="markitdown-warning-actions">
-        <button class="markitdown-copy-btn" id="markitdown-copy-prompt">
-          📋 COPY PROMPT
-        </button>
-        <button class="markitdown-inject-btn" id="markitdown-inject-prompt">
-          ⚡ INJECT INTO CHAT
-        </button>
-      </div>
-    `
+    warningPanelEl.replaceChildren();
+
+    const header = createSafeElement('div', { class: 'markitdown-warning-header' }, [
+      createSafeElement('span', { class: 'markitdown-warning-title' }, [`⚠ TOKEN LIMIT ~${Math.round(percentage)}% REACHED`]),
+      createSafeElement('button', { class: 'markitdown-dismiss-btn', id: 'markitdown-dismiss-warning' }, ['×'])
+    ]);
+
+    const body = createSafeElement('p', { class: 'markitdown-warning-body' }, [
+      'You are reaching your Claude utilization limits. Generate a context-variant summary to seamlessly hand off this session to another LLM.'
+    ]);
+
+    const select = createSafeElement('select', { class: 'markitdown-prompt-select', id: 'markitdown-context-select' }, [
+      createSafeElement('option', { value: 'normal' }, ['General Summary']),
+      createSafeElement('option', { value: 'study' }, ['Study / Research']),
+      createSafeElement('option', { value: 'examPrep' }, ['Exam-prep']),
+      createSafeElement('option', { value: 'devProjects' }, ['Dev Focused Projects'])
+    ]);
+
+    const selectRow = createSafeElement('div', { class: 'markitdown-prompt-row' }, [select]);
+
+    const textarea = createSafeElement('textarea', { class: 'markitdown-prompt-preview', id: 'markitdown-prompt-preview', readonly: true });
+
+    const previewContainer = createSafeElement('div', { class: 'markitdown-prompt-preview-container' }, [
+      createSafeElement('div', { class: 'markitdown-preview-label' }, ['PROMPT PREVIEW']),
+      textarea
+    ]);
+
+    const actions = createSafeElement('div', { class: 'markitdown-warning-actions' }, [
+      createSafeElement('button', { class: 'markitdown-copy-btn', id: 'markitdown-copy-prompt' }, ['📋 COPY PROMPT']),
+      createSafeElement('button', { class: 'markitdown-inject-btn', id: 'markitdown-inject-prompt' }, ['⚡ INJECT INTO CHAT'])
+    ]);
+
+    warningPanelEl.appendChild(header);
+    warningPanelEl.appendChild(body);
+    warningPanelEl.appendChild(selectRow);
+    warningPanelEl.appendChild(previewContainer);
+    warningPanelEl.appendChild(actions);
 
     document.body.appendChild(warningPanelEl)
 
@@ -639,7 +718,7 @@
         const btn = warningPanelEl.querySelector('#markitdown-copy-prompt')
         btn.textContent = '✓ COPIED!'
         setTimeout(() => {
-          btn.innerHTML = '📋 COPY PROMPT'
+          btn.textContent = '📋 COPY PROMPT'
         }, 2000)
       })
     })
@@ -673,16 +752,26 @@
     handoffToolbarEl = document.createElement('div')
     handoffToolbarEl.id = 'markitdown-handoff-toolbar'
     handoffToolbarEl.className = 'markitdown-overlay markitdown-handoff-toolbar'
-    handoffToolbarEl.innerHTML = `
-      <span class="markitdown-handoff-label">CROSS-LLM HANDOFF</span>
-      <button class="markitdown-handoff-btn chatgpt" data-url="https://chatgpt.com/">
-        <img src="${chrome.runtime.getURL('icons/ChatGPT-Logo.png')}" alt="ChatGPT" class="handoff-icon"> ChatGPT
-      </button>
-      <button class="markitdown-handoff-btn gemini" data-url="https://gemini.google.com/">
-        <img src="${chrome.runtime.getURL('icons/gemini.svg')}" alt="Gemini" class="handoff-icon"> Gemini
-      </button>
-      <button class="markitdown-dismiss-btn" id="markitdown-dismiss-handoff">&times;</button>
-    `
+    handoffToolbarEl.replaceChildren();
+
+    const label = createSafeElement('span', { class: 'markitdown-handoff-label' }, ['CROSS-LLM HANDOFF']);
+    
+    const chatgptBtn = createSafeElement('button', { class: 'markitdown-handoff-btn chatgpt', 'data-url': 'https://chatgpt.com/' }, [
+      createSafeElement('img', { src: chrome.runtime.getURL('icons/ChatGPT-Logo.png'), alt: 'ChatGPT', class: 'handoff-icon' }),
+      ' ChatGPT'
+    ]);
+
+    const geminiBtn = createSafeElement('button', { class: 'markitdown-handoff-btn gemini', 'data-url': 'https://gemini.google.com/' }, [
+      createSafeElement('img', { src: chrome.runtime.getURL('icons/gemini.svg'), alt: 'Gemini', class: 'handoff-icon' }),
+      ' Gemini'
+    ]);
+
+    const dismissBtn = createSafeElement('button', { class: 'markitdown-dismiss-btn', id: 'markitdown-dismiss-handoff' }, ['×']);
+
+    handoffToolbarEl.appendChild(label);
+    handoffToolbarEl.appendChild(chatgptBtn);
+    handoffToolbarEl.appendChild(geminiBtn);
+    handoffToolbarEl.appendChild(dismissBtn);
 
     document.body.appendChild(handoffToolbarEl)
     positionHandoffToolbar()
@@ -1012,14 +1101,20 @@
       const group = document.createElement('div')
       group.id = 'markitdown-export-group'
       group.className = 'markitdown-overlay markitdown-export-group'
-      group.innerHTML = `
-        <button class="markitdown-export-btn" id="markitdown-export-md">
-          MD
-        </button>
-        <button class="markitdown-export-btn" id="markitdown-export-pdf">
-          PDF
-        </button>
-      `
+      group.replaceChildren();
+
+      const mdBtn = createSafeElement('button', {
+        class: 'markitdown-export-btn',
+        id: 'markitdown-export-md'
+      }, ['MD']);
+
+      const pdfBtn = createSafeElement('button', {
+        class: 'markitdown-export-btn',
+        id: 'markitdown-export-pdf'
+      }, ['PDF']);
+
+      group.appendChild(mdBtn);
+      group.appendChild(pdfBtn);
       
       // Inject at the very top of the chatbox container
       chatbox.insertBefore(group, chatbox.firstChild)
@@ -1329,19 +1424,33 @@
     const formattedTokens = formatTokenCount(total)
     const pct = Math.max(0, Math.min(100, (total / 200000) * 100))
 
-    headerPillsEl.innerHTML = `
-      <div class="markitdown-header-pill" title="Approximate token count for this conversation (excludes system prompt)">
-        <span class="markitdown-pill-icon">⬡</span>
-        <span class="markitdown-pill-val">${formattedTokens}</span>
-        <div class="markitdown-pill-bar">
-          <div class="markitdown-pill-bar-fill" style="width: ${pct}%"></div>
-        </div>
-      </div>
-      <div id="markitdown-cache-pill" class="markitdown-header-pill cache-pill markitdown-hidden" title="Prompt cache active — continuing this chat is free. Expires 5 mins after last reply.">
-        <span class="markitdown-pill-icon">◎</span>
-        <span class="markitdown-pill-val">cached <span class="markitdown-cache-timer-header">0:00</span></span>
-      </div>
-    `
+    headerPillsEl.replaceChildren();
+
+    const pill1 = createSafeElement('div', {
+      class: 'markitdown-header-pill',
+      title: 'Approximate token count for this conversation (excludes system prompt)'
+    }, [
+      createSafeElement('span', { class: 'markitdown-pill-icon' }, ['⬡']),
+      createSafeElement('span', { class: 'markitdown-pill-val' }, [formattedTokens]),
+      createSafeElement('div', { class: 'markitdown-pill-bar' }, [
+        createSafeElement('div', { class: 'markitdown-pill-bar-fill', style: `width: ${pct}%` })
+      ])
+    ]);
+
+    const pill2 = createSafeElement('div', {
+      id: 'markitdown-cache-pill',
+      class: 'markitdown-header-pill cache-pill markitdown-hidden',
+      title: 'Prompt cache active — continuing this chat is free. Expires 5 mins after last reply.'
+    }, [
+      createSafeElement('span', { class: 'markitdown-pill-icon' }, ['◎']),
+      createSafeElement('span', { class: 'markitdown-pill-val' }, [
+        'cached ',
+        createSafeElement('span', { class: 'markitdown-cache-timer-header' }, ['0:00'])
+      ])
+    ]);
+
+    headerPillsEl.appendChild(pill1);
+    headerPillsEl.appendChild(pill2);
     updateCachePillsUI()
   }
 
@@ -1376,15 +1485,32 @@
     const formattedTokens = total.toLocaleString()
     const formattedCost = activeMetrics.estimatedCost.toFixed(4)
 
-    chatMetricsEl.innerHTML = `
-      <span class="markitdown-metric-item">Length: <span class="markitdown-metric-val">${formattedTokens} tokens</span></span>
-      <span class="markitdown-metric-divider">|</span>
-      <span class="markitdown-metric-item">Cost: <span class="markitdown-metric-val">$${formattedCost}</span></span>
-      <span id="markitdown-cache-metrics-item" class="markitdown-hidden">
-        <span class="markitdown-metric-divider">|</span>
-        <span class="markitdown-metric-item">Cached for: <span class="markitdown-metric-val markitdown-cache-timer-sub">0:00</span></span>
-      </span>
-    `
+    chatMetricsEl.replaceChildren();
+
+    const span1 = createSafeElement('span', { class: 'markitdown-metric-item' }, [
+      'Length: ',
+      createSafeElement('span', { class: 'markitdown-metric-val' }, [`${formattedTokens} tokens`])
+    ]);
+
+    const divider1 = createSafeElement('span', { class: 'markitdown-metric-divider' }, ['|']);
+
+    const span2 = createSafeElement('span', { class: 'markitdown-metric-item' }, [
+      'Cost: ',
+      createSafeElement('span', { class: 'markitdown-metric-val' }, [`$${formattedCost}`])
+    ]);
+
+    const cacheSpan = createSafeElement('span', { id: 'markitdown-cache-metrics-item', class: 'markitdown-hidden' }, [
+      createSafeElement('span', { class: 'markitdown-metric-divider' }, ['|']),
+      createSafeElement('span', { class: 'markitdown-metric-item' }, [
+        'Cached for: ',
+        createSafeElement('span', { class: 'markitdown-metric-val markitdown-cache-timer-sub' }, ['0:00'])
+      ])
+    ]);
+
+    chatMetricsEl.appendChild(span1);
+    chatMetricsEl.appendChild(divider1);
+    chatMetricsEl.appendChild(span2);
+    chatMetricsEl.appendChild(cacheSpan);
     updateCachePillsUI()
   }
 

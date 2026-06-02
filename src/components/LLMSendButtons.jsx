@@ -216,8 +216,8 @@ export default function LLMSendButtons({ results }) {
                     }}
                     className="w-4 h-4 accent-primary border border-primary text-primary focus:ring-0 focus:ring-offset-0 mt-[3px]"
                   />
-                  <label htmlFor={`doc-select-${idx}`} className="flex flex-col cursor-pointer select-none">
-                    <span className="text-body-md text-primary truncate max-w-[340px] font-medium" title={item.fileName}>
+                  <label htmlFor={`doc-select-${idx}`} className="flex flex-col cursor-pointer select-none min-w-0 flex-1">
+                    <span className="text-body-md text-primary truncate font-medium" title={item.fileName}>
                       {item.fileName}
                     </span>
                     <span className="text-code-md text-secondary" style={{ fontSize: '11px' }}>

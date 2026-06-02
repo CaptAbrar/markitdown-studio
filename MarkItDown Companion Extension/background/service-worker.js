@@ -424,6 +424,25 @@ chrome.runtime.onInstalled.addListener(() => {
 async function handleDownloadFile(message, sendResponse) {
   const { content, filename, mimeType } = message
 
+  // Firefox Fallback: Use URL.createObjectURL directly since offscreen is not supported
+  if (!chrome.offscreen) {
+    try {
+      const blob = new Blob([content], { type: mimeType })
+      const blobUrl = URL.createObjectURL(blob)
+      await chrome.downloads.download({
+        url: blobUrl,
+        filename: filename,
+        saveAs: true
+      })
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 10000)
+      sendResponse({ success: true })
+    } catch (err) {
+      console.error('Firefox download failed:', err)
+      sendResponse({ success: false, error: err.message })
+    }
+    return
+  }
+
   try {
     // 1. Ensure the offscreen document is open
     // We use a try-catch pattern to handle existing/opening states gracefully
