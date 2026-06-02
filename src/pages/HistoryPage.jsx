@@ -58,11 +58,11 @@ export default function HistoryPage() {
       {/* Table */}
       <div className="w-full">
         {/* Table Header */}
-        <div className="grid grid-cols-12 gap-unit border-b border-primary pb-sm mb-sm text-label-caps text-secondary">
-          <div className="col-span-6 md:col-span-3">FILE NAME</div>
-          <div className="col-span-2 hidden md:block">DATE</div>
-          <div className="col-span-2 hidden md:block">SIZE</div>
-          <div className="col-span-6 md:col-span-5 text-right">ACTIONS</div>
+        <div className="hidden md:grid grid-cols-12 gap-unit border-b border-primary pb-sm mb-sm text-label-caps text-secondary">
+          <div className="col-span-3">FILE NAME</div>
+          <div className="col-span-2">DATE</div>
+          <div className="col-span-2">SIZE</div>
+          <div className="col-span-5 text-right">ACTIONS</div>
         </div>
 
         {/* Loading State */}
@@ -92,9 +92,9 @@ export default function HistoryPage() {
             {conversions.map((item) => (
               <div
                 key={item.id}
-                className="grid grid-cols-12 gap-unit border-b border-primary py-md items-center group hover:bg-surface transition-colors duration-75"
+                className="grid grid-cols-12 gap-y-sm gap-x-unit border-b border-primary py-md md:items-center group hover:bg-surface transition-colors duration-75"
               >
-                <div className="col-span-6 md:col-span-3 text-body-md text-primary truncate pr-unit">
+                <div className="col-span-12 md:col-span-3 text-body-md text-primary truncate pr-unit">
                   {item.file_name}
                 </div>
                 <div className="col-span-2 hidden md:block text-code-md text-secondary">
@@ -103,7 +103,7 @@ export default function HistoryPage() {
                 <div className="col-span-2 hidden md:block text-code-md text-secondary">
                   {formatFileSize(item.file_size)}
                 </div>
-                <div className="col-span-6 md:col-span-5 flex justify-end gap-xs md:gap-sm">
+                <div className="col-span-12 md:col-span-5 flex justify-start md:justify-end gap-xs md:gap-sm flex-wrap">
                   <button
                     onClick={() => setViewTarget({ fileName: item.file_name, markdown: item.markdown_output })}
                     className="bg-transparent border border-primary text-primary text-label-caps px-sm py-xs hover:bg-primary hover:text-on-primary transition-colors cursor-pointer"

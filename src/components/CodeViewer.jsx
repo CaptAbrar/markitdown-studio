@@ -11,7 +11,7 @@ export default function CodeViewer({ code }) {
   }, [code])
 
   return (
-    <div className="relative w-full border border-primary bg-surface-container-lowest p-[24px]">
+    <div className="relative w-full border border-primary bg-surface-container-lowest p-md md:p-[24px]">
       {/* Copy Button */}
       <button
         onClick={handleCopy}

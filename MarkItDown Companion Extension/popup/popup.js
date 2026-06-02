@@ -6,6 +6,29 @@
 ;(function () {
   'use strict'
 
+  function createSafeElement(tag, attrs = {}, children = []) {
+    const el = document.createElement(tag)
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === 'style') {
+        el.style.cssText = v
+      } else if (k === 'class' || k === 'className') {
+        el.className = v
+      } else if (k.startsWith('on') && typeof v === 'function') {
+        el.addEventListener(k.substring(2).toLowerCase(), v)
+      } else {
+        el.setAttribute(k, v)
+      }
+    }
+    children.forEach((child) => {
+      if (typeof child === 'string') {
+        el.appendChild(document.createTextNode(child))
+      } else if (child instanceof HTMLElement || child instanceof SVGElement || child instanceof Text) {
+        el.appendChild(child)
+      }
+    })
+    return el
+  }
+
   // ===== Tab Navigation =====
   const tabBtns = document.querySelectorAll('.tab-btn')
   const tabContents = document.querySelectorAll('.tab-content')
@@ -52,30 +75,28 @@
       filesEmpty.style.display = 'none'
       filesList.style.display = ''
 
-      filesList.innerHTML = files
-        .map(
-          (f, idx) => `
-        <div class="file-card" data-index="${idx}">
-          <span class="material-symbols-outlined" style="font-size:20px;color:#000;flex-shrink:0;">description</span>
-          <div class="file-info">
-            <div class="file-name" title="${escapeHtml(f.fileName)}">${escapeHtml(f.fileName)}</div>
-            <div class="file-meta">${formatSize(f.fileSize || 0)} · ${formatDate(f.savedAt)}</div>
-          </div>
-          <div class="file-actions">
-            <button class="file-action-btn" data-action="paste" data-index="${idx}" title="Paste into active chat">
-              <span class="material-symbols-outlined">content_paste</span>
-            </button>
-            <button class="file-action-btn" data-action="download" data-index="${idx}" title="Download">
-              <span class="material-symbols-outlined">download</span>
-            </button>
-            <button class="file-action-btn" data-action="delete" data-index="${idx}" title="Delete">
-              <span class="material-symbols-outlined">delete</span>
-            </button>
-          </div>
-        </div>
-      `
-        )
-        .join('')
+      filesList.replaceChildren();
+      files.forEach((f, idx) => {
+        const card = createSafeElement('div', { class: 'file-card', 'data-index': idx }, [
+          createSafeElement('span', { class: 'material-symbols-outlined', style: 'font-size:20px;color:#000;flex-shrink:0;' }, ['description']),
+          createSafeElement('div', { class: 'file-info' }, [
+            createSafeElement('div', { class: 'file-name', title: f.fileName }, [f.fileName]),
+            createSafeElement('div', { class: 'file-meta' }, [`${formatSize(f.fileSize || 0)} · ${formatDate(f.savedAt)}`])
+          ]),
+          createSafeElement('div', { class: 'file-actions' }, [
+            createSafeElement('button', { class: 'file-action-btn', 'data-action': 'paste', 'data-index': idx, title: 'Paste into active chat' }, [
+              createSafeElement('span', { class: 'material-symbols-outlined' }, ['content_paste'])
+            ]),
+            createSafeElement('button', { class: 'file-action-btn', 'data-action': 'download', 'data-index': idx, title: 'Download' }, [
+              createSafeElement('span', { class: 'material-symbols-outlined' }, ['download'])
+            ]),
+            createSafeElement('button', { class: 'file-action-btn', 'data-action': 'delete', 'data-index': idx, title: 'Delete' }, [
+              createSafeElement('span', { class: 'material-symbols-outlined' }, ['delete'])
+            ])
+          ])
+        ]);
+        filesList.appendChild(card);
+      });
 
       // Bind file action buttons
       filesList.querySelectorAll('.file-action-btn').forEach((btn) => {
@@ -231,11 +252,18 @@
       if (response?.prompt) {
         navigator.clipboard.writeText(response.prompt).then(() => {
           const btn = document.getElementById('copy-summary-prompt-btn')
-          const original = btn.innerHTML
-          btn.innerHTML =
-            '<span class="material-symbols-outlined btn-icon">check</span> COPIED!'
+          const icon = btn.querySelector('.btn-icon')
+          const textNode = Array.from(btn.childNodes).find(node => node.nodeType === Node.TEXT_NODE && node.nodeValue.trim().length > 0)
+          
+          const originalIcon = icon ? icon.textContent : 'content_copy'
+          const originalText = textNode ? textNode.nodeValue : ' COPY SUMMARY PROMPT'
+          
+          if (icon) icon.textContent = 'check'
+          if (textNode) textNode.nodeValue = ' COPIED!'
+          
           setTimeout(() => {
-            btn.innerHTML = original
+            if (icon) icon.textContent = originalIcon
+            if (textNode) textNode.nodeValue = originalText
           }, 2000)
         })
       }
@@ -336,9 +364,13 @@
 
   // ===== Utilities =====
   function escapeHtml(str) {
-    const div = document.createElement('div')
-    div.textContent = str
-    return div.innerHTML
+    if (typeof str !== 'string') return ''
+    return str
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;')
   }
 
   function formatSize(bytes) {

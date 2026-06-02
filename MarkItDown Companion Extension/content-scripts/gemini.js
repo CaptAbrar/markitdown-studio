@@ -11,6 +11,29 @@
 ; (function () {
   'use strict'
 
+  function createSafeElement(tag, attrs = {}, children = []) {
+    const el = document.createElement(tag)
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === 'style') {
+        el.style.cssText = v
+      } else if (k === 'class' || k === 'className') {
+        el.className = v
+      } else if (k.startsWith('on') && typeof v === 'function') {
+        el.addEventListener(k.substring(2).toLowerCase(), v)
+      } else {
+        el.setAttribute(k, v)
+      }
+    }
+    children.forEach((child) => {
+      if (typeof child === 'string') {
+        el.appendChild(document.createTextNode(child))
+      } else if (child instanceof HTMLElement || child instanceof SVGElement || child instanceof Text) {
+        el.appendChild(child)
+      }
+    })
+    return el
+  }
+
   const PLATFORM = 'gemini'
   const GEMINI_TOKEN_LIMIT = 1000000 // ~1M tokens for Gemini 1.5 Pro
   let usageLineEl = null
@@ -206,45 +229,68 @@
       border-radius: 0 !important;
     `
 
-    overlay.innerHTML = `
-      <div style="display: flex; align-items: center; gap: 8px; font-weight: bold; margin-bottom: 6px; color: #10b981; text-transform: uppercase; letter-spacing: 0.08em; font-size: 11px;">
-        <span class="markitdown-pulse-block" style="display: inline-block; width: 6px; height: 6px; background-color: #10b981; border-radius: 50%;"></span>
-        📄 MULTI-DOCUMENT PIPELINE
-      </div>
-      <div style="margin-bottom: 14px; color: #e0e0e0; line-height: 1.5; font-size: 11px;">
-        Next file ready: <span style="color: #ffffff; font-weight: bold;">"${nextFileName}"</span>
-        <br/>
-        <span style="color: #848484; font-size: 10px;">${remaining} file${remaining > 1 ? 's' : ''} remaining in queue</span>
-      </div>
-      <div style="display: flex; gap: 10px;">
-        <button id="markitdown-queue-paste-btn" class="markitdown-btn-hover" style="
-          flex: 1;
-          background: #ffffff;
-          color: #000000;
-          border: 1px solid #ffffff;
-          padding: 8px 12px;
-          cursor: pointer;
-          font-family: inherit;
-          font-weight: bold;
-          font-size: 10px;
-          text-transform: uppercase;
-          transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-          border-radius: 0 !important;
-        ">INJECT NEXT FILE</button>
-        <button id="markitdown-queue-cancel-btn" class="markitdown-cancel-hover" style="
-          background: transparent;
-          color: #848484;
-          border: 1px solid #7e7576;
-          padding: 8px 12px;
-          cursor: pointer;
-          font-family: inherit;
-          font-size: 10px;
-          text-transform: uppercase;
-          transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-          border-radius: 0 !important;
-        ">SKIP QUEUE</button>
-      </div>
-    `
+    overlay.replaceChildren();
+
+    const titleDiv = createSafeElement('div', {
+      style: "display: flex; align-items: center; gap: 8px; font-weight: bold; margin-bottom: 6px; color: #10b981; text-transform: uppercase; letter-spacing: 0.08em; font-size: 11px;"
+    }, [
+      createSafeElement('span', {
+        class: 'markitdown-pulse-block',
+        style: 'display: inline-block; width: 6px; height: 6px; background-color: #10b981; border-radius: 50%;'
+      }),
+      ' 📄 MULTI-DOCUMENT PIPELINE'
+    ]);
+
+    const descDiv = createSafeElement('div', {
+      style: "margin-bottom: 14px; color: #e0e0e0; line-height: 1.5; font-size: 11px;"
+    }, [
+      'Next file ready: ',
+      createSafeElement('span', { style: 'color: #ffffff; font-weight: bold;' }, [`"${nextFileName}"`]),
+      createSafeElement('br'),
+      createSafeElement('span', { style: 'color: #848484; font-size: 10px;' }, [`${remaining} file${remaining > 1 ? 's' : ''} remaining in queue`])
+    ]);
+
+    const pasteBtn = createSafeElement('button', {
+      id: 'markitdown-queue-paste-btn',
+      class: 'markitdown-btn-hover',
+      style: `
+        flex: 1;
+        background: #ffffff;
+        color: #000000;
+        border: 1px solid #ffffff;
+        padding: 8px 12px;
+        cursor: pointer;
+        font-family: inherit;
+        font-weight: bold;
+        font-size: 10px;
+        text-transform: uppercase;
+        transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        border-radius: 0 !important;
+      `
+    }, ['INJECT NEXT FILE']);
+
+    const cancelBtn = createSafeElement('button', {
+      id: 'markitdown-queue-cancel-btn',
+      class: 'markitdown-cancel-hover',
+      style: `
+        background: transparent;
+        color: #848484;
+        border: 1px solid #7e7576;
+        padding: 8px 12px;
+        cursor: pointer;
+        font-family: inherit;
+        font-size: 10px;
+        text-transform: uppercase;
+        transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        border-radius: 0 !important;
+      `
+    }, ['SKIP QUEUE']);
+
+    const btnDiv = createSafeElement('div', { style: 'display: flex; gap: 10px;' }, [pasteBtn, cancelBtn]);
+
+    overlay.appendChild(titleDiv);
+    overlay.appendChild(descDiv);
+    overlay.appendChild(btnDiv);
 
     document.body.appendChild(overlay)
 
@@ -306,21 +352,66 @@
     const pctText = percentage.toFixed(1) + '%'
     const fillWidth = Math.min(percentage, 100)
 
-    usageLineEl.innerHTML = `
-      <div class="markitdown-inline-seg" style="gap: 4px;">
-        <div class="markitdown-inline-row">
-          <span class="markitdown-inline-label" style="font-size: 13px !important; font-weight: bold;">GEMINI ( Estimated Token )</span>
-          <span class="markitdown-inline-pct" style="font-size: 15px !important; font-weight: bold;">${pctText}</span>
-        </div>
-        <div class="markitdown-inline-track" style="height: 6px !important;">
-          <div class="markitdown-inline-fill session-fill" style="width: ${fillWidth}%"></div>
-        </div>
-        <div class="markitdown-inline-reset" style="color: var(--mid-fg); font-size: 12px !important; font-weight: 500;">~${formatNumber(totalTokensEstimated)} / ~${formatNumber(GEMINI_TOKEN_LIMIT)} TOKENS ( Daily Limit )</div>
-      </div>
-      <button class="markitdown-inline-refresh" title="Refresh usage" style="width: 24px; height: 24px;">
-        <svg width="14" height="14" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M11 6A5 5 0 1 1 6 1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M6 0.5 9.5 0 9.5 3.5Z" fill="currentColor"/></svg>
-      </button>
-    `
+    usageLineEl.replaceChildren();
+
+    const seg = createSafeElement('div', {
+      class: 'markitdown-inline-seg',
+      style: 'gap: 4px;'
+    }, [
+      createSafeElement('div', { class: 'markitdown-inline-row' }, [
+        createSafeElement('span', {
+          class: 'markitdown-inline-label',
+          style: 'font-size: 13px !important; font-weight: bold;'
+        }, ['GEMINI ( Estimated Token )']),
+        createSafeElement('span', {
+          class: 'markitdown-inline-pct',
+          style: 'font-size: 15px !important; font-weight: bold;'
+        }, [pctText])
+      ]),
+      createSafeElement('div', {
+        class: 'markitdown-inline-track',
+        style: 'height: 6px !important;'
+      }, [
+        createSafeElement('div', {
+          class: 'markitdown-inline-fill session-fill',
+          style: `width: ${fillWidth}%`
+        })
+      ]),
+      createSafeElement('div', {
+        class: 'markitdown-inline-reset',
+        style: 'color: var(--mid-fg); font-size: 12px !important; font-weight: 500;'
+      }, [`~${formatNumber(totalTokensEstimated)} / ~${formatNumber(GEMINI_TOKEN_LIMIT)} TOKENS ( Daily Limit )`])
+    ]);
+
+    const refreshBtn = createSafeElement('button', {
+      class: 'markitdown-inline-refresh',
+      title: 'Refresh usage',
+      style: 'width: 24px; height: 24px;'
+    });
+    
+    // SVG element creation
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('width', '14');
+    svg.setAttribute('height', '14');
+    svg.setAttribute('viewBox', '0 0 12 12');
+    svg.setAttribute('fill', 'none');
+
+    const path1 = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path1.setAttribute('d', 'M11 6A5 5 0 1 1 6 1');
+    path1.setAttribute('stroke', 'currentColor');
+    path1.setAttribute('stroke-width', '1.7');
+    path1.setAttribute('stroke-linecap', 'round');
+
+    const path2 = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path2.setAttribute('d', 'M6 0.5 9.5 0 9.5 3.5Z');
+    path2.setAttribute('fill', 'currentColor');
+
+    svg.appendChild(path1);
+    svg.appendChild(path2);
+    refreshBtn.appendChild(svg);
+
+    usageLineEl.appendChild(seg);
+    usageLineEl.appendChild(refreshBtn);
   }
 
   function setupUsageLineListeners() {
@@ -588,10 +679,20 @@
       const group = document.createElement('div')
       group.id = 'markitdown-export-group'
       group.className = 'markitdown-overlay markitdown-export-group'
-      group.innerHTML = `
-        <button class="markitdown-export-btn" id="markitdown-export-md">MD</button>
-        <button class="markitdown-export-btn" id="markitdown-export-pdf">PDF</button>
-      `
+      group.replaceChildren();
+
+      const mdBtn = createSafeElement('button', {
+        class: 'markitdown-export-btn',
+        id: 'markitdown-export-md'
+      }, ['MD']);
+
+      const pdfBtn = createSafeElement('button', {
+        class: 'markitdown-export-btn',
+        id: 'markitdown-export-pdf'
+      }, ['PDF']);
+
+      group.appendChild(mdBtn);
+      group.appendChild(pdfBtn);
       
       // Inject at the very top of the chatbox container
       chatbox.insertBefore(group, chatbox.firstChild)
