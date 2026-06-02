@@ -282,21 +282,21 @@ body {
 .usage-bar-fill {
   height: 100%;
   background: #000;
-  transition: width 0.5s ease, background-color 0.3s ease;
+  transition: width 0.5s ease;
 }
 
 .usage-bar-fill.warning {
-  background: #E65100;
+  background: #000;
 }
 
 .usage-bar-fill.critical {
-  background: #D32F2F;
+  background: #000;
   animation: pulse-bar 1.5s ease-in-out infinite;
 }
 
 @keyframes pulse-bar {
   0%, 100% { opacity: 1; }
-  50% { opacity: 0.7; }
+  50% { opacity: 0.5; }
 }
 
 .usage-meta {
@@ -322,10 +322,10 @@ body {
   text-transform: uppercase;
 }
 
-/* ===== Threshold Warning ===== */
+/* ===== Threshold Warning (Strict Black & White) ===== */
 .threshold-warning {
-  border: 2px solid #E65100;
-  background: #FFF3E0;
+  border: 2px solid #000;
+  background: #fff;
   padding: 12px;
   margin-top: 16px;
 }
@@ -339,7 +339,7 @@ body {
 
 .warning-icon {
   font-size: 18px;
-  color: #E65100;
+  color: #000;
 }
 
 .warning-title {
@@ -347,14 +347,14 @@ body {
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.1em;
-  color: #E65100;
+  color: #000;
   text-transform: uppercase;
 }
 
 .warning-body {
   font-size: 12px;
   line-height: 18px;
-  color: #BF360C;
+  color: #5d5f5c;
   margin-bottom: 12px;
 }
 
@@ -412,14 +412,15 @@ body {
 }
 
 .action-btn.primary-btn {
-  background: #E65100;
-  border-color: #E65100;
+  background: #000;
+  border-color: #000;
   color: #fff;
 }
 
 .action-btn.primary-btn:hover {
-  background: #BF360C;
-  border-color: #BF360C;
+  background: #fff;
+  color: #000;
+  border-color: #000;
 }
 
 .btn-icon {

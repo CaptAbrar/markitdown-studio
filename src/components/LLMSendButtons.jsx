@@ -1,53 +1,84 @@
-import { useState, useCallback } from 'react'
-import { LLM_PROVIDERS, buildLLMPayload, openLLMChat, sendToExtension } from '../lib/llmUrls'
+import { useState, useCallback, useMemo } from 'react'
+import { LLM_PROVIDERS, openLLMChat, sendToExtension, queueInjectionsToExtension, buildLLMPayload } from '../lib/llmUrls'
 
 /**
  * LLMSendButtons — Renders branded buttons for sending markdown results to LLM providers.
  * Also includes a "Save to Extension" button for the MarkItDown Companion.
  *
  * Props:
- *   results: Array<{ fileName, markdown, error?, ... }>
+ *   results: Array<{ fileName, markdown, error?, fileSize?, ... }>
  */
 export default function LLMSendButtons({ results }) {
   const [status, setStatus] = useState(null) // { type: 'success'|'fallback'|'error', message: string }
   const [extensionStatus, setExtensionStatus] = useState(null)
 
-  const successfulResults = results?.filter((r) => !r.error && r.markdown) || []
+  // Selection dialog trigger state
+  const [activeProvider, setActiveProvider] = useState(null)
+  const [selectedIndices, setSelectedIndices] = useState([])
+  const [customPrompt, setCustomPrompt] = useState('')
 
-  const handleSendToLLM = useCallback(
-    async (providerId) => {
-      if (successfulResults.length === 0) return
+  const successfulResults = useMemo(() => results?.filter((r) => !r.error && r.markdown) || [], [results])
 
-      try {
-        const payload = buildLLMPayload(results)
-        const result = await openLLMChat(providerId, payload)
-        const providerName = LLM_PROVIDERS[providerId].name
+  const handleProviderButtonClick = (providerId) => {
+    if (successfulResults.length === 0) return
+    setActiveProvider(providerId)
+    // Select all successful results by default
+    setSelectedIndices(successfulResults.map(() => true))
+  }
 
-        if (result.fallback) {
-          setStatus({
-            type: 'fallback',
-            message: `Content too large for Gemini URL — copied to clipboard instead. Paste it into the new Gemini chat.`,
-          })
-        } else if (result.method === 'clipboard') {
-          setStatus({
-            type: 'success',
-            message: `Markdown copied to clipboard! Paste it into the new ${providerName} chat.`,
-          })
-        } else {
-          setStatus({
-            type: 'success',
-            message: `Sent to ${providerName} via URL! The content should appear in the chat input.`,
-          })
-        }
+  const handleConfirmSend = useCallback(async () => {
+    if (!activeProvider) return
 
-        setTimeout(() => setStatus(null), 8000)
-      } catch {
-        setStatus({ type: 'error', message: 'Failed to send. Please try again.' })
-        setTimeout(() => setStatus(null), 5000)
+    const chosenFiles = successfulResults.filter((_, idx) => selectedIndices[idx])
+    if (chosenFiles.length === 0) {
+      setStatus({ type: 'error', message: 'Please select at least one file.' })
+      return
+    }
+
+    const providerId = activeProvider
+    const providerName = LLM_PROVIDERS[providerId].name
+    setActiveProvider(null)
+
+    try {
+      // 1. Queue separate files in the companion extension
+      queueInjectionsToExtension(providerId, chosenFiles, customPrompt)
+
+      // 2. Open standard window with payload fallback for ALL files
+      // If the extension is not installed, the user can manually paste this.
+      // If the extension IS installed, it will automatically process the queue instead.
+      const payload = buildLLMPayload(chosenFiles, customPrompt)
+
+      const result = await openLLMChat(providerId, payload)
+
+      if (chosenFiles.length > 1) {
+        setStatus({
+          type: 'success',
+          message: `${chosenFiles.length} files queued. Opening ${providerName} chat... The Companion extension will paste them sequentially.`,
+        })
+      } else if (result.fallback) {
+        setStatus({
+          type: 'fallback',
+          message: `Content too large for Gemini URL — copied to clipboard instead. Paste it into the new Gemini chat.`,
+        })
+      } else if (result.method === 'clipboard') {
+        setStatus({
+          type: 'success',
+          message: `Markdown copied to clipboard! Paste it into the new ${providerName} chat.`,
+        })
+      } else {
+        setStatus({
+          type: 'success',
+          message: `Sent to ${providerName} via URL! The content should appear in the chat input.`,
+        })
       }
-    },
-    [results, successfulResults.length]
-  )
+
+      setTimeout(() => setStatus(null), 10000)
+    } catch (err) {
+      console.error(err)
+      setStatus({ type: 'error', message: 'Failed to send. Please try again.' })
+      setTimeout(() => setStatus(null), 5000)
+    }
+  }, [activeProvider, successfulResults, selectedIndices, customPrompt])
 
   const handleSaveToExtension = useCallback(() => {
     const count = sendToExtension(results)
@@ -61,14 +92,14 @@ export default function LLMSendButtons({ results }) {
     <div className="mt-xl">
       {/* Section divider */}
       <div className="border-t border-primary pt-md mb-lg">
-        <div className="flex items-center gap-sm mb-md">
-          <span className="material-symbols-outlined text-primary text-[18px]">send</span>
-          <h2 className="text-label-caps text-primary">SEND TO LLM</h2>
+        <div className="flex items-center gap-sm mb-sm mt-xs">
+          <span className="material-symbols-outlined text-primary text-[24px]">send</span>
+          <h2 className="text-headline-md md:text-headline-lg text-primary font-bold uppercase tracking-wide">SEND TO LLM</h2>
         </div>
         <p className="text-body-md text-secondary mb-lg">
           Open a new chat with your converted markdown in any LLM.
           {successfulResults.length > 1
-            ? ` All ${successfulResults.length} files will be combined.`
+            ? ' Choose specific files to inject sequentially.'
             : ''}
         </p>
 
@@ -77,7 +108,7 @@ export default function LLMSendButtons({ results }) {
           {Object.values(LLM_PROVIDERS).map((provider) => (
             <button
               key={provider.id}
-              onClick={() => handleSendToLLM(provider.id)}
+              onClick={() => handleProviderButtonClick(provider.id)}
               id={`send-to-${provider.id}-btn`}
               className="group flex items-center justify-center gap-sm border-2 border-primary
                 bg-surface-container-lowest text-primary px-md py-sm
@@ -95,7 +126,15 @@ export default function LLMSendButtons({ results }) {
                 e.currentTarget.style.borderColor = ''
               }}
             >
-              <span className="material-symbols-outlined text-[18px]">{provider.icon}</span>
+              {provider.logo ? (
+                <img
+                  src={provider.logo}
+                  alt={`${provider.name} Logo`}
+                  className="w-[18px] h-[18px] object-contain transition-all duration-200 group-hover:brightness-0 group-hover:invert"
+                />
+              ) : (
+                <span className="material-symbols-outlined text-[18px]">{provider.icon}</span>
+              )}
               <span className="text-label-caps">{provider.label}</span>
               <span className="material-symbols-outlined text-[14px] opacity-0 group-hover:opacity-100 transition-opacity">
                 open_in_new
@@ -117,6 +156,102 @@ export default function LLMSendButtons({ results }) {
           <span className="text-label-caps">SAVE TO EXTENSION</span>
         </button>
       </div>
+
+      {/* Document Selection Modal */}
+      {activeProvider && (
+        <div className="fixed inset-0 bg-primary/20 backdrop-blur-[1px] flex items-center justify-center z-50 p-md animate-fade-in">
+          <div className="bg-canvas border-[2px] border-primary max-w-[480px] w-full p-lg shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] relative flex flex-col max-h-[85vh]">
+            <h3 className="text-headline-md text-primary uppercase border-b border-primary pb-sm mb-md flex items-center gap-xs">
+              <span className="material-symbols-outlined text-primary">filter_alt</span>
+              SELECT DOCUMENTS
+            </h3>
+            
+            <p className="text-body-md text-primary mb-md">
+              Select which document(s) you want to send to <strong className="font-bold">{LLM_PROVIDERS[activeProvider].name}</strong>:
+            </p>
+
+            {/* Custom Prompt Input */}
+            <div className="mb-md">
+              <label htmlFor="custom-prompt" className="block text-label-caps text-secondary mb-xs">
+                OPTIONAL PROMPT / INSTRUCTIONS
+              </label>
+              <textarea
+                id="custom-prompt"
+                value={customPrompt}
+                onChange={(e) => setCustomPrompt(e.target.value)}
+                placeholder="E.g., Please review these documents and summarize them..."
+                className="w-full bg-surface-container-low border border-primary text-primary text-body-md p-sm focus:outline-none focus:border-on-primary transition-colors min-h-[80px] custom-scrollbar"
+              />
+            </div>
+
+            {/* Select All Toggle */}
+            <div className="flex items-center gap-sm border-b border-primary pb-xs mb-sm">
+              <input
+                type="checkbox"
+                id="select-all-documents"
+                checked={selectedIndices.every(Boolean)}
+                onChange={(e) => {
+                  const checked = e.target.checked
+                  setSelectedIndices(selectedIndices.map(() => checked))
+                }}
+                className="w-4 h-4 accent-primary border border-primary text-primary focus:ring-0 focus:ring-offset-0"
+              />
+              <label htmlFor="select-all-documents" className="text-label-caps text-secondary cursor-pointer select-none">
+                SELECT ALL
+              </label>
+            </div>
+
+            {/* Checklist (Scrollable) */}
+            <div className="flex-grow overflow-y-auto custom-scrollbar mb-lg flex flex-col gap-sm max-h-[30vh] border border-primary p-sm bg-surface-container-lowest">
+              {successfulResults.map((item, idx) => (
+                <div key={idx} className="flex items-start gap-sm py-xs border-b border-surface last:border-0">
+                  <input
+                    type="checkbox"
+                    id={`doc-select-${idx}`}
+                    checked={!!selectedIndices[idx]}
+                    onChange={(e) => {
+                      const newSel = [...selectedIndices]
+                      newSel[idx] = e.target.checked
+                      setSelectedIndices(newSel)
+                    }}
+                    className="w-4 h-4 accent-primary border border-primary text-primary focus:ring-0 focus:ring-offset-0 mt-[3px]"
+                  />
+                  <label htmlFor={`doc-select-${idx}`} className="flex flex-col cursor-pointer select-none">
+                    <span className="text-body-md text-primary truncate max-w-[340px] font-medium" title={item.fileName}>
+                      {item.fileName}
+                    </span>
+                    <span className="text-code-md text-secondary" style={{ fontSize: '11px' }}>
+                      {(item.fileSize || item.markdown?.length || 0) > 1024 
+                        ? `${((item.fileSize || item.markdown?.length || 0) / 1024).toFixed(1)} KB` 
+                        : `${item.fileSize || item.markdown?.length || 0} B`}
+                    </span>
+                  </label>
+                </div>
+              ))}
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex gap-md justify-end">
+              <button
+                onClick={() => {
+                  setActiveProvider(null)
+                  setCustomPrompt('')
+                }}
+                className="flex-grow md:flex-grow-0 bg-transparent border border-primary text-primary text-label-caps px-md py-sm hover:bg-primary hover:text-on-primary transition-colors duration-75"
+              >
+                CANCEL
+              </button>
+              <button
+                onClick={handleConfirmSend}
+                disabled={!selectedIndices.some(Boolean)}
+                className="flex-grow md:flex-grow-0 bg-primary border border-primary text-on-primary text-label-caps px-md py-sm hover:bg-surface-container-lowest hover:text-primary transition-colors duration-75 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                SEND NOW
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Status Toast */}
       {status && (

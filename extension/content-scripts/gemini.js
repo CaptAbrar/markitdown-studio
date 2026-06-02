@@ -26,6 +26,240 @@
     startTokenEstimation()
     listenForMessages()
     injectExportButtons()
+    checkHandoffPrompt()
+    checkPendingInjections()
+  }
+
+  function checkHandoffPrompt() {
+    try {
+      chrome.storage.local.get({ markitdown_handoff_prompt: null }, (data) => {
+        if (data.markitdown_handoff_prompt) {
+          let attempts = 0;
+          const tryInject = () => {
+            if (attempts > 30) return;
+            attempts++;
+            const success = injectMarkdownIntoChatSilently(data.markitdown_handoff_prompt, 'Summary Prompt');
+            if (success) {
+              chrome.storage.local.remove('markitdown_handoff_prompt');
+            } else {
+              setTimeout(tryInject, 500);
+            }
+          };
+          setTimeout(tryInject, 500);
+        }
+      });
+    } catch (e) {}
+  }
+
+  // ===== Pending Injections Queue Management =====
+  function checkPendingInjections() {
+    try {
+      chrome.storage.local.get({ pendingInjections: null }, (data) => {
+        const pending = data.pendingInjections
+        if (!pending || pending.providerId !== PLATFORM) return
+
+        const queue = pending.queue || []
+        if (queue.length === 0) {
+          chrome.storage.local.remove('pendingInjections')
+          return
+        }
+
+        const item = queue[0]
+
+        // Wait and poll for the chat input box to appear
+        let attempts = 0
+        const maxAttempts = 30 // 30 * 300ms = 9 seconds max wait time
+
+        const tryInject = () => {
+          const success = injectMarkdownIntoChatSilently(item.markdown, item.fileName)
+          if (success) {
+            const nextQueue = queue.slice(1)
+            if (nextQueue.length === 0) {
+              chrome.storage.local.remove('pendingInjections')
+            } else {
+              chrome.storage.local.set({
+                pendingInjections: {
+                  ...pending,
+                  queue: nextQueue
+                }
+              })
+              showQueueFloatingOverlay(nextQueue[0].fileName, nextQueue.length)
+            }
+          } else if (attempts < maxAttempts) {
+            attempts++
+            setTimeout(tryInject, 300)
+          } else {
+            console.warn('[MarkItDown] Could not find chat input after maximum attempts')
+          }
+        }
+
+        // Start polling after a short delay
+        setTimeout(tryInject, 500)
+      })
+    } catch {
+      // Ignore extension context invalidated
+    }
+  }
+
+  function injectMarkdownIntoChatSilently(markdown, fileName) {
+    const inputSelectors = [
+      '[contenteditable="true"]',
+      'rich-textarea [contenteditable]',
+      'textarea',
+      '[role="textbox"]',
+      '.ql-editor',
+    ]
+
+    for (const selector of inputSelectors) {
+      const input = document.querySelector(selector)
+      if (input) {
+        if (input.tagName === 'TEXTAREA') {
+          input.value = markdown
+          input.dispatchEvent(new Event('input', { bubbles: true }))
+        } else {
+          input.focus()
+          try {
+            const dataTransfer = new DataTransfer()
+            dataTransfer.setData('text/plain', markdown)
+            const pasteEvent = new ClipboardEvent('paste', {
+              clipboardData: dataTransfer,
+              bubbles: true,
+              cancelable: true
+            })
+            input.dispatchEvent(pasteEvent)
+            // Fallback for some editors
+            if (!input.textContent.includes(markdown.substring(0, 10))) {
+              document.execCommand('insertText', false, markdown)
+            }
+          } catch (err) {
+            document.execCommand('insertText', false, markdown)
+          }
+        }
+        showToast(`Document "${fileName}" injected into chat`)
+        return true
+      }
+    }
+    return false
+  }
+
+  function showQueueFloatingOverlay(nextFileName, remaining) {
+    const existing = document.getElementById('markitdown-queue-overlay')
+    if (existing) existing.remove()
+
+    // Ensure CSS styles exist for animations & hovers
+    let style = document.getElementById('markitdown-overlay-styles')
+    if (!style) {
+      style = document.createElement('style')
+      style.id = 'markitdown-overlay-styles'
+      style.textContent = `
+        @keyframes markitdown-slide-down {
+          from {
+            transform: translate(-50%, -40px);
+            opacity: 0;
+          }
+          to {
+            transform: translate(-50%, 0);
+            opacity: 1;
+          }
+        }
+        @keyframes markitdown-pulse {
+          0% { transform: scale(0.8); opacity: 0.5; }
+          50% { transform: scale(1.2); opacity: 1; }
+          100% { transform: scale(0.8); opacity: 0.5; }
+        }
+        .markitdown-top-overlay {
+          animation: markitdown-slide-down 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .markitdown-pulse-block {
+          animation: markitdown-pulse 2s infinite ease-in-out;
+        }
+        .markitdown-btn-hover:hover {
+          background-color: #10b981 !important;
+          color: #ffffff !important;
+          border-color: #10b981 !important;
+        }
+        .markitdown-cancel-hover:hover {
+          background-color: rgba(255, 255, 255, 0.1) !important;
+          color: #ffffff !important;
+          border-color: #ffffff !important;
+        }
+      `
+      document.head.appendChild(style)
+    }
+
+    const overlay = document.createElement('div')
+    overlay.id = 'markitdown-queue-overlay'
+    overlay.className = 'markitdown-overlay markitdown-top-overlay'
+    overlay.style.cssText = `
+      position: fixed;
+      top: 24px;
+      left: 50%;
+      z-index: 10000;
+      background: #000000;
+      color: #ffffff;
+      border: 2px solid #10b981;
+      padding: 16px 20px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      box-shadow: 8px 8px 0px 0px rgba(16, 185, 129, 0.3);
+      width: 380px;
+      border-radius: 0 !important;
+    `
+
+    overlay.innerHTML = `
+      <div style="display: flex; align-items: center; gap: 8px; font-weight: bold; margin-bottom: 6px; color: #10b981; text-transform: uppercase; letter-spacing: 0.08em; font-size: 11px;">
+        <span class="markitdown-pulse-block" style="display: inline-block; width: 6px; height: 6px; background-color: #10b981; border-radius: 50%;"></span>
+        📄 MULTI-DOCUMENT PIPELINE
+      </div>
+      <div style="margin-bottom: 14px; color: #e0e0e0; line-height: 1.5; font-size: 11px;">
+        Next file ready: <span style="color: #ffffff; font-weight: bold;">"${nextFileName}"</span>
+        <br/>
+        <span style="color: #848484; font-size: 10px;">${remaining} file${remaining > 1 ? 's' : ''} remaining in queue</span>
+      </div>
+      <div style="display: flex; gap: 10px;">
+        <button id="markitdown-queue-paste-btn" class="markitdown-btn-hover" style="
+          flex: 1;
+          background: #ffffff;
+          color: #000000;
+          border: 1px solid #ffffff;
+          padding: 8px 12px;
+          cursor: pointer;
+          font-family: inherit;
+          font-weight: bold;
+          font-size: 10px;
+          text-transform: uppercase;
+          transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+          border-radius: 0 !important;
+        ">INJECT NEXT FILE</button>
+        <button id="markitdown-queue-cancel-btn" class="markitdown-cancel-hover" style="
+          background: transparent;
+          color: #848484;
+          border: 1px solid #7e7576;
+          padding: 8px 12px;
+          cursor: pointer;
+          font-family: inherit;
+          font-size: 10px;
+          text-transform: uppercase;
+          transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+          border-radius: 0 !important;
+        ">SKIP QUEUE</button>
+      </div>
+    `
+
+    document.body.appendChild(overlay)
+
+    overlay.querySelector('#markitdown-queue-paste-btn').addEventListener('click', () => {
+      overlay.remove()
+      checkPendingInjections()
+    })
+
+    overlay.querySelector('#markitdown-queue-cancel-btn').addEventListener('click', () => {
+      overlay.remove()
+      try {
+        chrome.storage.local.remove('pendingInjections')
+      } catch { }
+      showToast('Queue canceled', 'error')
+    })
   }
 
   // ===== Usage Bar =====
@@ -162,8 +396,8 @@
         <select class="markitdown-prompt-select" id="markitdown-context-select">
           <option value="normal">General</option>
           <option value="study">Study / Research</option>
-          <option value="coding">Coding / Dev</option>
-          <option value="project">Project Mgmt</option>
+          <option value="examPrep">Exam-prep</option>
+          <option value="devProjects">Dev Focused Projects</option>
         </select>
       </div>
       <button class="markitdown-copy-btn" id="markitdown-copy-prompt">
@@ -390,8 +624,22 @@
           input.dispatchEvent(new Event('input', { bubbles: true }))
         } else {
           input.focus()
-          input.innerText = markdown
-          input.dispatchEvent(new Event('input', { bubbles: true }))
+          try {
+            const dataTransfer = new DataTransfer()
+            dataTransfer.setData('text/plain', markdown)
+            const pasteEvent = new ClipboardEvent('paste', {
+              clipboardData: dataTransfer,
+              bubbles: true,
+              cancelable: true
+            })
+            input.dispatchEvent(pasteEvent)
+            // Fallback for some editors
+            if (!input.textContent.includes(markdown.substring(0, 10))) {
+              document.execCommand('insertText', false, markdown)
+            }
+          } catch (err) {
+            document.execCommand('insertText', false, markdown)
+          }
         }
         showToast('Markdown injected into chat')
         return
