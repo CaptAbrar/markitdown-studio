@@ -6,7 +6,7 @@ export default function PrivacyPage() {
           PRIVACY POLICY
         </h1>
         <p className="text-body-lg text-secondary">
-          Last updated: June 1, 2026
+          Last updated: June 2, 2026
         </p>
       </header>
 
@@ -55,7 +55,21 @@ export default function PrivacyPage() {
         </section>
 
         <section>
-          <h2 className="text-headline-md font-bold mb-md uppercase">6. Changes to This Policy</h2>
+          <h2 className="text-headline-md font-bold mb-md uppercase">6. MarkItDown Companion Extension</h2>
+          <p className="mb-sm">
+            If you install the MarkItDown Companion browser extension, we process additional data specific to its functionality:
+          </p>
+          <ul className="list-disc pl-lg space-y-sm mb-md">
+            <li><strong>Personal Communications (Chat Logs):</strong> The extension extracts your conversational chat logs from AI platforms (Claude, ChatGPT, and Gemini) when you use the export or save functionality.</li>
+            <li><strong>Token Usage Data:</strong> The extension tracks the number of tokens generated in your conversations to provide usage statistics.</li>
+          </ul>
+          <p>
+            <strong>All data collected by the extension is stored locally on your device.</strong> We do not share, sell, or transmit your extension data or chat logs to any external servers. Data extraction, parsing, and export generation happens entirely locally on your machine.
+          </p>
+        </section>
+
+        <section>
+          <h2 className="text-headline-md font-bold mb-md uppercase">7. Changes to This Policy</h2>
           <p>
             NeoSparkX Software Agency reserves the right to update this Privacy Policy from time to time. We will notify you of any changes by posting 
             the new Privacy Policy on this page.
@@ -63,7 +77,7 @@ export default function PrivacyPage() {
         </section>
 
         <section>
-          <h2 className="text-headline-md font-bold mb-md uppercase">7. Contact Us</h2>
+          <h2 className="text-headline-md font-bold mb-md uppercase">8. Contact Us</h2>
           <p>
             If you have any questions about this Privacy Policy, please contact us at support@neosparkx.com.
           </p>
