@@ -12,7 +12,17 @@
   "host_permissions": [
     "https://claude.ai/*",
     "https://chatgpt.com/*",
-    "https://gemini.google.com/*"
+    "https://gemini.google.com/*",
+    "https://*.googleusercontent.com/*",
+    "https://*.gstatic.com/*",
+    "https://*.ggpht.com/*",
+    "https://*.openai.com/*",
+    "https://*.oaidalleapiprodscus.blob.core.windows.net/*",
+    "https://*.shutterstock.com/*",
+    "https://*.unsplash.com/*",
+    "https://*.cloudfront.net/*",
+    "https://*.amazonaws.com/*",
+    "https://*.anthropic.com/*"
   ],
   "action": {
     "default_popup": "popup/popup.html",
@@ -58,7 +68,7 @@
   ],
   "web_accessible_resources": [
     {
-      "resources": ["icons/*"],
+      "resources": ["icons/*", "preview/*", "lib/*"],
       "matches": ["<all_urls>"]
     }
   ],

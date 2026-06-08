@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MarkItDown | Custom Export</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="preview.css" />
+</head>
+<body>
+  <!-- Header -->
+  <header id="preview-header">
+    <div class="header-brand">
+      <span class="material-symbols-outlined header-icon">description</span>
+      <h1 class="header-title">MARKITDOWN</h1>
+    </div>
+    <span class="header-badge">CUSTOM EXPORT</span>
+  </header>
+
+  <!-- Font Size Control Bar -->
+  <div id="controls-bar">
+    <div class="control-group">
+      <label class="control-label" for="font-size-select">Font Size</label>
+      <select id="font-size-select" class="control-select">
+        <option value="small">Small</option>
+        <option value="medium" selected>Medium</option>
+        <option value="large">Large</option>
+      </select>
+    </div>
+    <div class="control-group">
+      <span id="platform-badge" class="platform-badge"></span>
+    </div>
+  </div>
+
+  <!-- Chat Title -->
+  <div id="chat-title-bar">
+    <h2 id="chat-title">Loading...</h2>
+  </div>
+
+  <!-- Messages Container -->
+  <main id="messages-container">
+    <!-- Dynamically rendered conversation turn cards -->
+    <div id="empty-state" class="empty-state" style="display:none;">
+      <span class="material-symbols-outlined empty-icon">inbox</span>
+      <p class="empty-title">NO MESSAGES FOUND</p>
+      <p class="empty-subtitle">Could not load conversation data. Try clicking Custom Export again.</p>
+    </div>
+  </main>
+
+  <!-- Sticky Bottom Toolbar -->
+  <footer id="export-toolbar">
+    <div class="toolbar-left">
+      <label class="select-all-toggle" id="select-all-toggle">
+        <input type="checkbox" id="select-all-checkbox" checked />
+        <span class="toggle-label">All</span>
+      </label>
+      <span class="item-count" id="item-count">0/0 Items</span>
+    </div>
+    <div class="toolbar-right">
+      <button class="toolbar-export-btn" id="export-md-btn" disabled>
+        <span class="material-symbols-outlined btn-icon">markdown</span>
+        MARKDOWN
+      </button>
+      <button class="toolbar-export-btn" id="export-pdf-btn" disabled>
+        <span class="material-symbols-outlined btn-icon">picture_as_pdf</span>
+        PDF
+      </button>
+    </div>
+  </footer>
+
+  <script src="../lib/exporter.js"></script>
+  <script src="preview.js"></script>
+</body>
+</html>

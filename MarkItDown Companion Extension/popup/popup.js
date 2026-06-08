@@ -339,6 +339,49 @@
     exportWithPermissions('pdf')
   })
 
+  document.getElementById('export-custom-btn').addEventListener('click', () => {
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      const tab = tabs[0]
+      if (!tab) return
+
+      const url = tab.url || ''
+      let origin
+      try {
+        origin = new URL(url).origin + '/*'
+      } catch (e) {
+        showExportStatus({ success: false, error: 'INVALID URL' })
+        return
+      }
+
+      chrome.permissions.contains({ origins: [origin] }, (hasPermission) => {
+        if (!hasPermission) {
+          chrome.permissions.request({ origins: [origin] }, (granted) => {
+            if (granted) {
+              triggerCustomExport(tab.id)
+            } else {
+              showExportStatus({ success: false, error: 'PERMISSION DENIED' })
+            }
+          })
+        } else {
+          triggerCustomExport(tab.id)
+        }
+      })
+    })
+  })
+
+  function triggerCustomExport(tabId) {
+    chrome.tabs.sendMessage(tabId, { type: 'CUSTOM_EXPORT' }, (response) => {
+      if (chrome.runtime.lastError) {
+        showExportStatus({ success: false, error: 'REFRESH TAB FIRST' })
+      } else if (response?.success) {
+        // Close the popup since the preview tab will open
+        window.close()
+      } else {
+        showExportStatus(response)
+      }
+    })
+  }
+
   function showExportStatus(response) {
     const statusEl = document.getElementById('export-status')
     if (response?.success) {

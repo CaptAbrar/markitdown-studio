@@ -25,47 +25,49 @@ export default function Navbar() {
         </NavLink>
 
         {/* Desktop Nav */}
-        {user && (
-          <nav className="hidden md:flex gap-lg items-center">
-            <NavLink
-              to="/"
-              end
-              className={({ isActive }) =>
-                `text-label-caps transition-colors duration-200 px-sm py-xs ${
-                  isActive
-                    ? 'text-primary border-b-2 border-primary pb-1'
-                    : 'text-secondary hover:text-primary'
-                }`
-              }
-            >
-              CONVERTER
-            </NavLink>
-            <NavLink
-              to="/history"
-              className={({ isActive }) =>
-                `text-label-caps transition-colors duration-200 px-sm py-xs ${
-                  isActive
-                    ? 'text-primary border-b-2 border-primary pb-1'
-                    : 'text-secondary hover:text-primary'
-                }`
-              }
-            >
-              HISTORY
-            </NavLink>
-            <NavLink
-              to="/docs"
-              className={({ isActive }) =>
-                `text-label-caps transition-colors duration-200 px-sm py-xs ${
-                  isActive
-                    ? 'text-primary border-b-2 border-primary pb-1'
-                    : 'text-secondary hover:text-primary'
-                }`
-              }
-            >
-              DOCUMENTATION
-            </NavLink>
-          </nav>
-        )}
+        <nav className="hidden md:flex gap-lg items-center">
+          {user && (
+            <>
+              <NavLink
+                to="/"
+                end
+                className={({ isActive }) =>
+                  `text-label-caps transition-colors duration-200 px-sm py-xs ${
+                    isActive
+                      ? 'text-primary border-b-2 border-primary pb-1'
+                      : 'text-secondary hover:text-primary'
+                  }`
+                }
+              >
+                CONVERTER
+              </NavLink>
+              <NavLink
+                to="/history"
+                className={({ isActive }) =>
+                  `text-label-caps transition-colors duration-200 px-sm py-xs ${
+                    isActive
+                      ? 'text-primary border-b-2 border-primary pb-1'
+                      : 'text-secondary hover:text-primary'
+                  }`
+                }
+              >
+                HISTORY
+              </NavLink>
+            </>
+          )}
+          <NavLink
+            to="/docs"
+            className={({ isActive }) =>
+              `text-label-caps transition-colors duration-200 px-sm py-xs ${
+                isActive
+                  ? 'text-primary border-b-2 border-primary pb-1'
+                  : 'text-secondary hover:text-primary'
+              }`
+            }
+          >
+            DOCUMENTATION
+          </NavLink>
+        </nav>
 
         {/* Desktop Auth Area */}
         <div className="hidden md:flex items-center gap-md">
@@ -137,19 +139,19 @@ export default function Navbar() {
                 >
                   HISTORY
                 </NavLink>
-                <NavLink
-                  to="/docs"
-                  onClick={() => setMobileOpen(false)}
-                  className={({ isActive }) =>
-                    `text-label-caps py-sm border-b border-outline-variant ${
-                      isActive ? 'text-primary' : 'text-secondary'
-                    }`
-                  }
-                >
-                  DOCUMENTATION
-                </NavLink>
               </>
             )}
+            <NavLink
+              to="/docs"
+              onClick={() => setMobileOpen(false)}
+              className={({ isActive }) =>
+                `text-label-caps py-sm border-b border-outline-variant ${
+                  isActive ? 'text-primary' : 'text-secondary'
+                }`
+              }
+            >
+              DOCUMENTATION
+            </NavLink>
 
             {/* Mobile Auth */}
             {user ? (

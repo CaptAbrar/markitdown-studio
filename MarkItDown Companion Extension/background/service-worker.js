@@ -321,6 +321,14 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       handleQueueInjections(message, sendResponse)
       return true
 
+    case 'OPEN_CUSTOM_EXPORT':
+      handleOpenCustomExport(message, sendResponse)
+      return true
+
+    case 'FETCH_IMAGE_AS_BASE64':
+      handleFetchImageAsBase64(message, sendResponse)
+      return true
+
     case 'EXPORT_COMPLETE':
       // Just for badge/notification purposes
       break
@@ -396,11 +404,79 @@ function handleSaveFiles(message, sendResponse) {
   })
 }
 
+function handleOpenCustomExport(message, sendResponse) {
+  const { messages, metadata } = message
+  if (!messages || messages.length === 0) {
+    sendResponse({ success: false, error: 'No messages to export' })
+    return
+  }
+
+  chrome.storage.local.set({
+    markitdown_custom_export: { messages, metadata }
+  }, () => {
+    chrome.tabs.create({
+      url: chrome.runtime.getURL('preview/preview.html')
+    }, () => {
+      sendResponse({ success: true })
+    })
+  })
+}
+
 function handleQueueInjections(message, sendResponse) {
   const payload = message.payload || null
   chrome.storage.local.set({ pendingInjections: payload }, () => {
     sendResponse({ success: true })
   })
+}
+
+/**
+ * Fetch an image URL and return it as a base64 data URI.
+ * Runs in the service worker context which has access to host_permissions
+ * and can fetch cross-origin resources that content scripts cannot.
+ */
+async function handleFetchImageAsBase64(message, sendResponse) {
+  const { url } = message
+  if (!url) {
+    sendResponse({ success: false, error: 'No URL provided' })
+    return
+  }
+
+  // Timeout after 8 seconds to avoid hanging
+  const timeoutPromise = new Promise((_, reject) => 
+    setTimeout(() => reject(new Error('Timeout')), 8000)
+  )
+
+  try {
+    const fetchPromise = (async () => {
+      // Try fetching — service worker with host_permissions can bypass CORS
+      const response = await fetch(url)
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`)
+      }
+
+      const arrayBuffer = await response.arrayBuffer()
+      const uint8Array = new Uint8Array(arrayBuffer)
+      
+      // Detect MIME type from response headers or default to image/png
+      const contentType = response.headers.get('content-type') || 'image/png'
+      const mimeType = contentType.split(';')[0].trim()
+      
+      // Convert to base64 manually (no FileReader in service worker)
+      let binary = ''
+      for (let i = 0; i < uint8Array.length; i++) {
+        binary += String.fromCharCode(uint8Array[i])
+      }
+      const base64 = `data:${mimeType};base64,${btoa(binary)}`
+      
+      return base64
+    })()
+
+    const base64 = await Promise.race([fetchPromise, timeoutPromise])
+    sendResponse({ success: true, base64 })
+  } catch (e) {
+    sendResponse({ success: false, error: e.message })
+  }
 }
 
 // ===== Listen for messages from web pages (via content script bridge) =====
