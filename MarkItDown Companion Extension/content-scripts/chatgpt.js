@@ -309,19 +309,27 @@
     const messages = []
 
     // ChatGPT's message selectors — try multiple patterns
+    // Prioritize outermost containers first so we don't miss sibling image attachments!
     const turnSelectors = [
-      '[data-message-author-role]',
-      '[class*="ConversationItem"]',
       'article[data-testid*="conversation-turn"]',
       '[data-testid*="conversation-turn"]',
       '.group\\/conversation-turn',
+      '[data-message-author-role]',
+      '[class*="ConversationItem"]',
     ]
 
-    let turns = []
-    for (const selector of turnSelectors) {
-      turns = document.querySelectorAll(selector)
-      if (turns.length > 0) break
-    }
+    const matchedNodes = new Set()
+    turnSelectors.forEach(selector => {
+      document.querySelectorAll(selector).forEach(node => {
+        matchedNodes.add(node)
+      })
+    })
+
+    let turns = Array.from(matchedNodes).filter(node => {
+      return !Array.from(matchedNodes).some(otherNode => {
+        return node !== otherNode && otherNode.contains(node)
+      })
+    })
 
     if (turns.length === 0) {
       // Ultimate fallback: Look for anything resembling a message
@@ -332,13 +340,18 @@
         '[data-testid*="conversation"]'
       ]
       
-      for (const selector of fallbackSelectors) {
-        const els = document.querySelectorAll(selector)
-        if (els.length > 0) {
-          turns = Array.from(els)
-          break
-        }
-      }
+      const fallbackNodes = new Set()
+      fallbackSelectors.forEach(selector => {
+        document.querySelectorAll(selector).forEach(node => {
+          fallbackNodes.add(node)
+        })
+      })
+
+      turns = Array.from(fallbackNodes).filter(node => {
+        return !Array.from(fallbackNodes).some(otherNode => {
+          return node !== otherNode && otherNode.contains(node)
+        })
+      })
     }
 
     if (turns.length === 0) {
@@ -358,8 +371,28 @@
       // Clone the turn and clean it before taking text and htmlContent to avoid UI pollution in exported formats
       const cleanTurn = turn.cloneNode(true)
       
-      // Remove all scripts, styles, buttons, icons, overlays, and artifact blocks
-      cleanTurn.querySelectorAll('script, style, button, svg, .markitdown-overlay, .markitdown-export-group, .ai-exporter-checkbox, .artifact-block, .artifact-block-cell, [data-testid="tool-call"], div[class*="thinking"], .thinking, .thought').forEach(el => el.remove())
+      // Clean buttons safely (preserve content-carrying buttons like DALL-E prompts)
+      cleanTurn.querySelectorAll('button').forEach(btn => {
+        const btnText = (btn.innerText || btn.textContent || '').trim().toLowerCase();
+        if (
+          btnText === 'copy' ||
+          btnText === 'copy code' ||
+          btnText === 'share' ||
+          btnText === 'regenerate' ||
+          btnText === 'read aloud' ||
+          btn.classList.contains('markitdown-export-btn') ||
+          (btn.querySelector('svg') && btnText.length === 0)
+        ) {
+          btn.remove();
+        } else {
+          const span = document.createElement('span');
+          span.innerHTML = btn.innerHTML;
+          btn.parentNode.replaceChild(span, btn);
+        }
+      });
+
+      // Remove all scripts, styles, icons, overlays, and artifact blocks
+      cleanTurn.querySelectorAll('script, style, svg, .markitdown-overlay, .markitdown-export-group, .ai-exporter-checkbox, .artifact-block, .artifact-block-cell, [data-testid="tool-call"], div[class*="thinking"], .thinking, .thought').forEach(el => el.remove())
 
       // Filter out dynamic tool execution logs/badges that pollute the conversational HTML/text
       cleanTurn.querySelectorAll('div, span, button, details').forEach(el => {
@@ -381,9 +414,98 @@
         }
       })
 
+      // Extract image URLs from the LIVE DOM (before clone) where src is fully resolved
+      const images = []
+      
+      // Helper to validate and add image source
+      const addScrapedSrc = (src, imgEl = null) => {
+        if (!src) return
+        
+        // Skip spacer GIFs and tiny icons
+        if (
+          src.startsWith('data:image/gif') || 
+          src.startsWith('data:image/svg') || 
+          (src.startsWith('data:image') && src.length < 100)
+        ) {
+          return
+        }
+
+        // Try canvas conversion for ANY loaded image element (blob, https, etc.)
+        if (imgEl && imgEl.complete && imgEl.naturalWidth > 0) {
+          try {
+            const canvas = document.createElement('canvas')
+            canvas.width = imgEl.naturalWidth || imgEl.width || 512
+            canvas.height = imgEl.naturalHeight || imgEl.height || 512
+            const ctx = canvas.getContext('2d')
+            ctx.drawImage(imgEl, 0, 0)
+            const base64 = canvas.toDataURL('image/png')
+            if (base64 && base64.length > 100) {
+              images.push(base64)
+              return
+            }
+          } catch (e) {
+            // Canvas tainted by CORS — fall through to push raw URL
+          }
+        }
+        
+        if (src.length > 10) {
+          images.push(src)
+        }
+      }
+
+      // 1. Check img tags
+      turn.querySelectorAll('img').forEach((img) => {
+        // Prioritize lazy-load attributes over spacer src
+        const src = img.getAttribute('data-src') || 
+                    img.getAttribute('data-original') || 
+                    img.src || 
+                    ''
+        addScrapedSrc(src, img)
+      })
+      
+      // 2. Check picture source tags
+      turn.querySelectorAll('picture source').forEach((source) => {
+        const srcset = source.getAttribute('srcset')
+        if (srcset) {
+          const src = srcset.split(',')[0].trim().split(/\s+/)[0]
+          addScrapedSrc(src)
+        }
+      })
+
+      // 3. Check background-images (inline + computed)
+      turn.querySelectorAll('*').forEach((el) => {
+        const style = el.getAttribute('style')
+        if (style && style.includes('background-image')) {
+          const match = style.match(/background-image:\s*url\((['"]?)(.*?)\1\)/)
+          if (match && match[2]) {
+            addScrapedSrc(match[2])
+          }
+        } else if (el.className && typeof el.className === 'string' && el.className.includes('bg-')) {
+          try {
+            const bg = window.getComputedStyle(el).backgroundImage
+            if (bg && bg !== 'none' && bg.startsWith('url(')) {
+              const match = bg.match(/url\((['"]?)(.*?)\1\)/)
+              if (match && match[2]) {
+                addScrapedSrc(match[2])
+              }
+            }
+          } catch (e) {}
+        }
+      })
+
+      // 4. Check canvas elements
+      turn.querySelectorAll('canvas').forEach((canvas) => {
+        try {
+          const dataUrl = canvas.toDataURL('image/png')
+          if (dataUrl && dataUrl.length > 100) {
+            images.push(dataUrl)
+          }
+        } catch (e) {}
+      })
+
       const text = ChatExporter.extractCleanText(cleanTurn)
       const html = cleanTurn.innerHTML
-      if (!text || text.length < 2) return
+      if ((!text || text.trim().length < 2) && images.length === 0) return
 
       const role = turn.querySelector('[data-message-author-role="user"]') ||
         turn.className?.includes('user') ||
@@ -391,7 +513,7 @@
         ? 'user'
         : 'assistant'
 
-      messages.push({ role, content: text, htmlContent: html })
+      messages.push({ role, content: text, htmlContent: html, images })
     })
 
     return dedupeMessages(messages)
@@ -399,8 +521,15 @@
 
   function dedupeMessages(messages) {
     const seen = new Set()
+    let emptyCount = 0
     return messages.filter((msg) => {
-      const key = msg.role + ':' + msg.content.substring(0, 100)
+      // If content is empty, generate a unique key to prevent eating separate empty turns
+      const contentKey = msg.content.trim().length === 0 
+        ? `empty-turn-${emptyCount++}` 
+        : msg.content.substring(0, 100)
+        
+      const imgHash = msg.images && msg.images.length > 0 ? msg.images.join('|').substring(0, 50) : ''
+      const key = msg.role + ':' + contentKey + ':' + imgHash
       if (seen.has(key)) return false
       seen.add(key)
       return true
@@ -440,26 +569,121 @@
         id: 'markitdown-export-pdf'
       }, ['PDF']);
 
+      const customBtn = createSafeElement('button', {
+        class: 'markitdown-export-btn',
+        id: 'markitdown-export-custom'
+      }, ['CUSTOM']);
+
       group.appendChild(mdBtn);
       group.appendChild(pdfBtn);
+      group.appendChild(customBtn);
       
       // Inject at the very top of the chatbox container
       chatbox.insertBefore(group, chatbox.firstChild)
 
       group.querySelector('#markitdown-export-md').addEventListener('click', () => exportChat('markdown'))
       group.querySelector('#markitdown-export-pdf').addEventListener('click', () => exportChat('pdf'))
+      group.querySelector('#markitdown-export-custom').addEventListener('click', () => openCustomExport())
     }
 
     // Try injecting periodically as ChatGPT dynamically renders the chat area and toggles conversations
     setInterval(tryInject, 1000)
   }
 
-  function exportChat(format) {
-    const messages = scrapeMessages()
+  async function convertImagesToBase64(messages) {
+    for (const msg of messages) {
+      if (msg.images) {
+        for (let i = 0; i < msg.images.length; i++) {
+          const src = msg.images[i]
+          // Skip images already in base64 data URI format
+          if (src.startsWith('data:')) continue
+          
+          // Method 1: Direct fetch (works for same-origin and permissive CORS)
+          try {
+            const res = await fetch(src);
+            if (res.ok) {
+              const blob = await res.blob();
+              const base64 = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onloadend = () => resolve(reader.result);
+                reader.onerror = reject;
+                reader.readAsDataURL(blob);
+              });
+              if (base64 && base64.length > 100) {
+                msg.images[i] = base64;
+                continue;
+              }
+            }
+          } catch (e) {
+            // Direct fetch failed (CORS), try next method
+          }
+
+          // Method 2: New Image with crossOrigin + canvas
+          try {
+            const base64 = await new Promise((resolve, reject) => {
+              const img = new Image();
+              img.crossOrigin = 'anonymous';
+              img.onload = () => {
+                try {
+                  const canvas = document.createElement('canvas');
+                  canvas.width = img.naturalWidth;
+                  canvas.height = img.naturalHeight;
+                  const ctx = canvas.getContext('2d');
+                  ctx.drawImage(img, 0, 0);
+                  resolve(canvas.toDataURL('image/png'));
+                } catch (e) {
+                  reject(e);
+                }
+              };
+              img.onerror = reject;
+              // Add cache-bust to force CORS re-request
+              const separator = src.includes('?') ? '&' : '?';
+              img.src = src + separator + '_markitdown_cors=1';
+            });
+            if (base64 && base64.length > 100) {
+              msg.images[i] = base64;
+              continue;
+            }
+          } catch (e) {
+            // crossOrigin Image failed, try service worker
+          }
+
+          // Method 3: Service worker proxy (bypasses CORS entirely)
+          try {
+            const base64 = await new Promise((resolve, reject) => {
+              chrome.runtime.sendMessage(
+                { type: 'FETCH_IMAGE_AS_BASE64', url: src },
+                (response) => {
+                  if (chrome.runtime.lastError) {
+                    reject(new Error(chrome.runtime.lastError.message));
+                  } else if (response && response.success) {
+                    resolve(response.base64);
+                  } else {
+                    reject(new Error(response?.error || 'Unknown error'));
+                  }
+                }
+              );
+            });
+            if (base64 && base64.length > 100) {
+              msg.images[i] = base64;
+            }
+          } catch (e) {
+            console.warn('MarkItDown: All image conversion methods failed for', src);
+          }
+        }
+      }
+    }
+    return messages;
+  }
+
+  async function exportChat(format) {
+    let messages = scrapeMessages()
     if (messages.length === 0) {
       showToast('No messages found to export', 'error')
       return
     }
+    
+    messages = await convertImagesToBase64(messages)
 
     const metadata = {
       title: document.title || 'ChatGPT Conversation',
@@ -478,6 +702,40 @@
     }
   }
 
+  // ===== Custom Export (Preview Tab) =====
+  async function openCustomExport() {
+    let messages = scrapeMessages()
+    if (messages.length === 0) {
+      showToast('No messages found to export', 'error')
+      return
+    }
+
+    messages = await convertImagesToBase64(messages)
+
+    const metadata = {
+      title: document.title || 'ChatGPT Conversation',
+      platform: 'ChatGPT',
+      url: window.location.href,
+      exportedAt: new Date().toISOString(),
+    }
+
+    try {
+      chrome.runtime.sendMessage({
+        type: 'OPEN_CUSTOM_EXPORT',
+        messages: messages,
+        metadata: metadata
+      }, (response) => {
+        if (chrome.runtime.lastError) {
+          showToast('Failed to open custom export', 'error')
+        } else if (response?.success) {
+          showToast('Custom export opened in new tab')
+        }
+      })
+    } catch (e) {
+      showToast('Failed to open custom export', 'error')
+    }
+  }
+
   // ===== Message Handling =====
   function listenForMessages() {
     chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
@@ -489,6 +747,11 @@
 
         case 'EXPORT_CHAT':
           exportChat(message.format || 'markdown')
+          sendResponse({ success: true })
+          break
+
+        case 'CUSTOM_EXPORT':
+          openCustomExport()
           sendResponse({ success: true })
           break
       }

@@ -45,7 +45,7 @@ export default function App() {
             <Route path="/" element={<RootRoute />} />
             <Route path="/history" element={<ProtectedRoute><HistoryPage /></ProtectedRoute>} />
             <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
-            <Route path="/docs" element={<ProtectedRoute><DocumentationPage /></ProtectedRoute>} />
+            <Route path="/docs" element={<DocumentationPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/terms" element={<TermsPage />} />
           </Routes>

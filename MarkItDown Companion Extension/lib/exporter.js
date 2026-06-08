@@ -45,6 +45,20 @@ const ChatExporter = (() => {
       lines.push(msg.content)
       lines.push('')
 
+      // Include images in markdown export
+      if (msg.images && Array.isArray(msg.images) && msg.images.length > 0) {
+        msg.images.forEach((src, imgIdx) => {
+          // Only include URL-based images in markdown (base64 data URIs are too large)
+          if (src && !src.startsWith('data:')) {
+            lines.push(`![Image ${imgIdx + 1}](${src})`)
+            lines.push('')
+          } else if (src && src.startsWith('data:')) {
+            lines.push(`![Image ${imgIdx + 1}](${src})`)
+            lines.push('')
+          }
+        })
+      }
+
       if (idx < messages.length - 1) {
         lines.push('---')
         lines.push('')
@@ -56,14 +70,20 @@ const ChatExporter = (() => {
 
   /**
    * Export chat as PDF using canvas rendering for pixel-perfect output.
-   * Uses a canvas-based approach for high-quality PDF generation.
+   * All images are converted to base64 data URIs before rendering to ensure
+   * they appear in the printed PDF regardless of CORS restrictions.
    *
    * @param {Array<{role: string, content: string}>} messages
    * @param {Object} metadata
    */
-  function exportToPDF(messages, metadata = {}) {
+  async function exportToPDF(messages, metadata = {}) {
     // Build HTML content for PDF rendering
-    const htmlContent = buildPDFHTML(messages, metadata)
+    let htmlContent = buildPDFHTML(messages, metadata)
+
+    // Convert all external image URLs in the HTML to base64 data URIs
+    // This is the most reliable approach: process the ACTUAL img tags
+    // that will appear in the PDF, not a separately-scraped images array
+    htmlContent = await embedAllImagesAsBase64(htmlContent)
 
     // Create an off-screen iframe for rendering
     const iframe = document.createElement('iframe')
@@ -109,13 +129,110 @@ const ChatExporter = (() => {
         }
       })
 
-      // Fallback timeout (3 seconds) in case loading hangs
+      // Fallback timeout (5 seconds) to account for large base64 images
       setTimeout(() => {
         if (loadedCount < totalImages) {
           triggerPrint()
         }
-      }, 3000)
+      }, 5000)
     }
+  }
+
+  /**
+   * Parse HTML string, find all <img> tags with external URLs, and convert
+   * each to a base64 data URI using the background service worker.
+   * This ensures images are self-contained in the PDF regardless of CORS.
+   */
+  async function embedAllImagesAsBase64(html) {
+    const container = document.createElement('div')
+    container.innerHTML = html
+
+    const imgs = container.querySelectorAll('img')
+    if (imgs.length === 0) return html
+
+    // Process all images in parallel for speed
+    const promises = Array.from(imgs).map(async (img) => {
+      const src = img.getAttribute('src') || ''
+
+      // Skip images already embedded as base64 or with no/tiny src
+      if (!src || src.startsWith('data:') || src.length < 10) return
+
+      // Skip SVG/GIF placeholders
+      if (src.startsWith('data:image/svg') || src.startsWith('data:image/gif')) return
+
+      // Method 1: Try to draw the already-loaded page image onto a canvas
+      // (works if the image was loaded same-origin or with CORS)
+      try {
+        // Find the corresponding image in the live page DOM
+        const pageImgs = document.querySelectorAll('img')
+        for (const pageImg of pageImgs) {
+          if ((pageImg.src === src || pageImg.getAttribute('data-src') === src) &&
+              pageImg.complete && pageImg.naturalWidth > 0) {
+            const canvas = document.createElement('canvas')
+            canvas.width = pageImg.naturalWidth
+            canvas.height = pageImg.naturalHeight
+            const ctx = canvas.getContext('2d')
+            ctx.drawImage(pageImg, 0, 0)
+            const base64 = canvas.toDataURL('image/png')
+            if (base64 && base64.length > 100) {
+              img.setAttribute('src', base64)
+              img.removeAttribute('srcset')
+              return
+            }
+          }
+        }
+      } catch (e) {
+        // Canvas tainted by CORS, continue to next method
+      }
+
+      // Method 2: Fetch via background service worker (bypasses CORS)
+      try {
+        const base64 = await new Promise((resolve, reject) => {
+          chrome.runtime.sendMessage(
+            { type: 'FETCH_IMAGE_AS_BASE64', url: src },
+            (response) => {
+              if (chrome.runtime.lastError) {
+                reject(new Error(chrome.runtime.lastError.message))
+              } else if (response && response.success) {
+                resolve(response.base64)
+              } else {
+                reject(new Error(response?.error || 'Unknown error'))
+              }
+            }
+          )
+        })
+        if (base64 && base64.length > 100) {
+          img.setAttribute('src', base64)
+          img.removeAttribute('srcset')
+          return
+        }
+      } catch (e) {
+        // Service worker fetch failed
+      }
+
+      // Method 3: Direct fetch from content script context
+      try {
+        const res = await fetch(src)
+        if (res.ok) {
+          const blob = await res.blob()
+          const base64 = await new Promise((resolve, reject) => {
+            const reader = new FileReader()
+            reader.onloadend = () => resolve(reader.result)
+            reader.onerror = reject
+            reader.readAsDataURL(blob)
+          })
+          if (base64 && base64.length > 100) {
+            img.setAttribute('src', base64)
+            img.removeAttribute('srcset')
+          }
+        }
+      } catch (e) {
+        console.warn('MarkItDown: Could not convert image for PDF:', src)
+      }
+    })
+
+    await Promise.all(promises)
+    return container.innerHTML
   }
 
   /**
@@ -134,6 +251,12 @@ const ChatExporter = (() => {
         const roleLabel = isUser ? '👤 You Asked' : `🤖 ${platform}`
         
         let contentHTML = msg.htmlContent || formatContentForPDF(msg.content)
+
+        // Inject scraped images into the HTML content
+        const images = msg.images && Array.isArray(msg.images) ? msg.images : []
+        if (images.length > 0) {
+          contentHTML = injectImagesToHTML(contentHTML, images)
+        }
 
         return `
           <div class="message ${roleClass}">
@@ -432,8 +555,28 @@ const ChatExporter = (() => {
     // Clone node to avoid modifying the live webpage UI
     const clone = node.cloneNode(true)
     
-    // Remove scripts, styles, buttons, overlays, selection checkboxes, and artifacts
-    clone.querySelectorAll('script, style, button, svg, .markitdown-overlay, .markitdown-export-group, .ai-exporter-checkbox, .artifact-block, .artifact-block-cell, [data-testid="artifact-preview"], [data-testid="tool-call"], div[class*="thinking"], .thinking, .thought').forEach(el => el.remove())
+    // Clean buttons safely (preserve content-carrying buttons like DALL-E prompts)
+    clone.querySelectorAll('button').forEach(btn => {
+      const btnText = (btn.innerText || btn.textContent || '').trim().toLowerCase();
+      if (
+        btnText === 'copy' ||
+        btnText === 'copy code' ||
+        btnText === 'share' ||
+        btnText === 'regenerate' ||
+        btnText === 'read aloud' ||
+        btn.classList.contains('markitdown-export-btn') ||
+        (btn.querySelector('svg') && btnText.length === 0)
+      ) {
+        btn.remove();
+      } else {
+        const span = document.createElement('span');
+        span.innerHTML = btn.innerHTML;
+        btn.parentNode.replaceChild(span, btn);
+      }
+    });
+
+    // Remove scripts, styles, overlays, selection checkboxes, and artifacts
+    clone.querySelectorAll('script, style, svg, .markitdown-overlay, .markitdown-export-group, .ai-exporter-checkbox, .artifact-block, .artifact-block-cell, [data-testid="artifact-preview"], [data-testid="tool-call"], div[class*="thinking"], .thinking, .thought').forEach(el => el.remove())
 
     // Filter out dynamic tool logs/badges that pollute the conversational text
     clone.querySelectorAll('div, span, button, details').forEach(el => {
@@ -523,6 +666,77 @@ const ChatExporter = (() => {
     text = text.replace(/\n{3,}/g, '\n\n')
     
     return text.trim()
+  }
+
+  /**
+   * Inject scraped images into HTML content for PDF rendering.
+   * Replaces broken img srcs (blob:, cross-origin, expired) with the
+   * correctly-scraped versions from msg.images (typically base64 data URIs).
+   * Appends any extra images not already present as img tags.
+   */
+  function injectImagesToHTML(html, images) {
+    if (!images || images.length === 0) return html
+
+    const container = document.createElement('div')
+    container.innerHTML = html
+
+    const existingImgs = container.querySelectorAll('img')
+    const usedIndices = new Set()
+
+    // Match existing <img> elements with scraped image sources
+    existingImgs.forEach((img) => {
+      const origSrc = img.getAttribute('src') || ''
+
+      // Skip tiny icons / SVG placeholders already handled
+      if (
+        origSrc.startsWith('data:image/svg') ||
+        origSrc.startsWith('data:image/gif') ||
+        (origSrc.startsWith('data:image') && origSrc.length < 100)
+      ) {
+        return
+      }
+
+      let matchIdx = -1
+
+      // 1. Try exact URL match
+      for (let i = 0; i < images.length; i++) {
+        if (!usedIndices.has(i) && images[i] === origSrc) {
+          matchIdx = i
+          break
+        }
+      }
+
+      // 2. If no exact match (blob converted to base64, or URL changed),
+      //    use the next available scraped image positionally
+      if (matchIdx === -1) {
+        for (let i = 0; i < images.length; i++) {
+          if (!usedIndices.has(i)) {
+            matchIdx = i
+            break
+          }
+        }
+      }
+
+      if (matchIdx !== -1) {
+        img.setAttribute('src', images[matchIdx])
+        // Remove srcset to prevent browser from overriding with broken sources
+        img.removeAttribute('srcset')
+        usedIndices.add(matchIdx)
+      }
+    })
+
+    // Append any remaining images not matched to existing <img> tags
+    // (e.g. images from canvas captures, background-images, etc.)
+    for (let i = 0; i < images.length; i++) {
+      if (!usedIndices.has(i)) {
+        const newImg = document.createElement('img')
+        newImg.setAttribute('src', images[i])
+        newImg.setAttribute('alt', 'Chat image')
+        container.appendChild(newImg)
+      }
+    }
+
+    return container.innerHTML
   }
 
   function escapeHtml(str) {
