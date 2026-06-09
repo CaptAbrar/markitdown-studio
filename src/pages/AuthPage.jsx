@@ -2,11 +2,15 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { supabase } from '../lib/supabase'
-import { useTitle } from '../hooks/useTitle'
+import { useSEO } from '../hooks/useSEO'
 
 export default function AuthPage() {
   const [mode, setMode] = useState('login') // 'login' | 'signup'
-  useTitle(mode === 'login' ? 'Login' : 'Sign Up')
+  useSEO({
+    title: mode === 'login' ? 'Login' : 'Sign Up',
+    description: 'Sign up or login to MarkItDown to keep track of your conversion history, sync with the browser extension, and unlock more features.',
+    keywords: 'login, signup, user account, history sync'
+  })
   const [email, setEmail] = useState('')
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')

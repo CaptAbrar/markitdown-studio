@@ -6,11 +6,8 @@ User-agent: *
 # Public pages - allow indexing
 Allow: /$
 Allow: /docs
-Allow: /docs#
 Allow: /privacy
-Allow: /privacy#
 Allow: /terms
-Allow: /terms#
 
 # Auth & private routes - disallow indexing
 Disallow: /login

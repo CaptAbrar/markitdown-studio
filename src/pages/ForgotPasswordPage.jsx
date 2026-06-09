@@ -1,10 +1,14 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
-import { useTitle } from '../hooks/useTitle'
+import { useSEO } from '../hooks/useSEO'
 
 export default function ForgotPasswordPage() {
-  useTitle('Forgot Password')
+  useSEO({
+    title: 'Forgot Password',
+    description: 'Recover or reset your MarkItDown account password.',
+    keywords: 'forgot password, password recovery, account reset'
+  })
   const [email, setEmail] = useState('')
   const [error, setError] = useState(null)
   const [loading, setLoading] = useState(false)

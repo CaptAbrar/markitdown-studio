@@ -3,10 +3,14 @@ import { useConversionHistory } from '../hooks/useConversionHistory'
 import { formatFileSize, formatDate, downloadMarkdown } from '../lib/utils'
 import { useNavigate } from 'react-router-dom'
 import LLMSendButtons from '../components/LLMSendButtons'
-import { useTitle } from '../hooks/useTitle'
+import { useSEO } from '../hooks/useSEO'
 
 export default function HistoryPage() {
-  useTitle('Conversion History')
+  useSEO({
+    title: 'Conversion History',
+    description: 'View and manage your recent document to markdown conversions.',
+    keywords: 'conversion history, saved files, clean markdown files'
+  })
   const { conversions, loading, page, totalPages, nextPage, prevPage, deleteHistoryItem } = useConversionHistory()
   const navigate = useNavigate()
 
