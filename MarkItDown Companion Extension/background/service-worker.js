@@ -414,10 +414,29 @@ function handleOpenCustomExport(message, sendResponse) {
   chrome.storage.local.set({
     markitdown_custom_export: { messages, metadata }
   }, () => {
-    chrome.tabs.create({
-      url: chrome.runtime.getURL('preview/preview.html')
-    }, () => {
-      sendResponse({ success: true })
+    if (chrome.runtime.lastError) {
+      console.error('Failed to save custom export to storage:', chrome.runtime.lastError);
+      sendResponse({ success: false, error: chrome.runtime.lastError.message });
+      return;
+    }
+    const previewUrl = chrome.runtime.getURL('preview/preview.html')
+    chrome.tabs.query({}, (allTabs) => {
+      const existingTab = allTabs.find(t => t.url && t.url.startsWith(previewUrl))
+      if (existingTab) {
+        chrome.tabs.reload(existingTab.id, { bypassCache: true }, () => {
+          chrome.tabs.update(existingTab.id, { active: true }, () => {
+            chrome.windows.update(existingTab.windowId, { focused: true }, () => {
+              sendResponse({ success: true })
+            })
+          })
+        })
+      } else {
+        chrome.tabs.create({
+          url: previewUrl
+        }, () => {
+          sendResponse({ success: true })
+        })
+      }
     })
   })
 }

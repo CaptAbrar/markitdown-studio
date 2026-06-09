@@ -269,6 +269,9 @@ body {
 }
 
 .turn-role {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-family: 'JetBrains Mono', monospace;
   font-size: 10px;
   font-weight: 700;
@@ -282,6 +285,13 @@ body {
 
 .turn-role.assistant {
   color: #059669;
+}
+
+.platform-icon-img {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+  flex-shrink: 0;
 }
 
 .turn-timestamp {
@@ -532,4 +542,12 @@ body.font-large .turn-preview {
   .toolbar-right {
     justify-content: flex-end;
   }
+}
+
+/* Safety utility to hide screen-reader-only content in custom preview */
+.sr-only,
+.visually-hidden,
+[class*="sr-only"],
+[class*="visually-hidden"] {
+  display: none !important;
 }
