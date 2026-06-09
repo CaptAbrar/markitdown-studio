@@ -9,6 +9,31 @@ const ChatExporter = (() => {
   'use strict'
 
   /**
+   * Get the official logo URL for a platform.
+   *
+   * @param {string} platform
+   * @returns {string} Full icon URL
+   */
+  function getPlatformIcon(platform) {
+    const p = (platform || '').toLowerCase()
+    let iconPath = ''
+    if (p.includes('chatgpt') || p.includes('openai')) {
+      iconPath = 'icons/ChatGPT-Logo.png'
+    } else if (p.includes('claude') || p.includes('anthropic')) {
+      iconPath = 'icons/claude-ai-icon.svg'
+    } else if (p.includes('gemini') || p.includes('google')) {
+      iconPath = 'icons/gemini.svg'
+    } else {
+      iconPath = 'icons/icon48.png'
+    }
+
+    if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getURL) {
+      return chrome.runtime.getURL(iconPath)
+    }
+    return '../' + iconPath
+  }
+
+  /**
    * Convert scraped messages to clean Markdown format.
    *
    * @param {Array<{role: string, content: string, timestamp?: string}>} messages
@@ -37,7 +62,8 @@ const ChatExporter = (() => {
 
     // Messages
     messages.forEach((msg, idx) => {
-      const roleLabel = msg.role === 'user' ? '👤 **User**' : '🤖 **Assistant**'
+      const platformName = metadata.platform || 'Assistant'
+      const roleLabel = msg.role === 'user' ? '👤 **User**' : `✦ **${platformName}**`
       const timestamp = msg.timestamp ? ` — _${msg.timestamp}_` : ''
 
       lines.push(`### ${roleLabel}${timestamp}`)
@@ -236,7 +262,6 @@ const ChatExporter = (() => {
   }
 
   /**
-   * Build the HTML document used for PDF renderi  /**
    * Build the HTML document used for PDF rendering.
    */
   function buildPDFHTML(messages, metadata) {
@@ -248,7 +273,14 @@ const ChatExporter = (() => {
       .map((msg) => {
         const isUser = msg.role === 'user'
         const roleClass = isUser ? 'msg-user' : 'msg-assistant'
-        const roleLabel = isUser ? '👤 You Asked' : `🤖 ${platform}`
+        
+        let roleLabel = ''
+        if (isUser) {
+          roleLabel = '👤 You Asked'
+        } else {
+          const iconUrl = getPlatformIcon(platform)
+          roleLabel = `<img src="${iconUrl}" class="platform-icon" alt="${escapeHtml(platform)}" />${escapeHtml(platform)}`
+        }
         
         let contentHTML = msg.htmlContent || formatContentForPDF(msg.content)
 
@@ -333,6 +365,16 @@ const ChatExporter = (() => {
     margin-bottom: 12px;
     padding-bottom: 6px;
     border-bottom: 1px solid #e2e8f0;
+    display: flex;
+    align-items: center;
+  }
+  .platform-icon {
+    width: 14px;
+    height: 14px;
+    margin-right: 6px;
+    display: inline-block;
+    vertical-align: middle;
+    object-fit: contain;
   }
   .msg-user .msg-role { color: #2563eb; border-color: #dbeafe; }
   .msg-assistant .msg-role { color: #059669; border-color: #d1fae5; }
@@ -483,6 +525,13 @@ const ChatExporter = (() => {
     font-weight: 700;
     color: #475569;
   }
+  
+  .sr-only,
+  .visually-hidden,
+  [class*="sr-only"],
+  [class*="visually-hidden"] {
+    display: none !important;
+  }
 </style>
 </head>
 <body>
@@ -575,8 +624,8 @@ const ChatExporter = (() => {
       }
     });
 
-    // Remove scripts, styles, overlays, selection checkboxes, and artifacts
-    clone.querySelectorAll('script, style, svg, .markitdown-overlay, .markitdown-export-group, .ai-exporter-checkbox, .artifact-block, .artifact-block-cell, [data-testid="artifact-preview"], [data-testid="tool-call"], div[class*="thinking"], .thinking, .thought').forEach(el => el.remove())
+    // Remove scripts, styles, overlays, selection checkboxes, artifacts, and screen-reader-only text elements
+    clone.querySelectorAll('script, style, svg, .markitdown-overlay, .markitdown-export-group, .ai-exporter-checkbox, .artifact-block, .artifact-block-cell, [data-testid="artifact-preview"], [data-testid="tool-call"], div[class*="thinking"], .thinking, .thought, .sr-only, .visually-hidden, [class*="sr-only"], [class*="visually-hidden"]').forEach(el => el.remove())
 
     // Filter out dynamic tool logs/badges that pollute the conversational text
     clone.querySelectorAll('div, span, button, details').forEach(el => {
@@ -661,6 +710,10 @@ const ChatExporter = (() => {
 
     // Get the clean text
     let text = clone.innerText || clone.textContent || ''
+    text = text.trim()
+    
+    // Clean up screen reader accessibility prefixes (e.g. "You said:", "ChatGPT said:")
+    text = text.replace(/^(?:You|ChatGPT|Claude|Gemini|Assistant)\s+said:?[\s\r\n]*/i, '')
     
     // Clean up excessive newlines caused by display math replacements
     text = text.replace(/\n{3,}/g, '\n\n')
@@ -754,5 +807,6 @@ const ChatExporter = (() => {
     exportToPDF,
     downloadContent,
     extractCleanText,
+    getPlatformIcon,
   }
 })()

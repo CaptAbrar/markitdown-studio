@@ -102,7 +102,24 @@
 
     const roleLabel = document.createElement('span')
     roleLabel.className = `turn-role ${isUser ? 'user' : 'assistant'}`
-    roleLabel.textContent = isUser ? '👤 You Asked' : `🤖 ${metadata.platform || 'Assistant'}`
+    
+    if (isUser) {
+      roleLabel.textContent = '👤 You Asked'
+    } else {
+      const platformName = metadata.platform || 'Assistant'
+      const iconUrl = ChatExporter.getPlatformIcon(platformName)
+      
+      const img = document.createElement('img')
+      img.src = iconUrl
+      img.className = 'platform-icon-img'
+      img.alt = platformName
+      
+      const textSpan = document.createElement('span')
+      textSpan.textContent = platformName
+      
+      roleLabel.appendChild(img)
+      roleLabel.appendChild(textSpan)
+    }
 
     const timestamp = document.createElement('span')
     timestamp.className = 'turn-timestamp'

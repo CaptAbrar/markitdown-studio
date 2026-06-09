@@ -391,8 +391,26 @@
         }
       });
 
-      // Remove all scripts, styles, icons, overlays, and artifact blocks
-      cleanTurn.querySelectorAll('script, style, svg, .markitdown-overlay, .markitdown-export-group, .ai-exporter-checkbox, .artifact-block, .artifact-block-cell, [data-testid="tool-call"], div[class*="thinking"], .thinking, .thought').forEach(el => el.remove())
+      // Remove all scripts, styles, icons, overlays, artifact blocks, and screen-reader-only elements
+      cleanTurn.querySelectorAll('script, style, svg, .markitdown-overlay, .markitdown-export-group, .ai-exporter-checkbox, .artifact-block, .artifact-block-cell, [data-testid="tool-call"], div[class*="thinking"], .thinking, .thought, .sr-only, .visually-hidden, [class*="sr-only"], [class*="visually-hidden"]').forEach(el => el.remove())
+
+      // Filter out redundant accessibility labels ("You said:", "ChatGPT said:") that don't have .sr-only class
+      const tw = document.createTreeWalker(cleanTurn, NodeFilter.SHOW_TEXT, null, false);
+      const textNodesToRemove = [];
+      let textNode;
+      while (textNode = tw.nextNode()) {
+        const t = textNode.nodeValue.trim().toLowerCase();
+        if (/^(you|chatgpt|claude|gemini|assistant)\s+said:?$/.test(t)) {
+          textNodesToRemove.push(textNode);
+        }
+      }
+      textNodesToRemove.forEach(n => {
+        const p = n.parentElement;
+        n.remove();
+        if (p && p.textContent.trim() === '' && p !== cleanTurn) {
+          p.remove();
+        }
+      });
 
       // Filter out dynamic tool execution logs/badges that pollute the conversational HTML/text
       cleanTurn.querySelectorAll('div, span, button, details').forEach(el => {

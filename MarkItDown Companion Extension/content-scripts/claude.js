@@ -986,7 +986,45 @@
       '.font-user-message',
       '[data-is-user]'
     ]
+    const getClaudeUserScope = (node) => {
+      return node.closest('[data-testid="user-message"]') ||
+        node.closest('[data-is-user]') ||
+        node.closest('.font-user-message') ||
+        node
+    }
+
+    const getClaudeTurnScope = (node) => {
+      let scope = getClaudeUserScope(node)
+      let current = scope
+
+      for (let depth = 0; current && depth < 6; depth++) {
+        const text = (current.innerText || current.textContent || '').trim()
+        const hasCurrentMessage = current.contains(scope)
+        const hasAssistantResponse = current.querySelector('.font-claude-response:not(#markdown-artifact)')
+        const hasOtherUserMessage = Array.from(current.querySelectorAll('[data-testid="user-message"], .font-user-message, [data-is-user]'))
+          .some(userNode => userNode !== scope && !scope.contains(userNode))
+
+        if (
+          hasCurrentMessage &&
+          !hasAssistantResponse &&
+          !hasOtherUserMessage &&
+          (current.querySelector('img, picture, source, canvas, [role="img"], [style*="background"]') || text.length > 0)
+        ) {
+          scope = current
+        }
+
+        current = current.parentElement
+      }
+
+      return scope
+    }
+
     let nodes = Array.from(document.querySelectorAll(selectors.join(', ')))
+      .map(node => {
+        const userScope = getClaudeUserScope(node)
+        return userScope !== node && userScope.matches('[data-testid="user-message"], .font-user-message, [data-is-user]') ? userScope : node
+      })
+    nodes = Array.from(new Set(nodes))
 
     // Strategy 2: Fallback to prose containers if exact classes are missing
     if (nodes.length === 0) {
@@ -1007,10 +1045,24 @@
     // Filter out parent nodes if their children are also in the matched nodes list.
     // This prevents extracting the same message twice (e.g., once from the wrapper, once from the inner div).
     nodes = nodes.filter(node => {
-      return !nodes.some(otherNode => node !== otherNode && node.contains(otherNode))
+      const isUserWrapper = node.matches('[data-testid="user-message"], .font-user-message, [data-is-user]') ||
+        node.querySelector('[data-testid="user-message"], .font-user-message, [data-is-user]') !== null
+      const hasMedia = node.querySelector('img, picture, source, canvas') !== null
+
+      return !nodes.some(otherNode => {
+        if (node === otherNode || !node.contains(otherNode)) return false
+
+        // Claude often renders uploaded files as siblings around the inner text
+        // node. Keep the broader user/media wrapper so attached images survive.
+        if (isUserWrapper || hasMedia) return false
+
+        return true
+      })
     })
 
     nodes.forEach((node) => {
+      const mediaScope = getClaudeTurnScope(node)
+
       // Clone the node and clean it before taking rawHtml to avoid UI pollution in the exported formats
       const cleanNode = node.cloneNode(true)
       
@@ -1034,8 +1086,26 @@
         }
       });
 
-      // Remove other elements
-      cleanNode.querySelectorAll('script, style, svg, .markitdown-overlay, .markitdown-export-group, .ai-exporter-checkbox, .artifact-block, .artifact-block-cell, [data-testid="artifact-preview"], [data-testid="tool-call"], div[class*="thinking"], .thinking, .thought').forEach(el => el.remove())
+      // Remove other elements, including screen-reader-only text elements
+      cleanNode.querySelectorAll('script, style, svg, .markitdown-overlay, .markitdown-export-group, .ai-exporter-checkbox, .artifact-block, .artifact-block-cell, [data-testid="artifact-preview"], [data-testid="tool-call"], div[class*="thinking"], .thinking, .thought, .sr-only, .visually-hidden, [class*="sr-only"], [class*="visually-hidden"]').forEach(el => el.remove())
+
+      // Filter out redundant accessibility labels ("You said:", "Claude said:") that don't have .sr-only class
+      const tw = document.createTreeWalker(cleanNode, NodeFilter.SHOW_TEXT, null, false);
+      const textNodesToRemove = [];
+      let textNode;
+      while (textNode = tw.nextNode()) {
+        const t = textNode.nodeValue.trim().toLowerCase();
+        if (/^(you|chatgpt|claude|gemini|assistant)\s+said:?$/.test(t)) {
+          textNodesToRemove.push(textNode);
+        }
+      }
+      textNodesToRemove.forEach(n => {
+        const p = n.parentElement;
+        n.remove();
+        if (p && p.textContent.trim() === '' && p !== cleanNode) {
+          p.remove();
+        }
+      });
 
       // Filter out dynamic tool execution logs/badges that pollute the conversational HTML
       cleanNode.querySelectorAll('div, span, button, details').forEach(el => {
@@ -1070,6 +1140,7 @@
       // Helper to validate and add image source
       const addScrapedSrc = (src, imgEl = null) => {
         if (!src) return
+        src = src.trim().replace(/^['"]|['"]$/g, '')
         
         // Skip spacer GIFs and tiny icons
         if (
@@ -1098,23 +1169,40 @@
           }
         }
         
-        if (src.length > 10) {
+        if (src.length > 10 && !images.includes(src)) {
           images.push(src)
         }
       }
 
+      const addUrlsFromStyleValue = (styleValue) => {
+        if (!styleValue || styleValue === 'none') return
+        const matches = styleValue.matchAll(/url\((['"]?)(.*?)\1\)/g)
+        for (const match of matches) {
+          if (match && match[2]) addScrapedSrc(match[2])
+        }
+      }
+
       // 1. Check img tags
-      node.querySelectorAll('img').forEach((img) => {
+      mediaScope.querySelectorAll('img').forEach((img) => {
         // Prioritize lazy-load attributes over spacer src
         const src = img.getAttribute('data-src') || 
                     img.getAttribute('data-original') || 
+                    img.getAttribute('data-lazy-src') ||
+                    img.getAttribute('data-url') ||
+                    img.currentSrc ||
                     img.src || 
                     ''
         addScrapedSrc(src, img)
+
+        const srcset = img.getAttribute('srcset')
+        if (srcset) {
+          const srcsetSrc = srcset.split(',')[0].trim().split(/\s+/)[0]
+          addScrapedSrc(srcsetSrc, img)
+        }
       })
       
       // 2. Check picture source tags
-      node.querySelectorAll('picture source').forEach((source) => {
+      mediaScope.querySelectorAll('picture source, source[srcset]').forEach((source) => {
         const srcset = source.getAttribute('srcset')
         if (srcset) {
           const src = srcset.split(',')[0].trim().split(/\s+/)[0]
@@ -1123,28 +1211,26 @@
       })
 
       // 3. Check background-images (inline + computed)
-      node.querySelectorAll('*').forEach((el) => {
-        const style = el.getAttribute('style')
-        if (style && style.includes('background-image')) {
-          const match = style.match(/background-image:\s*url\((['"]?)(.*?)\1\)/)
-          if (match && match[2]) {
-            addScrapedSrc(match[2])
+      mediaScope.querySelectorAll('*').forEach((el) => {
+        addUrlsFromStyleValue(el.getAttribute('style') || '')
+
+        ;['data-src', 'data-original', 'data-lazy-src', 'data-url', 'href'].forEach(attr => {
+          const value = el.getAttribute(attr)
+          if (value && /\.(png|jpe?g|webp|gif|avif|svg)(\?|#|$)/i.test(value)) {
+            addScrapedSrc(value)
           }
-        } else if (el.className && typeof el.className === 'string' && el.className.includes('bg-')) {
-          try {
-            const bg = window.getComputedStyle(el).backgroundImage
-            if (bg && bg !== 'none' && bg.startsWith('url(')) {
-              const match = bg.match(/url\((['"]?)(.*?)\1\)/)
-              if (match && match[2]) {
-                addScrapedSrc(match[2])
-              }
-            }
-          } catch (e) {}
-        }
+        })
+
+        try {
+          const computed = window.getComputedStyle(el)
+          addUrlsFromStyleValue(computed.backgroundImage)
+          addUrlsFromStyleValue(computed.background)
+          addUrlsFromStyleValue(computed.content)
+        } catch (e) {}
       })
 
       // 4. Check canvas elements
-      node.querySelectorAll('canvas').forEach((canvas) => {
+      mediaScope.querySelectorAll('canvas').forEach((canvas) => {
         try {
           const dataUrl = canvas.toDataURL('image/png')
           if (dataUrl && dataUrl.length > 100) {
