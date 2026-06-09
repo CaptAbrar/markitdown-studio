@@ -307,44 +307,55 @@ const ChatExporter = (() => {
 <style>
   @page {
     size: A4;
-    margin: 20mm 20mm 20mm 20mm;
+    margin: 0;
   }
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    font-size: 10pt;
-    line-height: 1.6;
+    font-size: 9.5pt;
+    line-height: 1.45;
     color: #1e293b;
     background: #fff;
-    padding-bottom: 30px;
+    margin: 0;
+    padding: 0;
+  }
+  .print-wrapper {
+    width: 100%;
+    padding: 0 15mm;
+  }
+  .header-spacer {
+    height: 12mm;
+  }
+  .footer-spacer {
+    height: 12mm;
   }
   .header {
     border-bottom: 2px solid #e2e8f0;
-    padding-bottom: 16px;
-    margin-bottom: 32px;
+    padding-bottom: 8px;
+    margin-bottom: 16px;
   }
   .header h1 {
-    font-size: 18pt;
+    font-size: 15pt;
     font-weight: 800;
     color: #0f172a;
     line-height: 1.3;
-    margin-bottom: 8px;
+    margin-bottom: 4px;
     letter-spacing: -0.02em;
   }
   .header-meta {
-    font-size: 8pt;
+    font-size: 7.5pt;
     color: #64748b;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.05em;
   }
   .header-meta span {
-    margin-right: 24px;
+    margin-right: 20px;
   }
   .message {
-    margin-bottom: 24px;
-    padding: 16px 20px;
-    border-radius: 8px;
+    margin-bottom: 12px;
+    padding: 10px 14px;
+    border-radius: 6px;
   }
   .msg-user {
     background-color: #f8fafc;
@@ -358,20 +369,20 @@ const ChatExporter = (() => {
     page-break-inside: auto;
   }
   .msg-role {
-    font-size: 7.5pt;
+    font-size: 7pt;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    margin-bottom: 12px;
-    padding-bottom: 6px;
+    margin-bottom: 8px;
+    padding-bottom: 4px;
     border-bottom: 1px solid #e2e8f0;
     display: flex;
     align-items: center;
   }
   .platform-icon {
-    width: 14px;
-    height: 14px;
-    margin-right: 6px;
+    width: 12px;
+    height: 12px;
+    margin-right: 5px;
     display: inline-block;
     vertical-align: middle;
     object-fit: contain;
@@ -380,14 +391,14 @@ const ChatExporter = (() => {
   .msg-assistant .msg-role { color: #059669; border-color: #d1fae5; }
   
   .msg-content {
-    font-size: 9.5pt;
-    line-height: 1.65;
+    font-size: 9pt;
+    line-height: 1.5;
     color: #334155;
   }
   
   /* Prose elements styled inside PDF */
   .msg-content p {
-    margin-bottom: 12px;
+    margin-bottom: 8px;
   }
   .msg-content p:last-child {
     margin-bottom: 0;
@@ -395,29 +406,29 @@ const ChatExporter = (() => {
   .msg-content h1, .msg-content h2, .msg-content h3, .msg-content h4 {
     color: #0f172a;
     font-weight: 700;
-    margin-top: 18px;
-    margin-bottom: 8px;
+    margin-top: 12px;
+    margin-bottom: 6px;
     page-break-after: avoid;
   }
-  .msg-content h1 { font-size: 13pt; border-bottom: 1px solid #f1f5f9; padding-bottom: 4px; }
-  .msg-content h2 { font-size: 12pt; }
-  .msg-content h3 { font-size: 10.5pt; }
+  .msg-content h1 { font-size: 11pt; border-bottom: 1px solid #f1f5f9; padding-bottom: 3px; }
+  .msg-content h2 { font-size: 10.5pt; }
+  .msg-content h3 { font-size: 9.5pt; }
   
   .msg-content ul, .msg-content ol {
-    margin-top: 6px;
-    margin-bottom: 12px;
-    padding-left: 20px;
+    margin-top: 4px;
+    margin-bottom: 8px;
+    padding-left: 16px;
   }
   .msg-content li {
-    margin-bottom: 4px;
+    margin-bottom: 3px;
   }
   
   /* alternating table style */
   .msg-content table {
     width: 100%;
     border-collapse: collapse;
-    margin: 16px 0;
-    font-size: 8.5pt;
+    margin: 10px 0;
+    font-size: 8pt;
     page-break-inside: auto;
   }
   .msg-content tr {
@@ -429,11 +440,11 @@ const ChatExporter = (() => {
     color: #1e293b;
     font-weight: 600;
     text-align: left;
-    padding: 8px 12px;
+    padding: 6px 10px;
     border-bottom: 2px solid #cbd5e1;
   }
   .msg-content td {
-    padding: 8px 12px;
+    padding: 6px 10px;
     border-bottom: 1px solid #e2e8f0;
   }
   .msg-content tr:nth-child(even) {
@@ -444,13 +455,13 @@ const ChatExporter = (() => {
   .msg-content pre {
     background-color: #1e293b !important;
     color: #f8fafc !important;
-    padding: 12px 16px !important;
-    border-radius: 6px !important;
+    padding: 8px 12px !important;
+    border-radius: 5px !important;
     overflow-x: auto !important;
-    margin: 14px 0 !important;
+    margin: 10px 0 !important;
     font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace !important;
-    font-size: 8pt !important;
-    line-height: 1.45 !important;
+    font-size: 7.5pt !important;
+    line-height: 1.35 !important;
     border: none !important;
   }
   .msg-content pre *,
@@ -464,9 +475,9 @@ const ChatExporter = (() => {
     font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace !important;
     background-color: #f1f5f9 !important;
     color: #0f172a !important;
-    padding: 2px 4px !important;
-    border-radius: 4px !important;
-    font-size: 8.5pt !important;
+    padding: 1px 3px !important;
+    border-radius: 3px !important;
+    font-size: 8pt !important;
   }
   .msg-content pre code {
     background-color: transparent !important;
@@ -477,17 +488,17 @@ const ChatExporter = (() => {
   
   /* math equation styling */
   .katex-display {
-    margin: 14px 0;
-    padding: 6px 0;
+    margin: 10px 0;
+    padding: 4px 0;
     overflow-x: auto;
     overflow-y: hidden;
   }
   
   /* blockquotes */
   .msg-content blockquote {
-    border-left: 4px solid #cbd5e1;
-    padding-left: 14px;
-    margin: 14px 0;
+    border-left: 3px solid #cbd5e1;
+    padding-left: 10px;
+    margin: 10px 0;
     color: #475569;
     font-style: italic;
   }
@@ -495,11 +506,11 @@ const ChatExporter = (() => {
   /* images styling for print */
   .msg-content img {
     max-width: 100%;
-    max-height: 280px;
+    max-height: 180px;
     height: auto;
     display: block;
-    margin: 14px 0;
-    border-radius: 6px;
+    margin: 8px 0;
+    border-radius: 5px;
     border: 1px solid #e2e8f0;
     page-break-inside: avoid;
   }
@@ -511,19 +522,27 @@ const ChatExporter = (() => {
   
   /* watermarked branding footer */
   .branding {
+    position: fixed;
+    bottom: 0;
+    left: 15mm;
+    right: 15mm;
+    height: 12mm;
     text-align: center;
-    margin-top: 40px;
-    padding-top: 16px;
     border-top: 1px solid #f1f5f9;
     font-size: 7.5pt;
     color: #94a3b8;
     font-weight: 500;
     letter-spacing: 0.03em;
-    page-break-inside: avoid;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #fff;
+    z-index: 9999;
   }
   .branding span {
     font-weight: 700;
     color: #475569;
+    margin: 0 4px;
   }
   
   .sr-only,
@@ -535,17 +554,37 @@ const ChatExporter = (() => {
 </style>
 </head>
 <body>
-  <div class="header">
-    <h1>${escapeHtml(title)}</h1>
-    <div class="header-meta">
-      <span>Platform: ${escapeHtml(platform)}</span>
-      <span>Exported: ${escapeHtml(exportedAt)}</span>
-    </div>
+  <div class="print-wrapper">
+    <table style="width: 100%; border-collapse: collapse;">
+      <thead>
+        <tr>
+          <td><div class="header-spacer"></div></td>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <div class="header">
+              <h1>${escapeHtml(title)}</h1>
+              <div class="header-meta">
+                <span>Platform: ${escapeHtml(platform)}</span>
+                <span>Exported: ${escapeHtml(exportedAt)}</span>
+              </div>
+            </div>
+            ${messagesHTML}
+          </td>
+        </tr>
+      </tbody>
+      <tfoot>
+        <tr>
+          <td><div class="footer-spacer"></div></td>
+        </tr>
+      </tfoot>
+    </table>
   </div>
-  ${messagesHTML}
   
   <div class="branding">
-    Generated using <span>MarkItDown</span> by NeoSparkX
+    Made with <span>MarkItDown</span> from NeoSparkX
   </div>
 </body>
 </html>`
@@ -710,10 +749,9 @@ const ChatExporter = (() => {
 
     // Get the clean text
     let text = clone.innerText || clone.textContent || ''
-    text = text.trim()
     
     // Clean up screen reader accessibility prefixes (e.g. "You said:", "ChatGPT said:")
-    text = text.replace(/^(?:You|ChatGPT|Claude|Gemini|Assistant)\s+said:?[\s\r\n]*/i, '')
+    text = text.replace(/^(You|ChatGPT|Claude|Gemini|Assistant) said:[\s\r\n]*/i, '')
     
     // Clean up excessive newlines caused by display math replacements
     text = text.replace(/\n{3,}/g, '\n\n')

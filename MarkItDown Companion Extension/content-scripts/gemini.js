@@ -587,24 +587,6 @@
       // Remove other elements, including screen-reader-only text elements
       clone.querySelectorAll('script, style, svg, .markitdown-overlay, .markitdown-export-group, .ai-exporter-checkbox, .artifact-block, .artifact-block-cell, [data-testid="artifact-preview"], [data-testid="tool-call"], div[class*="thinking"], .thinking, .thought, .sr-only, .visually-hidden, [class*="sr-only"], [class*="visually-hidden"]').forEach(el => el.remove())
 
-      // Filter out redundant accessibility labels ("You said:", "Gemini said:") that don't have .sr-only class
-      const tw = document.createTreeWalker(clone, NodeFilter.SHOW_TEXT, null, false);
-      const textNodesToRemove = [];
-      let textNode;
-      while (textNode = tw.nextNode()) {
-        const t = textNode.nodeValue.trim().toLowerCase();
-        if (/^(you|chatgpt|claude|gemini|assistant)\s+said:?$/.test(t)) {
-          textNodesToRemove.push(textNode);
-        }
-      }
-      textNodesToRemove.forEach(n => {
-        const p = n.parentElement;
-        n.remove();
-        if (p && p.textContent.trim() === '' && p !== clone) {
-          p.remove();
-        }
-      });
-
       // Filter out dynamic tool execution logs/badges that pollute the conversational HTML/text
       clone.querySelectorAll('div, span, button, details').forEach(item => {
         // Prevent deleting parent containers or paragraphs by only removing leaf elements or specific details/buttons

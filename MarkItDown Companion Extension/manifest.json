@@ -5,7 +5,6 @@
   "description": "Sync markdown files from MarkItDown, track AI token usage, and export chats from Claude, ChatGPT & Gemini.",
   "permissions": [
     "storage",
-    "unlimitedStorage",
     "tabs",
     "downloads",
     "offscreen"

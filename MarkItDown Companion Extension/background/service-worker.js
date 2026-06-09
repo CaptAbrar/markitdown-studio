@@ -411,26 +411,24 @@ function handleOpenCustomExport(message, sendResponse) {
     return
   }
 
+  const previewUrl = chrome.runtime.getURL('preview/preview.html')
+
   chrome.storage.local.set({
     markitdown_custom_export: { messages, metadata }
   }, () => {
-    if (chrome.runtime.lastError) {
-      console.error('Failed to save custom export to storage:', chrome.runtime.lastError);
-      sendResponse({ success: false, error: chrome.runtime.lastError.message });
-      return;
-    }
-    const previewUrl = chrome.runtime.getURL('preview/preview.html')
-    chrome.tabs.query({}, (allTabs) => {
-      const existingTab = allTabs.find(t => t.url && t.url.startsWith(previewUrl))
-      if (existingTab) {
-        chrome.tabs.reload(existingTab.id, { bypassCache: true }, () => {
-          chrome.tabs.update(existingTab.id, { active: true }, () => {
-            chrome.windows.update(existingTab.windowId, { focused: true }, () => {
-              sendResponse({ success: true })
-            })
-          })
+    chrome.tabs.query({ url: previewUrl }, (tabs) => {
+      if (tabs && tabs.length > 0) {
+        // Tab exists! Focus/activate it
+        const tab = tabs[0]
+        chrome.tabs.update(tab.id, { active: true }, () => {
+          sendResponse({ success: true })
         })
+        // If the window is minimized or not focused, bring it to front
+        if (tab.windowId !== undefined) {
+          chrome.windows.update(tab.windowId, { focused: true })
+        }
       } else {
+        // Create new tab
         chrome.tabs.create({
           url: previewUrl
         }, () => {
