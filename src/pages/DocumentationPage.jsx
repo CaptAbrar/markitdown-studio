@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useTitle } from '../hooks/useTitle'
+import { useSEO } from '../hooks/useSEO'
 
 const NAV_ITEMS = [
   { id: 'getting-started', label: 'GETTING STARTED' },
@@ -10,7 +10,11 @@ const NAV_ITEMS = [
 ]
 
 export default function DocumentationPage() {
-  useTitle('Documentation')
+  useSEO({
+    title: 'Documentation',
+    description: 'Read the official documentation for MarkItDown. Learn how to convert files, use the browser extension, integrate local APIs, and how we protect your security.',
+    keywords: 'markitdown documentation, converter api, browser extension docs, markdown guide'
+  })
   const [activeSection, setActiveSection] = useState('getting-started')
 
   return (

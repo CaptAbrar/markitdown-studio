@@ -3,10 +3,14 @@ import { Link } from 'react-router-dom';
 import { gsap } from 'gsap';
 import mammoth from 'mammoth';
 import * as XLSX from 'xlsx';
-import { useTitle } from '../hooks/useTitle';
+import { useSEO } from '../hooks/useSEO';
 
 export default function LandingPage() {
-  useTitle('Home');
+  useSEO({
+    title: 'Document to Markdown Converter — PDF, DOCX, XLSX & More',
+    description: 'Convert PDF, Word (DOCX), Excel (XLSX), PowerPoint (PPTX), CSV, JSON, and other files to clean Markdown instantly. 100% local in your browser for privacy.',
+    keywords: 'document converter, markdown, PDF to markdown, Word to markdown, Excel to markdown, PPTX to markdown'
+  });
   const [activeTab, setActiveTab] = useState(0);
   const stageContainerRef = useRef(null);
   const activeTimelineRef = useRef(null);

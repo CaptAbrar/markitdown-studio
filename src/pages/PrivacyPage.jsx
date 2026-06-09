@@ -1,7 +1,11 @@
-import { useTitle } from '../hooks/useTitle'
+import { useSEO } from '../hooks/useSEO'
 
 export default function PrivacyPage() {
-  useTitle('Privacy Policy')
+  useSEO({
+    title: 'Privacy Policy',
+    description: 'Privacy policy for MarkItDown. Learn how we process your documents 100% locally in your browser with no server-side data uploads.',
+    keywords: 'privacy policy, local processing, data security'
+  })
   return (
     <main className="flex-grow w-full max-w-[1024px] mx-auto px-md py-xl md:py-xxl">
       <header className="mb-xl">

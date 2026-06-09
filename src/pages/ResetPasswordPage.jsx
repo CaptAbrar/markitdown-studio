@@ -1,10 +1,14 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
-import { useTitle } from '../hooks/useTitle'
+import { useSEO } from '../hooks/useSEO'
 
 export default function ResetPasswordPage() {
-  useTitle('Reset Password')
+  useSEO({
+    title: 'Reset Password',
+    description: 'Set a new password for your MarkItDown account.',
+    keywords: 'reset password, set password, update password'
+  })
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)

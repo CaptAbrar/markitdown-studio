@@ -6,10 +6,14 @@ import FileMetaCard from '../components/FileMetaCard'
 import LLMSendButtons from '../components/LLMSendButtons'
 import { useFileConverter } from '../hooks/useFileConverter'
 import { downloadMarkdown, formatFileSize, downloadAllAsZip } from '../lib/utils'
-import { useTitle } from '../hooks/useTitle'
+import { useSEO } from '../hooks/useSEO'
 
 export default function ConverterPage() {
-  useTitle('Converter')
+  useSEO({
+    title: 'Converter Dashboard',
+    description: 'Convert document files to clean Markdown format locally in your browser. Drag and drop PDF, DOCX, XLSX, and more.',
+    keywords: 'convert files, local markdown converter, private document converter'
+  })
   const {
     state,
     files,

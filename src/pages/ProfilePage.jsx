@@ -2,10 +2,14 @@ import { useState, useEffect } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import { supabase } from '../lib/supabase'
 import { formatFileSize, formatDate } from '../lib/utils'
-import { useTitle } from '../hooks/useTitle'
+import { useSEO } from '../hooks/useSEO'
 
 export default function ProfilePage() {
-  useTitle('Profile')
+  useSEO({
+    title: 'Profile Settings',
+    description: 'Manage your MarkItDown user profile and account preferences.',
+    keywords: 'profile, account settings, user preferences'
+  })
   const { user, updatePassword, signOut } = useAuth()
   const [stats, setStats] = useState({ count: 0, totalSize: 0, latest: null })
   const [loading, setLoading] = useState(true)

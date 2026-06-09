@@ -1,7 +1,11 @@
-import { useTitle } from '../hooks/useTitle'
+import { useSEO } from '../hooks/useSEO'
 
 export default function TermsPage() {
-  useTitle('Terms of Service')
+  useSEO({
+    title: 'Terms of Service',
+    description: 'Terms of service for using MarkItDown, a free local document to Markdown converter.',
+    keywords: 'terms of service, terms of use, legal agreement'
+  })
   return (
     <main className="flex-grow w-full max-w-[1024px] mx-auto px-md py-xl md:py-xxl">
       <header className="mb-xl">
