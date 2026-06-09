@@ -26,12 +26,33 @@
 
   // ===== Init =====
   function init() {
+    // Bind events once
+    selectAllCheckbox.addEventListener('change', handleSelectAll)
+    exportMdBtn.addEventListener('click', () => handleExport('markdown'))
+    exportPdfBtn.addEventListener('click', () => handleExport('pdf'))
+    fontSizeSelect.addEventListener('change', handleFontSizeChange)
+
+    // Listen for storage updates to dynamically refresh content
+    chrome.storage.onChanged.addListener((changes, areaName) => {
+      if (areaName === 'local' && changes[STORAGE_KEY]) {
+        loadData()
+      }
+    })
+
+    // Initial data load
+    loadData()
+  }
+
+  function loadData() {
     chrome.storage.local.get({ [STORAGE_KEY]: null }, (data) => {
       const payload = data[STORAGE_KEY]
       if (!payload || !payload.messages || payload.messages.length === 0) {
         showEmpty()
         return
       }
+
+      // Hide empty state if previously shown
+      emptyState.style.display = 'none'
 
       allMessages = payload.messages
       metadata = payload.metadata || {}
@@ -41,18 +62,13 @@
       document.title = `MarkItDown — ${metadata.title || 'Custom Export'}`
       platformBadge.textContent = metadata.platform || 'Unknown Platform'
 
-      // Select all by default
+      // Reset and select all by default
+      selectedIndices.clear()
       allMessages.forEach((_, i) => selectedIndices.add(i))
 
       renderCards()
       updateUI()
     })
-
-    // Bind events
-    selectAllCheckbox.addEventListener('change', handleSelectAll)
-    exportMdBtn.addEventListener('click', () => handleExport('markdown'))
-    exportPdfBtn.addEventListener('click', () => handleExport('pdf'))
-    fontSizeSelect.addEventListener('change', handleFontSizeChange)
   }
 
   // ===== Render Cards =====
@@ -305,6 +321,9 @@
 
   // ===== Empty State =====
   function showEmpty() {
+    allMessages = []
+    selectedIndices.clear()
+    renderCards()
     emptyState.style.display = ''
     chatTitle.textContent = 'No Data'
     exportMdBtn.disabled = true

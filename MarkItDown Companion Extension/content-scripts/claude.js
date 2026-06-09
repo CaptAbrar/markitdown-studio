@@ -1089,24 +1089,6 @@
       // Remove other elements, including screen-reader-only text elements
       cleanNode.querySelectorAll('script, style, svg, .markitdown-overlay, .markitdown-export-group, .ai-exporter-checkbox, .artifact-block, .artifact-block-cell, [data-testid="artifact-preview"], [data-testid="tool-call"], div[class*="thinking"], .thinking, .thought, .sr-only, .visually-hidden, [class*="sr-only"], [class*="visually-hidden"]').forEach(el => el.remove())
 
-      // Filter out redundant accessibility labels ("You said:", "Claude said:") that don't have .sr-only class
-      const tw = document.createTreeWalker(cleanNode, NodeFilter.SHOW_TEXT, null, false);
-      const textNodesToRemove = [];
-      let textNode;
-      while (textNode = tw.nextNode()) {
-        const t = textNode.nodeValue.trim().toLowerCase();
-        if (/^(you|chatgpt|claude|gemini|assistant)\s+said:?$/.test(t)) {
-          textNodesToRemove.push(textNode);
-        }
-      }
-      textNodesToRemove.forEach(n => {
-        const p = n.parentElement;
-        n.remove();
-        if (p && p.textContent.trim() === '' && p !== cleanNode) {
-          p.remove();
-        }
-      });
-
       // Filter out dynamic tool execution logs/badges that pollute the conversational HTML
       cleanNode.querySelectorAll('div, span, button, details').forEach(el => {
         // Prevent deleting parent containers or paragraphs by only removing leaf elements or specific details/buttons
@@ -1792,20 +1774,45 @@
   }
 
   function injectChatMetrics() {
-    const scrollContainer = document.querySelector('div.flex-1.overflow-y-auto') || document.querySelector('[class*="messages"]')
-    if (!scrollContainer) return
-
-    const titleBlock = scrollContainer.querySelector('h1, h2, div[class*="tiempos"]') || scrollContainer.firstElementChild
-    if (!titleBlock) return
+    const header = document.querySelector('header') || 
+                   document.querySelector('nav') || 
+                   document.querySelector('[data-testid="chat-menu-trigger"]')?.closest('div')
+    if (!header) return
 
     if (!chatMetricsEl) {
       chatMetricsEl = document.createElement('div')
       chatMetricsEl.id = 'markitdown-chat-metrics'
-      chatMetricsEl.className = 'markitdown-chat-metrics'
+      chatMetricsEl.className = 'markitdown-chat-metrics markitdown-overlay'
     }
 
-    if (titleBlock.nextElementSibling !== chatMetricsEl) {
-      titleBlock.after(chatMetricsEl)
+    // Try to find the chat name element inside the header to align with it
+    const chatTitle = document.title.replace(/\s*-\s*Claude$/, '').trim()
+    let titleEl = null
+    if (chatTitle) {
+      const elements = header.querySelectorAll('button, div, span, h1, h2')
+      for (const el of elements) {
+        if (el.textContent.trim() === chatTitle) {
+          titleEl = el
+          break
+        }
+      }
+    }
+
+    if (titleEl) {
+      // If we found the title element, target its parent container or the element itself
+      const targetContainer = titleEl.tagName === 'BUTTON' ? titleEl.parentElement : titleEl
+      targetContainer.style.position = 'relative'
+      chatMetricsEl.style.left = '0'
+      if (chatMetricsEl.parentElement !== targetContainer) {
+        targetContainer.appendChild(chatMetricsEl)
+      }
+    } else {
+      // Fallback to header injection with standard offset
+      header.style.position = 'relative'
+      chatMetricsEl.style.left = '64px'
+      if (chatMetricsEl.parentElement !== header) {
+        header.appendChild(chatMetricsEl)
+      }
     }
   }
 
