@@ -19,7 +19,7 @@ async function createZip(manifestType) {
   const files = await getFilesRecursively(EXTENSION_DIR);
 
   for (const file of files) {
-    const relativePath = path.relative(EXTENSION_DIR, file);
+    const relativePath = path.relative(EXTENSION_DIR, file).replace(/\\/g, '/');
     
     // Ignore manifests that don't match the target browser
     if (relativePath === 'manifest.firefox.json' && manifestType === 'chrome') continue;
