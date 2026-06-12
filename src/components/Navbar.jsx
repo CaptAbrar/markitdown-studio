@@ -103,7 +103,7 @@ export default function Navbar() {
                 to="/login"
                 className="text-label-caps text-on-primary bg-primary border border-primary px-md py-sm hover:bg-surface-container-lowest hover:text-primary transition-colors duration-200"
               >
-                LOGIN
+                LOGIN / SIGNUP
               </NavLink>
             </>
           )}
@@ -196,7 +196,7 @@ export default function Navbar() {
                   onClick={() => setMobileOpen(false)}
                   className="text-label-caps text-center text-on-primary bg-primary py-sm"
                 >
-                  LOGIN
+                  LOGIN / SIGNUP
                 </NavLink>
               </div>
             )}
