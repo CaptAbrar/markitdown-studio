@@ -307,7 +307,21 @@ const ChatExporter = (() => {
 <style>
   @page {
     size: A4;
-    margin: 0;
+    margin: 15mm 15mm 20mm 15mm;
+    @bottom-left {
+      content: "Made with MarkItDown from NeoSparkX";
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 7.5pt;
+      font-weight: 500;
+      color: #94a3b8;
+    }
+    @bottom-right {
+      content: "Page " counter(page);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 7.5pt;
+      font-weight: 500;
+      color: #94a3b8;
+    }
   }
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body {
@@ -321,13 +335,13 @@ const ChatExporter = (() => {
   }
   .print-wrapper {
     width: 100%;
-    padding: 0 15mm;
+    padding: 0;
   }
   .header-spacer {
-    height: 12mm;
+    display: none;
   }
   .footer-spacer {
-    height: 12mm;
+    display: none;
   }
   .header {
     border-bottom: 2px solid #e2e8f0;
@@ -520,30 +534,7 @@ const ChatExporter = (() => {
     .msg-user { page-break-inside: avoid; }
   }
   
-  /* watermarked branding footer */
-  .branding {
-    position: fixed;
-    bottom: 0;
-    left: 15mm;
-    right: 15mm;
-    height: 12mm;
-    text-align: center;
-    border-top: 1px solid #f1f5f9;
-    font-size: 7.5pt;
-    color: #94a3b8;
-    font-weight: 500;
-    letter-spacing: 0.03em;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    background: #fff;
-    z-index: 9999;
-  }
-  .branding span {
-    font-weight: 700;
-    color: #475569;
-    margin: 0 4px;
-  }
+
   
   .sr-only,
   .visually-hidden,
@@ -581,10 +572,6 @@ const ChatExporter = (() => {
         </tr>
       </tfoot>
     </table>
-  </div>
-  
-  <div class="branding">
-    Made with <span>MarkItDown</span> from NeoSparkX
   </div>
 </body>
 </html>`

@@ -32,3 +32,4 @@ dist-ssr
 MarkItDown Companion Extension.pem
 MarkItDown Companion Extension.crx
 MarkItDown Companion Extension.zip
+dist-extension/*

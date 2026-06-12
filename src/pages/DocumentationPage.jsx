@@ -288,6 +288,38 @@ function Extensions() {
         <p className="text-body-lg text-on-surface mb-lg">
           The MarkItDown Companion is the official browser extension designed to bridge your AI conversations with your markdown workflow. It allows you to seamlessly export your entire chat history from AI platforms directly into clean Markdown or PDF formats.
         </p>
+        <p className="text-body-lg text-primary font-bold italic">
+          Download and add the MarkItDown Companion Extension today to boost your workflow!
+        </p>
+        <div className="flex flex-wrap gap-4 mt-6">
+          <a
+            href="https://addons.mozilla.org/en-US/firefox/addon/markitdown/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-2 px-4 py-2 border border-primary bg-surface-container-lowest hover:bg-[#EBEBE6] transition-colors text-primary font-medium"
+          >
+            <img src="/firefox.svg" alt="Firefox logo" className="w-6 h-6" />
+            Get for Firefox
+          </a>
+          <a
+            href="https://chromewebstore.google.com/detail/markitdown-companion/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-2 px-4 py-2 border border-primary bg-surface-container-lowest hover:bg-[#EBEBE6] transition-colors text-primary font-medium"
+          >
+            <img src="/chrome.svg" alt="Chrome logo" className="w-6 h-6" />
+            Get for Chrome
+          </a>
+          <a
+            href="https://microsoftedge.microsoft.com/addons/detail/markitdown-companion/floejnplkjppenoagkdekfhgnjbepooh"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-2 px-4 py-2 border border-primary bg-surface-container-lowest hover:bg-[#EBEBE6] transition-colors text-primary font-medium"
+          >
+            <img src="/edge.svg" alt="Edge logo" className="w-6 h-6" />
+            Get for Edge
+          </a>
+        </div>
       </section>
 
       <section id="supported-ai-platforms" className="mb-xl">

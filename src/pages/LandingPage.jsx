@@ -15,6 +15,7 @@ export default function LandingPage() {
   const stageContainerRef = useRef(null);
   const activeTimelineRef = useRef(null);
   const progressTimelineRef = useRef(null);
+  const extensionSectionRef = useRef(null);
 
   // Hero Sandbox States
   const [dragActive, setDragActive] = useState(false);
@@ -280,6 +281,22 @@ export default function LandingPage() {
 
     return () => ctx.revert();
   }, [activeTab]);
+
+  useEffect(() => {
+    const ctx = gsap.context(() => {
+      // Entrance animations
+      gsap.from('.extension-title', { opacity: 0, y: 30, duration: 0.8, ease: 'power3.out' });
+      gsap.from('.extension-text', { opacity: 0, y: 20, duration: 0.8, ease: 'power3.out', delay: 0.2 });
+      gsap.from('.extension-buttons a', { opacity: 0, y: 20, stagger: 0.15, duration: 0.6, ease: 'back.out(1.5)', delay: 0.4 });
+      gsap.from('.browser-mockup', { opacity: 0, scale: 0.8, rotation: -5, duration: 1, ease: 'back.out(1.2)', delay: 0.3 });
+      
+      // Infinite floating animations
+      gsap.to('.floating-icon-1', { y: -15, duration: 2, ease: 'sine.inOut', yoyo: true, repeat: -1 });
+      gsap.to('.floating-icon-2', { y: 15, duration: 2.5, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: 0.5 });
+      gsap.to('.floating-icon-3', { x: -10, y: -10, duration: 3, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: 1 });
+    }, extensionSectionRef);
+    return () => ctx.revert();
+  }, []);
 
   // Client-Side File Drop & Transmutation Engine
   const handleDrag = (e) => {
@@ -719,6 +736,88 @@ export default function LandingPage() {
                   </div>
                 )}
               </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Extension Download Section */}
+      <section className="px-6 py-24 border-b border-black bg-[#FDF4EB] text-black relative overflow-hidden" ref={extensionSectionRef}>
+        <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between z-10 relative">
+          <div className="md:w-1/2 space-y-8 mb-16 md:mb-0 pr-0 md:pr-12">
+            <div className="text-label-caps inline-block border border-black px-3 py-1 bg-white shadow-[2px_2px_0px_0px_#000]">
+              [ BROWSER EXTENSION ]
+            </div>
+            <h2 className="text-display-lg font-bold extension-title text-black">
+              Take MarkItDown Everywhere
+            </h2>
+            <p className="text-body-lg font-medium extension-text text-neutral-800 leading-relaxed max-w-lg">
+              The official companion extension lets you effortlessly clean web pages and chat transcripts right from your browser. Perfect for ChatGPT, Claude, and Gemini.
+            </p>
+            
+            <div className="flex flex-col gap-5 mt-8 extension-buttons w-full max-w-sm">
+              
+              <a href="https://addons.mozilla.org/en-US/firefox/addon/markitdown/" target="_blank" rel="noreferrer" className="relative block group">
+                <div className="absolute inset-0 bg-[#FF7139] translate-x-1 translate-y-1 transition-transform group-hover:translate-x-2 group-hover:translate-y-2"></div>
+                <div className="relative border-2 border-black bg-white flex items-stretch hover:-translate-x-0.5 hover:-translate-y-0.5 transition-transform">
+                  <div className="bg-[#F4F4F0] border-r-2 border-black p-3 flex items-center justify-center group-hover:bg-[#FF7139] transition-colors">
+                    <img src="/firefox.svg" alt="Firefox" className="w-8 h-8 group-hover:rotate-12 transition-transform" />
+                  </div>
+                  <div className="p-3 flex flex-col justify-center flex-grow">
+                    <span className="font-mono text-[9px] font-bold tracking-[0.2em] text-neutral-500 group-hover:text-black">FIREFOX_ADDON</span>
+                    <span className="font-black text-black uppercase tracking-tight text-lg leading-none mt-1">Download</span>
+                  </div>
+                  <div className="border-l-2 border-black p-3 flex items-center justify-center text-xl font-bold bg-[#F4F4F0] group-hover:bg-[#FF7139] group-hover:text-white transition-colors">
+                    ↗
+                  </div>
+                </div>
+              </a>
+
+              <a href="https://chromewebstore.google.com/detail/markitdown-companion/" target="_blank" rel="noreferrer" className="relative block group">
+                <div className="absolute inset-0 bg-[#FBBC04] translate-x-1 translate-y-1 transition-transform group-hover:translate-x-2 group-hover:translate-y-2"></div>
+                <div className="relative border-2 border-black bg-white flex items-stretch hover:-translate-x-0.5 hover:-translate-y-0.5 transition-transform">
+                  <div className="bg-[#F4F4F0] border-r-2 border-black p-3 flex items-center justify-center group-hover:bg-[#FBBC04] transition-colors">
+                    <img src="/chrome.svg" alt="Chrome" className="w-8 h-8 group-hover:rotate-12 transition-transform" />
+                  </div>
+                  <div className="p-3 flex flex-col justify-center flex-grow">
+                    <span className="font-mono text-[9px] font-bold tracking-[0.2em] text-neutral-500 group-hover:text-black">CHROME_STORE</span>
+                    <span className="font-black text-black uppercase tracking-tight text-lg leading-none mt-1">Download</span>
+                  </div>
+                  <div className="border-l-2 border-black p-3 flex items-center justify-center text-xl font-bold bg-[#F4F4F0] group-hover:bg-[#FBBC04] group-hover:text-white transition-colors">
+                    ↗
+                  </div>
+                </div>
+              </a>
+
+              <a href="https://microsoftedge.microsoft.com/addons/detail/markitdown-companion/floejnplkjppenoagkdekfhgnjbepooh" target="_blank" rel="noreferrer" className="relative block group">
+                <div className="absolute inset-0 bg-[#0078D7] translate-x-1 translate-y-1 transition-transform group-hover:translate-x-2 group-hover:translate-y-2"></div>
+                <div className="relative border-2 border-black bg-white flex items-stretch hover:-translate-x-0.5 hover:-translate-y-0.5 transition-transform">
+                  <div className="bg-[#F4F4F0] border-r-2 border-black p-3 flex items-center justify-center group-hover:bg-[#0078D7] transition-colors">
+                    <img src="/edge.svg" alt="Edge" className="w-8 h-8 group-hover:rotate-12 transition-transform" />
+                  </div>
+                  <div className="p-3 flex flex-col justify-center flex-grow">
+                    <span className="font-mono text-[9px] font-bold tracking-[0.2em] text-neutral-500 group-hover:text-black">EDGE_ADDON</span>
+                    <span className="font-black text-black uppercase tracking-tight text-lg leading-none mt-1">Download</span>
+                  </div>
+                  <div className="border-l-2 border-black p-3 flex items-center justify-center text-xl font-bold bg-[#F4F4F0] group-hover:bg-[#0078D7] group-hover:text-white transition-colors">
+                    ↗
+                  </div>
+                </div>
+              </a>
+
+            </div>
+          </div>
+          <div className="md:w-1/2 flex justify-center relative extension-graphics">
+            <div className="relative w-64 h-64 md:w-80 md:h-80 border-4 border-black bg-white shadow-[12px_12px_0px_0px_rgba(0,0,0,1)] flex items-center justify-center browser-mockup">
+               <div className="absolute top-0 w-full border-b-4 border-black bg-neutral-200 h-8 flex items-center px-3 space-x-2">
+                  <div className="w-3 h-3 border-2 border-black rounded-full bg-white"></div>
+                  <div className="w-3 h-3 border-2 border-black rounded-full bg-white"></div>
+                  <div className="w-3 h-3 border-2 border-black rounded-full bg-white"></div>
+               </div>
+               <span className="material-symbols-outlined text-8xl md:text-9xl text-[#FF6B00]">extension</span>
+               <img src="/chrome.svg" className="absolute -top-8 -left-8 w-16 h-16 md:w-20 md:h-20 floating-icon-1 shadow-[4px_4px_0px_0px_#000] border-[3px] border-black bg-white rounded-full p-2 md:p-3" />
+               <img src="/firefox.svg" className="absolute -bottom-6 -right-6 w-16 h-16 md:w-20 md:h-20 floating-icon-2 shadow-[4px_4px_0px_0px_#000] border-[3px] border-black bg-white rounded-full p-2 md:p-3" />
+               <img src="/edge.svg" className="absolute -top-4 -right-10 w-12 h-12 md:w-16 md:h-16 floating-icon-3 shadow-[4px_4px_0px_0px_#000] border-[3px] border-black bg-white rounded-full p-2 md:p-2.5" />
             </div>
           </div>
         </div>

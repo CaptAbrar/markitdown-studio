@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "MarkItDown Companion",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Sync markdown files from MarkItDown, track AI token usage, and export chats from Claude, ChatGPT & Gemini.",
   "permissions": [
     "storage",
