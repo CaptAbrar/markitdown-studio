@@ -328,6 +328,8 @@ function Extensions() {
             'Claude (claude.ai)',
             'ChatGPT (chatgpt.com)',
             'Gemini (gemini.google.com)',
+            'DeepSeek (chat.deepseek.com)',
+            'Grok (grok.com)',
           ].map((item, i) => (
             <li key={i} className="flex items-start gap-sm border-b border-outline-variant pb-sm">
               <span className="material-symbols-outlined text-primary text-[16px] mt-1">check</span>
