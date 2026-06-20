@@ -33,6 +33,26 @@ export const LLM_PROVIDERS = {
     label: 'SEND TO GEMINI',
     maxQueryLength: 6000, // Gemini supports ?q= param, but with limits
   },
+  deepseek: {
+    id: 'deepseek',
+    name: 'DeepSeek',
+    url: 'https://chat.deepseek.com/',
+    icon: 'psychology',
+    logo: '/deepseek.svg',
+    hoverColor: '#4D6BFE',
+    label: 'SEND TO DEEPSEEK',
+    maxUrlLength: 0,
+  },
+  grok: {
+    id: 'grok',
+    name: 'Grok',
+    url: 'https://grok.com/',
+    icon: 'bolt',
+    logo: '/grok-light.svg',
+    hoverColor: '#1DA1F2',
+    label: 'SEND TO GROK',
+    maxUrlLength: 0,
+  },
 }
 
 /**
