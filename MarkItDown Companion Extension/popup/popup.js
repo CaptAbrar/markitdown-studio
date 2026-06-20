@@ -283,6 +283,10 @@
         platformEl.textContent = 'CHATGPT — DETECTED'
       } else if (url.includes('gemini.google.com')) {
         platformEl.textContent = 'GEMINI — DETECTED'
+      } else if (url.includes('chat.deepseek.com')) {
+        platformEl.textContent = 'DEEPSEEK — DETECTED'
+      } else if (url.includes('grok.com')) {
+        platformEl.textContent = 'GROK — DETECTED'
       } else {
         platformEl.textContent = 'NO AI PLATFORM DETECTED'
       }

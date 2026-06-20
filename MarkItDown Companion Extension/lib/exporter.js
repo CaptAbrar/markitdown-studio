@@ -23,6 +23,10 @@ const ChatExporter = (() => {
       iconPath = 'icons/claude-ai-icon.svg'
     } else if (p.includes('gemini') || p.includes('google')) {
       iconPath = 'icons/gemini.svg'
+    } else if (p.includes('deepseek')) {
+      iconPath = 'icons/deepseek.svg'
+    } else if (p.includes('grok')) {
+      iconPath = 'icons/grok-light.svg'
     } else {
       iconPath = 'icons/icon48.png'
     }
@@ -738,7 +742,7 @@ const ChatExporter = (() => {
     let text = clone.innerText || clone.textContent || ''
     
     // Clean up screen reader accessibility prefixes (e.g. "You said:", "ChatGPT said:")
-    text = text.replace(/^(You|ChatGPT|Claude|Gemini|Assistant) said:[\s\r\n]*/i, '')
+    text = text.replace(/^(You|ChatGPT|Claude|Gemini|DeepSeek|Grok|Assistant) said:[\s\r\n]*/i, '')
     
     // Clean up excessive newlines caused by display math replacements
     text = text.replace(/\n{3,}/g, '\n\n')
