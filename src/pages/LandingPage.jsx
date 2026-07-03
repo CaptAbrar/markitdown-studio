@@ -773,7 +773,7 @@ export default function LandingPage() {
                 </div>
               </a>
 
-              <a href="https://chromewebstore.google.com/detail/markitdown-companion/" target="_blank" rel="noreferrer" className="relative block group">
+              <a href="https://chromewebstore.google.com/detail/markitdown-companion/ieefjgpkigjbojkmgffpkhcglampfgcp" target="_blank" rel="noreferrer" className="relative block group">
                 <div className="absolute inset-0 bg-[#FBBC04] translate-x-1 translate-y-1 transition-transform group-hover:translate-x-2 group-hover:translate-y-2"></div>
                 <div className="relative border-2 border-black bg-white flex items-stretch hover:-translate-x-0.5 hover:-translate-y-0.5 transition-transform">
                   <div className="bg-[#F4F4F0] border-r-2 border-black p-3 flex items-center justify-center group-hover:bg-[#FBBC04] transition-colors">
