@@ -302,7 +302,7 @@ function Extensions() {
             Get for Firefox
           </a>
           <a
-            href="https://chromewebstore.google.com/detail/markitdown-companion/"
+            href="https://chromewebstore.google.com/detail/markitdown-companion/ieefjgpkigjbojkmgffpkhcglampfgcp"
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center gap-2 px-4 py-2 border border-primary bg-surface-container-lowest hover:bg-[#EBEBE6] transition-colors text-primary font-medium"
