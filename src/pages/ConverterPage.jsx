@@ -7,6 +7,7 @@ import LLMSendButtons from '../components/LLMSendButtons'
 import { useFileConverter } from '../hooks/useFileConverter'
 import { downloadMarkdown, formatFileSize, downloadAllAsZip } from '../lib/utils'
 import { useSEO } from '../hooks/useSEO'
+import { isDesktopEngine } from '../lib/supportedFormats'
 
 export default function ConverterPage() {
   useSEO({
@@ -30,6 +31,7 @@ export default function ConverterPage() {
   } = useFileConverter()
 
   const [selectedResultIndex, setSelectedResultIndex] = useState(0)
+  const isDesktop = isDesktopEngine()
 
   // Processing State
   if (state === 'processing') {
@@ -175,6 +177,22 @@ export default function ConverterPage() {
         <h1 className="text-headline-lg text-primary mb-md">Markdown Converter For LLMS</h1>
         <div className="w-full h-[1px] bg-primary" />
       </header>
+
+      {isDesktop && (
+        <section className="mb-lg border border-primary bg-[#F4F4F0] p-md">
+          <div className="flex flex-col lg:flex-row lg:items-start gap-md">
+            <div className="lg:w-[220px] shrink-0">
+              <div className="text-label-caps text-secondary mb-xs">DESKTOP ENGINE</div>
+              <p className="text-body-md text-primary font-bold">Use this for MarkItDown formats the web app cannot cover.</p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-md flex-1">
+              <p className="text-body-md text-secondary"><span className="text-label-caps text-primary block mb-xs">1. Choose files</span>Drop local files, including ZIP, Outlook messages, images, audio, Office files, PDFs, EPUB, HTML, JSON, XML, CSV, TXT, and Markdown.</p>
+              <p className="text-body-md text-secondary"><span className="text-label-caps text-primary block mb-xs">2. Convert locally</span>The Python MarkItDown engine runs on this machine. Raw files stay local; Markdown output and metadata sync to history.</p>
+              <p className="text-body-md text-secondary"><span className="text-label-caps text-primary block mb-xs">3. Use the result</span>Review, download, bundle as ZIP, or send the clean Markdown into your LLM workflow.</p>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Error Toast */}
       {error && state !== 'result' && (

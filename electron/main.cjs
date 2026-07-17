@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, ipcMain, shell } = require('electron')
+const { app, BrowserWindow, Menu, dialog, ipcMain, shell } = require('electron')
 const { spawn } = require('node:child_process')
 const { existsSync } = require('node:fs')
 const path = require('node:path')
@@ -6,6 +6,7 @@ const isDev = !app.isPackaged
 const PROTOCOL = 'markitdown'
 let mainWindow
 let pendingAuthUrl
+function appIconPath() { return path.join(__dirname, '..', 'public', 'markitdown.png') }
 function pythonCommand() { const bundled = path.join(process.resourcesPath, 'python', 'markitdown_worker.py'); if (app.isPackaged && existsSync(bundled)) return { command: process.platform === 'win32' ? 'python.exe' : 'python3', args: [bundled] }; return { command: process.platform === 'win32' ? 'python' : 'python3', args: [path.join(__dirname, '..', 'python', 'markitdown_worker.py')] } }
 function deliverAuthUrl(url) {
   if (!url || url.length > 16_384) return
@@ -15,7 +16,7 @@ function deliverAuthUrl(url) {
     mainWindow.webContents.send('auth-callback', url)
   } else pendingAuthUrl = url
 }
-function createWindow() { mainWindow = new BrowserWindow({ width: 1280, height: 860, minWidth: 960, minHeight: 700, backgroundColor: '#F4F4F0', webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true } }); if (isDev) mainWindow.loadURL('http://127.0.0.1:5173'); else mainWindow.loadFile(path.join(__dirname, '..', 'dist', 'index.html')); mainWindow.webContents.setWindowOpenHandler(({ url }) => { if (url.startsWith('https://')) shell.openExternal(url); return { action: 'deny' } }); mainWindow.webContents.on('did-finish-load', () => { if (pendingAuthUrl) { deliverAuthUrl(pendingAuthUrl); pendingAuthUrl = undefined } }) }
+function createWindow() { Menu.setApplicationMenu(null); mainWindow = new BrowserWindow({ width: 1280, height: 860, minWidth: 960, minHeight: 700, backgroundColor: '#F4F4F0', autoHideMenuBar: true, icon: appIconPath(), webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true } }); mainWindow.removeMenu(); mainWindow.setMenuBarVisibility(false); if (isDev) mainWindow.loadURL('http://127.0.0.1:5173'); else mainWindow.loadFile(path.join(__dirname, '..', 'dist', 'index.html')); mainWindow.webContents.setWindowOpenHandler(({ url }) => { if (url.startsWith('https://')) shell.openExternal(url); return { action: 'deny' } }); mainWindow.webContents.on('did-finish-load', () => { if (pendingAuthUrl) { deliverAuthUrl(pendingAuthUrl); pendingAuthUrl = undefined } }) }
 function handleProtocol(url) {
   if (!url || !url.startsWith(`${PROTOCOL}://`)) return
   try {

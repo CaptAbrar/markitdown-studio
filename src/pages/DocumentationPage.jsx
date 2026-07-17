@@ -4,16 +4,19 @@ import { useSEO } from '../hooks/useSEO'
 const NAV_ITEMS = [
   { id: 'getting-started', label: 'GETTING STARTED' },
   { id: 'supported-formats', label: 'SUPPORTED FORMATS' },
+  { id: 'desktop-app', label: 'WINDOWS APP' },
   { id: 'api-reference', label: 'API REFERENCE' },
   { id: 'security', label: 'SECURITY' },
   { id: 'extensions', label: 'EXTENSIONS' },
 ]
 
+const WINDOWS_DOWNLOAD_URL = 'https://github.com/nabil24024004/MarkItDown/releases/latest'
+
 export default function DocumentationPage() {
   useSEO({
     title: 'Documentation',
-    description: 'Read the official documentation for MarkItDown. Learn how to convert files, use the browser extension, integrate local APIs, and how we protect your security.',
-    keywords: 'markitdown documentation, converter api, browser extension docs, markdown guide'
+    description: 'Read the official documentation for MarkItDown. Learn how to convert files, use the browser extension, install the Windows desktop app, and work with supported formats securely.',
+    keywords: 'markitdown documentation, converter api, browser extension docs, windows desktop app, markdown guide'
   })
   const [activeSection, setActiveSection] = useState('getting-started')
 
@@ -61,6 +64,7 @@ export default function DocumentationPage() {
       <main className="flex-1 p-md md:p-xl w-full max-w-full overflow-hidden">
         {activeSection === 'getting-started' && <GettingStarted />}
         {activeSection === 'supported-formats' && <SupportedFormats />}
+        {activeSection === 'desktop-app' && <DesktopAppDocs />}
         {activeSection === 'api-reference' && <ApiReference />}
         {activeSection === 'security' && <Security />}
         {activeSection === 'extensions' && <Extensions />}
@@ -83,6 +87,11 @@ function GettingStarted() {
         <p className="text-body-lg text-on-surface mb-lg">
           MarkItDown is a web-based document converter inspired by Microsoft&apos;s MarkItDown project. It transforms PDF, DOCX, PPTX, XLSX, CSV, JSON, XML, HTML, TXT, and EPUB files into clean, structured Markdown. All processing happens locally in your browser, no files are uploaded to any server, ensuring maximum privacy.
         </p>
+        <div className="border border-primary p-md bg-surface-container-lowest">
+          <p className="text-body-md text-secondary">
+            Need more than the browser-safe set? The Windows desktop companion reuses the same account and synced history, but runs the broader Microsoft MarkItDown Python engine for extra local formats like ZIP, Outlook messages, images, audio, and plugin-powered OCR workflows.
+          </p>
+        </div>
       </section>
 
       <div className="w-full border-b border-primary mb-xl" />
@@ -230,6 +239,96 @@ const result = await convertFile(file)
 //   fileType: 'pdf' | 'docx' | 'pptx' | 'xlsx' | 'csv'
 //            | 'json' | 'xml' | 'html' | 'txt' | 'md' | 'epub'
 // }`}
+            </code>
+          </pre>
+        </div>
+      </section>
+    </article>
+  )
+}
+
+function DesktopAppDocs() {
+  const formats = ['PDF', 'DOCX', 'PPTX', 'XLSX/XLS', 'CSV', 'JSON', 'XML', 'HTML', 'TXT/MD', 'EPUB', 'ZIP', 'Outlook MSG', 'Images', 'Audio']
+  const features = [
+    'Same Supabase account, auth, and synced history as the web app',
+    'Microsoft MarkItDown Python engine running locally on Windows',
+    'Multi-file drag and drop with desktop file picker support',
+    'OCR plugin path through markitdown-ocr',
+    'Optional FFmpeg and Azure-assisted workflows when installed',
+  ]
+
+  return (
+    <article className="max-w-4xl">
+      <header className="mb-xl">
+        <h1 className="text-display-lg-mobile md:text-display-lg text-primary mb-md">
+          WINDOWS APP
+        </h1>
+        <div className="w-full border-b border-primary" />
+      </header>
+
+      <section className="mb-xl border border-primary p-lg bg-surface-container-lowest">
+        <div className="flex flex-col lg:flex-row gap-lg lg:items-start">
+          <div className="lg:w-[240px] shrink-0">
+            <div className="text-label-caps text-secondary mb-sm">WHY IT EXISTS</div>
+            <p className="text-headline-md text-primary">The desktop app is the extra companion for the full Microsoft MarkItDown Windows workflow.</p>
+          </div>
+          <div className="space-y-md flex-1">
+            <p className="text-body-md text-secondary">
+              The web app stays best for fast browser-based conversions. The Windows app is there for the formats and local integrations that do not fit cleanly inside a browser-only pipeline. It keeps the same product account and history, but runs the Python engine with installed plugins on your machine.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-md">
+              <a
+                href={WINDOWS_DOWNLOAD_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-2 px-4 py-3 border border-primary bg-primary text-on-primary hover:bg-surface-container-lowest hover:text-primary transition-colors font-medium"
+              >
+                <span className="material-symbols-outlined text-[18px]">download</span>
+                Download for Windows
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="mb-xl">
+        <div className="text-label-caps text-secondary mb-md">SUPPORTED DESKTOP FORMATS</div>
+        <div className="flex flex-wrap gap-sm">
+          {formats.map((format) => (
+            <span key={format} className="border border-primary px-sm py-xs text-code-md text-primary bg-white">
+              {format}
+            </span>
+          ))}
+        </div>
+      </section>
+
+      <section className="mb-xl">
+        <div className="grid md:grid-cols-2 gap-md">
+          {features.map((feature) => (
+            <div key={feature} className="border border-primary p-md bg-white">
+              <div className="flex items-start gap-sm">
+                <span className="material-symbols-outlined text-primary text-[18px] mt-1">check_circle</span>
+                <p className="text-body-md text-secondary">{feature}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="mb-xl">
+        <div className="bg-surface-container-lowest border border-primary p-md">
+          <div className="text-label-caps text-secondary mb-md border-b border-secondary pb-xs">
+            DESKTOP QUICK START
+          </div>
+          <pre className="overflow-x-auto">
+            <code className="text-code-md text-primary whitespace-pre">
+              {`1. Download the Windows desktop app
+2. Sign in with the same MarkItDown account you use on the web
+3. Open New Conversion
+4. Drag local files into the app
+5. Convert with the Microsoft MarkItDown engine
+6. Review, download, or send the markdown output
+7. Find synced records later in History`}
             </code>
           </pre>
         </div>

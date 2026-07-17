@@ -85,7 +85,7 @@ function DesktopLogin() {
       <section className="hidden lg:flex lg:w-[46%] p-xxl flex-col justify-between border-r border-[#454545]">
         <div>
           <div className="text-label-caps text-[#9B9B94] mb-xl">MAKEITMARK / DESKTOP</div>
-          <h1 className="text-[clamp(42px,5vw,78px)] leading-[0.92] tracking-[-0.06em] font-bold max-w-lg">YOUR DOCUMENTS.<br />YOUR MACHINE.</h1>
+          <h1 className="text-[clamp(42px,5vw,78px)] leading-[0.92] tracking-[-0.06em] font-bold max-w-lg">MARKITDOWN NOW ON<br />YOUR MACHINE .</h1>
         </div>
         <p className="text-body-md text-[#B9B9B2] max-w-sm">A focused workspace for turning files into clean Markdown with the Microsoft MarkItDown engine.</p>
       </section>
@@ -105,7 +105,7 @@ function DesktopLogin() {
                 {status === 'waiting' ? 'WAITING FOR BROWSER...' : 'CONTINUE IN BROWSER'}
               </button>
             )}
-            <p className="text-code-sm text-secondary mt-lg">SECURE HANDOFF · STATE VALIDATED · SESSION VERIFIED WITH SUPABASE</p>
+            <p className="text-code-sm text-secondary mt-lg">SECURE HANDOFF · STATE VALIDATED · SESSION SECURITY VERIFIED.</p>
           </div>
         </div>
       </section>
@@ -119,30 +119,44 @@ function DesktopShell({ children }) {
   const location = useLocation()
   const title = useMemo(() => location.pathname === '/history' ? 'CONVERSION HISTORY' : location.pathname === '/profile' ? 'ACCOUNT' : 'CONVERTER', [location.pathname])
   const logout = async () => { await signOut(); navigate('/') }
+  const navLinkClass = ({ isActive }) => `px-sm py-sm text-label-caps transition-colors ${isActive ? 'bg-[#F4F4F0] text-primary' : 'text-[#B9B9B2] hover:text-white'}`
+  const mobileNavLinkClass = ({ isActive }) => `px-sm py-xs text-label-caps border border-primary transition-colors ${isActive ? 'bg-primary text-on-primary' : 'text-primary bg-transparent'}`
 
   return (
-    <div className="min-h-screen bg-[#E9E9E3] text-primary flex">
-      <aside className="hidden md:flex w-[238px] shrink-0 bg-[#101010] text-[#F4F4F0] p-md flex-col">
+    <div className="h-screen overflow-hidden bg-[#E9E9E3] text-primary flex">
+      <aside className="hidden md:flex h-screen w-[264px] shrink-0 bg-[#101010] text-[#F4F4F0] p-md flex-col overflow-y-auto custom-scrollbar">
         <div className="px-sm pt-sm pb-xl border-b border-[#3B3B3B]">
           <div className="text-headline-md tracking-[0.12em] font-bold">MARKITDOWN</div>
           <div className="text-code-sm text-[#9B9B94] mt-xs">DESKTOP / LOCAL ENGINE</div>
+          <p className="text-code-sm text-[#B9B9B2] mt-md leading-relaxed">
+            Use this companion app when the web app cannot cover every Microsoft MarkItDown format. Files convert on your Windows machine; history still syncs to your account.
+          </p>
         </div>
         <nav className="py-lg flex flex-col gap-xs">
-          <NavLink to="/" end className={({ isActive }) => `px-sm py-sm text-label-caps ${isActive ? 'bg-[#F4F4F0] text-primary' : 'text-[#B9B9B2] hover:text-white'}`}>NEW CONVERSION</NavLink>
-          <NavLink to="/history" className={({ isActive }) => `px-sm py-sm text-label-caps ${isActive ? 'bg-[#F4F4F0] text-primary' : 'text-[#B9B9B2] hover:text-white'}`}>HISTORY</NavLink>
-          <NavLink to="/profile" className={({ isActive }) => `px-sm py-sm text-label-caps ${isActive ? 'bg-[#F4F4F0] text-primary' : 'text-[#B9B9B2] hover:text-white'}`}>ACCOUNT</NavLink>
+          <NavLink to="/" end className={navLinkClass}>NEW CONVERSION</NavLink>
+          <NavLink to="/history" className={navLinkClass}>HISTORY</NavLink>
+          <NavLink to="/profile" className={navLinkClass}>ACCOUNT</NavLink>
         </nav>
         <div className="mt-auto border-t border-[#3B3B3B] pt-md">
           <div className="text-code-sm text-[#B9B9B2] truncate mb-sm" title={user.email}>{user.user_metadata?.username || user.email}</div>
           <button onClick={logout} className="w-full border border-[#777] px-sm py-sm text-label-caps text-left hover:bg-[#F4F4F0] hover:text-primary">SIGN OUT</button>
         </div>
       </aside>
-      <div className="flex-1 min-w-0">
-        <header className="h-[72px] bg-[#F4F4F0] border-b border-primary flex items-center justify-between px-lg">
-          <div className="text-label-caps text-secondary">WORKSPACE / {title}</div>
-          <div className="text-code-sm text-secondary">LOCAL CONVERSION ENABLED</div>
+      <div className="flex-1 min-w-0 h-screen overflow-hidden flex flex-col">
+        <header className="shrink-0 bg-[#F4F4F0] border-b border-primary px-md md:px-lg py-md">
+          <div className="flex items-start md:items-center justify-between gap-md">
+            <div className="min-w-0">
+              <div className="text-label-caps text-secondary truncate">WORKSPACE / {title}</div>
+              <nav className="md:hidden flex flex-wrap gap-xs mt-sm">
+                <NavLink to="/" end className={mobileNavLinkClass}>NEW</NavLink>
+                <NavLink to="/history" className={mobileNavLinkClass}>HISTORY</NavLink>
+                <NavLink to="/profile" className={mobileNavLinkClass}>ACCOUNT</NavLink>
+              </nav>
+            </div>
+            <div className="hidden sm:block text-code-sm text-secondary text-right shrink-0">LOCAL ENGINE</div>
+          </div>
         </header>
-        <main className="py-lg md:py-xl">{children}</main>
+        <main className="flex-1 overflow-y-auto custom-scrollbar">{children}</main>
       </div>
     </div>
   )

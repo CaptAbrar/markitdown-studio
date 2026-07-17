@@ -1,8 +1,11 @@
 import { useRef, useState, useCallback } from 'react'
+import { getAcceptAttribute, getSupportedFormatsLabel } from '../lib/supportedFormats'
 
 export default function DropZone({ onFileSelect, disabled }) {
   const [isDragging, setIsDragging] = useState(false)
   const fileInputRef = useRef(null)
+  const supportedFormats = getSupportedFormatsLabel()
+  const accept = getAcceptAttribute()
 
   const handleDragEvent = useCallback((e) => {
     e.preventDefault()
@@ -67,7 +70,7 @@ export default function DropZone({ onFileSelect, disabled }) {
       </span>
       <span className="text-label-caps text-primary">SELECT FILE</span>
       <p className="text-body-md text-secondary mt-sm text-center max-w-md">
-        Drag and drop your file here, or click to browse. Supports PDF, DOCX, PPTX, XLSX, CSV, JSON, XML, HTML, TXT, EPUB.
+        Drag and drop your file here, or click to browse. Supports {supportedFormats}.
       </p>
 
       <input
@@ -75,7 +78,7 @@ export default function DropZone({ onFileSelect, disabled }) {
         type="file"
         className="hidden"
         multiple
-        accept=".pdf,.docx,.pptx,.xlsx,.xls,.csv,.json,.xml,.html,.htm,.txt,.md,.epub"
+        accept={accept}
         onChange={handleFileChange}
         disabled={disabled}
         id="file-input"
