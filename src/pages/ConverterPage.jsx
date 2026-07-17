@@ -141,8 +141,7 @@ export default function ConverterPage() {
           </div>
         </div>
 
-        {/* Send to LLM */}
-        <LLMSendButtons results={results} />
+        {!isDesktop && <LLMSendButtons results={results} />}
 
         {/* Bottom Action Area */}
         <div className="mt-xl border-t border-primary pt-xl flex flex-col sm:flex-row justify-end gap-md">
@@ -179,19 +178,7 @@ export default function ConverterPage() {
       </header>
 
       {isDesktop && (
-        <section className="mb-lg border border-primary bg-[#F4F4F0] p-md">
-          <div className="flex flex-col lg:flex-row lg:items-start gap-md">
-            <div className="lg:w-[220px] shrink-0">
-              <div className="text-label-caps text-secondary mb-xs">DESKTOP ENGINE</div>
-              <p className="text-body-md text-primary font-bold">Use this for MarkItDown formats the web app cannot cover.</p>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-md flex-1">
-              <p className="text-body-md text-secondary"><span className="text-label-caps text-primary block mb-xs">1. Choose files</span>Drop local files, including ZIP, Outlook messages, images, audio, Office files, PDFs, EPUB, HTML, JSON, XML, CSV, TXT, and Markdown.</p>
-              <p className="text-body-md text-secondary"><span className="text-label-caps text-primary block mb-xs">2. Convert locally</span>The Python MarkItDown engine runs on this machine. Raw files stay local; Markdown output and metadata sync to history.</p>
-              <p className="text-body-md text-secondary"><span className="text-label-caps text-primary block mb-xs">3. Use the result</span>Review, download, bundle as ZIP, or send the clean Markdown into your LLM workflow.</p>
-            </div>
-          </div>
-        </section>
+        <DesktopSetupGuide />
       )}
 
       {/* Error Toast */}
@@ -264,5 +251,77 @@ export default function ConverterPage() {
         </button>
       </section>
     </main>
+  )
+}
+
+function DesktopSetupGuide() {
+  const setupItems = [
+    {
+      icon: 'terminal',
+      title: 'Core Converter',
+      status: 'Required',
+      body: 'Install the Python worker packages once. This powers Microsoft MarkItDown conversion from the desktop app.',
+      command: 'py -m pip install -r python/requirements.txt',
+    },
+    {
+      icon: 'document_scanner',
+      title: 'Image OCR',
+      status: 'Required for images',
+      body: 'Standalone image OCR is local and free with Tesseract. The app auto-checks the normal Windows install folder.',
+      command: 'winget install --id tesseract-ocr.tesseract --exact',
+    },
+    {
+      icon: 'graphic_eq',
+      title: 'Audio Files',
+      status: 'Optional',
+      body: 'Install FFmpeg when you want audio conversion support for formats like MP3, WAV, and M4A.',
+      command: 'winget install Gyan.FFmpeg',
+    },
+  ]
+
+  return (
+    <section className="mb-lg border border-primary bg-[#F4F4F0]">
+      <div className="border-b border-primary p-md flex flex-col md:flex-row md:items-center md:justify-between gap-sm">
+        <div>
+          <div className="text-label-caps text-secondary mb-xs">DESKTOP ENGINE SETUP</div>
+          <h2 className="text-headline-md text-primary">Local conversion with optional OCR/audio tools</h2>
+        </div>
+        <div className="text-code-sm text-secondary">Raw files stay on this machine. History syncs to your account.</div>
+      </div>
+
+      <div className="grid md:grid-cols-3 border-b border-primary">
+        {setupItems.map((item, index) => (
+          <div key={item.title} className={`p-md ${index < setupItems.length - 1 ? 'md:border-r border-primary' : ''}`}>
+            <div className="flex items-start justify-between gap-md mb-md">
+              <span className="material-symbols-outlined text-[24px] text-primary">{item.icon}</span>
+              <span className="text-label-caps text-secondary border border-primary px-xs py-[2px] bg-white">{item.status}</span>
+            </div>
+            <h3 className="text-label-caps text-primary mb-xs">{item.title}</h3>
+            <p className="text-body-md text-secondary mb-md">{item.body}</p>
+            <pre className="overflow-x-auto border border-primary bg-white p-sm">
+              <code className="text-code-sm text-primary whitespace-pre">{item.command}</code>
+            </pre>
+          </div>
+        ))}
+      </div>
+
+      <div className="p-md grid md:grid-cols-2 gap-md">
+        <div className="border border-primary bg-white p-sm">
+          <div className="text-label-caps text-primary mb-xs">OCR path fallback</div>
+          <p className="text-body-md text-secondary mb-sm">
+            If Tesseract was installed somewhere custom, set <code className="text-code-sm text-primary">TESSERACT_CMD</code> before opening the app.
+          </p>
+          <pre className="overflow-x-auto bg-[#F4F4F0] border border-primary p-sm">
+            <code className="text-code-sm text-primary whitespace-pre">$env:TESSERACT_CMD="C:\Program Files\Tesseract-OCR\tesseract.exe"</code>
+          </pre>
+        </div>
+        <div className="border border-primary bg-white p-sm">
+          <div className="text-label-caps text-primary mb-xs">Supported desktop extras</div>
+          <p className="text-body-md text-secondary">
+            ZIP, Outlook MSG, images with OCR, audio, Office files, PDF, EPUB, HTML, JSON, XML, CSV, TXT, and Markdown.
+          </p>
+        </div>
+      </div>
+    </section>
   )
 }
