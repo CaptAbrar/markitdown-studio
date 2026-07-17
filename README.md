@@ -91,6 +91,6 @@ Prerequisites for development:
 
 Run the desktop app with `npm run dev:electron`. Build a Windows installer with `npm run build:electron`.
 
-In Supabase Auth URL configuration, add `markitdown://auth/callback` to the allowed redirect URLs. Google OAuth must be enabled in the same Supabase project. The desktop app opens `https://markitdown.neosparkx.com/login?desktop=1...` in the system browser, then accepts only a state-matched callback through the registered Windows protocol. The app verifies the returned session with `supabase.auth.setSession()` and `getUser()` before allowing access to synced history.
+In Supabase Auth URL configuration, allow both `markitdown://auth/callback` and the hosted callback URL used by the browser bridge, for example `https://markitdown.neosparkx.com/auth/callback**`. Google OAuth must be enabled in the same Supabase project. The desktop app opens `https://markitdown.neosparkx.com/login?desktop=1...` in the system browser, the browser completes the Supabase auth exchange, then the app accepts only a state-matched callback through the registered Windows protocol. The app verifies the returned session with `supabase.auth.setSession()` and `getUser()` before allowing access to synced history.
 
 The Electron app does not render the website landing page or credential forms. The website remains responsible for email and Google authentication; the desktop app only validates the returned Supabase session.
