@@ -1,12 +1,18 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { redirectDesktopSession } from '../lib/desktopAuth'
+import { closeDesktopHandoffWindow, redirectDesktopSession } from '../lib/desktopAuth'
 
 export default function AuthCallback() {
   const navigate = useNavigate()
+  const [desktopComplete, setDesktopComplete] = useState(false)
 
   useEffect(() => {
+    const closeBrowserWindow = () => {
+      setDesktopComplete(true)
+      closeDesktopHandoffWindow()
+    }
+
     const applyCallbackUrl = async (callbackUrl) => {
       const hash = new URL(callbackUrl).hash
       const params = new URLSearchParams(hash.replace(/^#/, ''))
@@ -28,7 +34,10 @@ export default function AuthCallback() {
       }
 
       const { data: { session }, error: sessionError } = await supabase.auth.getSession()
-      if (session && redirectDesktopSession(session)) return
+      if (session && redirectDesktopSession(session, { closeWindow: false })) {
+        closeBrowserWindow()
+        return
+      }
       if (!session && (exchangeError || sessionError)) throw exchangeError || sessionError
 
       const hash = window.location.hash
@@ -42,6 +51,19 @@ export default function AuthCallback() {
     handleAuthCallback().catch(() => navigate('/login', { replace: true }))
     return () => removeListener?.()
   }, [navigate])
+
+  if (desktopComplete) {
+    return (
+      <main className="flex-grow flex flex-col items-center justify-center px-md py-xl">
+        <div className="border border-black bg-white p-8 max-w-sm w-full text-center shadow-[6px_6px_0px_0px_#000]">
+          <h1 className="text-headline-lg text-primary uppercase mb-sm">Desktop login complete</h1>
+          <p className="text-body-md text-secondary font-mono text-[11px] uppercase tracking-widest">
+            You can close this browser window.
+          </p>
+        </div>
+      </main>
+    )
+  }
 
   return (
     <main className="flex-grow flex flex-col items-center justify-center px-md py-xl">

@@ -41,9 +41,18 @@ export function getDesktopSessionCallbackUrl(session) {
   return `${DESKTOP_CALLBACK_URL}?state=${encodeURIComponent(state)}#${params.toString()}`
 }
 
-export function redirectDesktopSession(session) {
+export function closeDesktopHandoffWindow() {
+  setTimeout(() => {
+    window.open('', '_self')
+    window.close()
+  }, 800)
+}
+
+export function redirectDesktopSession(session, options = {}) {
+  const { closeWindow = true } = options
   const callbackUrl = getDesktopSessionCallbackUrl(session)
   if (!callbackUrl) return false
   window.location.href = callbackUrl
+  if (closeWindow) closeDesktopHandoffWindow()
   return true
 }
