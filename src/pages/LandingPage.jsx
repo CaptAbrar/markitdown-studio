@@ -5,14 +5,14 @@ import mammoth from 'mammoth';
 import * as XLSX from 'xlsx';
 import { useSEO } from '../hooks/useSEO';
 
-const WINDOWS_DOWNLOAD_URL = 'https://github.com/nabil24024004/MarkItDown/releases/latest';
+const WINDOWS_DOWNLOAD_URL = 'https://drive.google.com/file/d/1HeawiKTSQc0UCZJ4i3PaeTqF_bYRuQcS/view?usp=sharing';
 const desktopFormats = ['PDF', 'DOCX', 'PPTX', 'XLSX/XLS', 'CSV', 'JSON', 'XML', 'HTML', 'TXT/MD', 'EPUB', 'ZIP', 'Outlook MSG', 'Images', 'Audio'];
 const desktopFeatures = [
-  'Official Microsoft MarkItDown Python engine',
+  'Bundled Microsoft MarkItDown engine',
   'Windows desktop file picker and drag-and-drop flow',
   'Same Supabase account, auth, and synced history as web',
-  'Free local Tesseract OCR for images',
-  'Optional Azure and FFmpeg-backed workflows',
+  'Bundled free local Tesseract OCR for images',
+  'Bundled FFmpeg/FFprobe for audio and media workflows',
 ];
 
 export default function LandingPage() {

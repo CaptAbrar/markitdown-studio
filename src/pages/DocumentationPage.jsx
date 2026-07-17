@@ -10,7 +10,7 @@ const NAV_ITEMS = [
   { id: 'extensions', label: 'EXTENSIONS' },
 ]
 
-const WINDOWS_DOWNLOAD_URL = 'https://github.com/nabil24024004/MarkItDown/releases/latest'
+const WINDOWS_DOWNLOAD_URL = 'https://drive.google.com/file/d/1HeawiKTSQc0UCZJ4i3PaeTqF_bYRuQcS/view?usp=sharing'
 
 export default function DocumentationPage() {
   useSEO({
@@ -89,7 +89,7 @@ function GettingStarted() {
         </p>
         <div className="border border-primary p-md bg-surface-container-lowest">
           <p className="text-body-md text-secondary">
-            Need more than the browser-safe set? The Windows desktop companion reuses the same account and synced history, but runs the broader Microsoft MarkItDown Python engine for extra local formats like ZIP, Outlook messages, images, audio, and free local Tesseract OCR workflows.
+            Need more than the browser-safe set? The Windows desktop companion reuses the same account and synced history, but runs the broader Microsoft MarkItDown engine for extra local formats like ZIP, Outlook messages, images, audio, and free local OCR. Python, Tesseract OCR, and FFmpeg are bundled with the Windows installer, so normal users do not need separate setup.
           </p>
         </div>
       </section>
@@ -248,51 +248,37 @@ const result = await convertFile(file)
 }
 
 function DesktopAppDocs() {
-  const [copiedCommand, setCopiedCommand] = useState('')
   const formats = ['PDF', 'DOCX', 'PPTX', 'XLSX/XLS', 'CSV', 'JSON', 'XML', 'HTML', 'TXT/MD', 'EPUB', 'ZIP', 'Outlook MSG', 'Images: JPG/JPEG/PNG/GIF/BMP/TIFF/WEBP', 'Audio: MP3/WAV/M4A']
   const features = [
     'Same Supabase account, auth, and synced history as the web app',
-    'Microsoft MarkItDown Python engine running locally on Windows',
+    'Bundled Microsoft MarkItDown worker running locally on Windows',
     'Multi-file drag and drop with desktop file picker support',
-    'Free local image OCR through Tesseract, no LLM API key required',
-    'Optional FFmpeg and Azure-assisted workflows when installed',
+    'Bundled local image OCR through Tesseract, no LLM API key required',
+    'Bundled FFmpeg and FFprobe for audio/media-assisted conversion support',
+    'No separate Python, pip, Tesseract, or FFmpeg installation for normal users',
   ]
-  const installSteps = [
+  const bundledRuntime = [
     {
-      title: 'Install Python Packages',
-      body: 'Required for the desktop Python worker and Microsoft MarkItDown engine.',
-      command: 'py -m pip install -r python/requirements.txt',
+      title: 'Conversion Worker',
+      body: 'The installer includes the MarkItDown worker as a Windows executable, so users do not need Python installed.',
+      icon: 'deployed_code',
     },
     {
-      title: 'Install Tesseract OCR',
-      body: 'Required only for standalone image OCR. No API key or cloud OCR service is needed.',
-      command: 'winget install --id tesseract-ocr.tesseract --exact',
+      title: 'Local Image OCR',
+      body: 'Tesseract OCR is included inside the app resources. Image OCR stays local and does not require an API key.',
+      icon: 'document_scanner',
     },
     {
-      title: 'Verify Or Set OCR Path',
-      body: 'The app auto-detects the normal install folder. Use TESSERACT_CMD only for custom install locations.',
-      command: 'tesseract --version\n$env:TESSERACT_CMD="C:\\Program Files\\Tesseract-OCR\\tesseract.exe"',
+      title: 'Audio / Media Helper',
+      body: 'FFmpeg and FFprobe are included for media-assisted conversions. Users do not need to install FFmpeg system-wide.',
+      icon: 'graphic_eq',
     },
     {
-      title: 'Install FFmpeg',
-      body: 'Optional. Add this when audio conversion is needed.',
-      command: 'winget install Gyan.FFmpeg',
+      title: 'Synced Account',
+      body: 'Raw files stay on the Windows machine while conversion history syncs to the same MarkItDown account used on the web.',
+      icon: 'sync',
     },
   ]
-  const copyCommand = async (command) => {
-    try {
-      await navigator.clipboard.writeText(command)
-    } catch {
-      const textarea = document.createElement('textarea')
-      textarea.value = command
-      document.body.appendChild(textarea)
-      textarea.select()
-      document.execCommand('copy')
-      document.body.removeChild(textarea)
-    }
-    setCopiedCommand(command)
-    setTimeout(() => setCopiedCommand(''), 1600)
-  }
 
   return (
     <article className="max-w-4xl">
@@ -311,7 +297,7 @@ function DesktopAppDocs() {
           </div>
           <div className="space-y-md flex-1">
             <p className="text-body-md text-secondary">
-              The web app stays best for fast browser-based conversions. The Windows app is there for the formats and local tools that do not fit cleanly inside a browser-only pipeline. It keeps the same product account and history, but runs the Python engine and local OCR/audio tooling on your machine.
+              The web app stays best for fast browser-based conversions. The Windows app is there for the formats and local tools that do not fit cleanly inside a browser-only pipeline. It keeps the same product account and history, but runs a bundled local MarkItDown engine, Tesseract OCR, and FFmpeg tooling on your machine.
             </p>
             <div className="flex flex-col sm:flex-row gap-md">
               <a
@@ -372,18 +358,23 @@ function DesktopAppDocs() {
       </section>
 
       <section className="mb-xl">
-        <div className="text-label-caps text-secondary mb-md">WINDOWS INSTALLATION CHECKLIST</div>
+        <div className="text-label-caps text-secondary mb-md">WHAT THE WINDOWS INSTALLER INCLUDES</div>
         <div className="grid md:grid-cols-2 gap-md">
-          {installSteps.map((step, index) => (
-            <div key={step.title} className="border border-primary p-md bg-white">
-              <div className="flex items-center gap-sm mb-sm">
-                <span className="text-code-sm border border-primary px-xs py-[2px] bg-surface-container-lowest">{String(index + 1).padStart(2, '0')}</span>
-                <h3 className="text-label-caps text-primary">{step.title}</h3>
+          {bundledRuntime.map((item) => (
+            <div key={item.title} className="border border-primary p-md bg-white">
+              <div className="flex items-start gap-sm mb-sm">
+                <span className="material-symbols-outlined text-primary text-[22px]">{item.icon}</span>
+                <h3 className="text-label-caps text-primary">{item.title}</h3>
               </div>
-              <p className="text-body-md text-secondary mb-md">{step.body}</p>
-              <CommandBox command={step.command} copied={copiedCommand === step.command} onCopy={copyCommand} />
+              <p className="text-body-md text-secondary">{item.body}</p>
             </div>
           ))}
+        </div>
+        <div className="mt-md border border-primary bg-surface-container-lowest p-md">
+          <div className="text-label-caps text-primary mb-xs">NO EXTRA INSTALLS FOR NORMAL USERS</div>
+          <p className="text-body-md text-secondary">
+            Users do not need to install Python, run pip, install Tesseract OCR, or install FFmpeg separately. The installer is intentionally larger because it carries the local conversion runtime needed by the desktop app.
+          </p>
         </div>
       </section>
 
@@ -395,46 +386,24 @@ function DesktopAppDocs() {
           <div>
             <div className="text-label-caps text-primary mb-xs">IMAGE OCR</div>
             <p className="text-body-md text-secondary">
-              Standalone image files run through local Tesseract OCR. Files stay on the user&apos;s machine and no LLM API key is needed.
+              Standalone image files run through bundled local Tesseract OCR. Files stay on the user&apos;s machine and no LLM API key is needed.
             </p>
           </div>
           <div>
-            <div className="text-label-caps text-primary mb-xs">MISSING TESSERACT</div>
+            <div className="text-label-caps text-primary mb-xs">BUNDLED RUNTIME</div>
             <p className="text-body-md text-secondary">
-              Normal MarkItDown conversions still work. Standalone image OCR shows a setup error until Tesseract is installed or <code className="text-code-sm text-primary">TESSERACT_CMD</code> points to <code className="text-code-sm text-primary">tesseract.exe</code>.
+              The desktop app prefers its packaged worker, OCR, and media binaries. External system installs are not part of the normal setup path.
             </p>
           </div>
           <div>
             <div className="text-label-caps text-primary mb-xs">AUDIO SUPPORT</div>
             <p className="text-body-md text-secondary">
-              Audio conversion depends on FFmpeg. If FFmpeg is missing, document and image conversion still work normally.
+              Audio/media support uses bundled FFmpeg and FFprobe. If a rare runtime issue occurs, document and image conversion can still be diagnosed separately.
             </p>
           </div>
         </div>
       </section>
     </article>
-  )
-}
-
-function CommandBox({ command, copied, onCopy }) {
-  return (
-    <div className="border border-primary bg-white">
-      <div className="flex items-center justify-between border-b border-primary bg-surface-container-lowest px-sm py-xs gap-sm">
-        <span className="text-label-caps text-secondary">COMMAND</span>
-        <button
-          type="button"
-          onClick={() => onCopy(command)}
-          className="inline-flex items-center gap-xs border border-primary bg-white px-xs py-[2px] text-label-caps text-primary hover:bg-primary hover:text-on-primary transition-colors"
-          aria-label="Copy command"
-        >
-          <span className="material-symbols-outlined text-[14px]">{copied ? 'check' : 'content_copy'}</span>
-          {copied ? 'COPIED' : 'COPY'}
-        </button>
-      </div>
-      <pre className="max-h-[132px] overflow-auto custom-scrollbar p-sm">
-        <code className="block text-code-sm text-primary whitespace-pre-wrap break-words leading-relaxed">{command}</code>
-      </pre>
-    </div>
   )
 }
 

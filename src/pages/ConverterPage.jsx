@@ -258,53 +258,35 @@ export default function ConverterPage() {
 }
 
 function DesktopSetupGuide() {
-  const [copiedCommand, setCopiedCommand] = useState('')
   const setupItems = [
     {
-      icon: 'terminal',
-      title: 'Core Converter',
-      status: 'Required',
-      body: 'Install the Python worker packages once. This powers Microsoft MarkItDown conversion from the desktop app.',
-      command: 'py -m pip install -r python/requirements.txt',
+      icon: 'deployed_code',
+      title: 'Bundled Engine',
+      status: 'Included',
+      body: 'The Windows app ships with the MarkItDown worker bundled as an executable. Users do not need to install Python or run pip commands.',
     },
     {
       icon: 'document_scanner',
       title: 'Image OCR',
-      status: 'Required for images',
-      body: 'Standalone image OCR is local and free with Tesseract. The app auto-checks the normal Windows install folder.',
-      command: 'winget install --id tesseract-ocr.tesseract --exact',
+      status: 'Included',
+      body: 'Tesseract OCR is bundled for local image text extraction. No LLM API key, cloud OCR service, or separate OCR installer is required.',
     },
     {
       icon: 'graphic_eq',
-      title: 'Audio Files',
-      status: 'Optional',
-      body: 'Install FFmpeg when you want audio conversion support for formats like MP3, WAV, and M4A.',
-      command: 'winget install Gyan.FFmpeg',
+      title: 'Audio & Media',
+      status: 'Included',
+      body: 'FFmpeg and FFprobe are bundled for audio/media-assisted conversion support. Users do not need to install FFmpeg system-wide.',
     },
   ]
-  const copyCommand = async (command) => {
-    try {
-      await navigator.clipboard.writeText(command)
-    } catch {
-      const textarea = document.createElement('textarea')
-      textarea.value = command
-      document.body.appendChild(textarea)
-      textarea.select()
-      document.execCommand('copy')
-      document.body.removeChild(textarea)
-    }
-    setCopiedCommand(command)
-    setTimeout(() => setCopiedCommand(''), 1600)
-  }
 
   return (
     <section className="border-b border-primary bg-[#F4F4F0]">
       <div className="border-b border-primary p-md flex flex-col md:flex-row md:items-center md:justify-between gap-sm">
         <div>
-          <div className="text-label-caps text-secondary mb-xs">DESKTOP ENGINE SETUP</div>
-          <h2 className="text-headline-md text-primary">Local conversion with optional OCR/audio tools</h2>
+          <div className="text-label-caps text-secondary mb-xs">DESKTOP ENGINE READY</div>
+          <h2 className="text-headline-md text-primary">Everything needed is bundled with the Windows app</h2>
         </div>
-        <div className="text-code-sm text-secondary">Raw files stay on this machine. History syncs to your account.</div>
+        <div className="text-code-sm text-secondary">No Python, Tesseract, or FFmpeg setup needed. Raw files stay on this machine.</div>
       </div>
 
       <div className="grid md:grid-cols-3 border-b border-primary">
@@ -316,18 +298,16 @@ function DesktopSetupGuide() {
             </div>
             <h3 className="text-label-caps text-primary mb-xs">{item.title}</h3>
             <p className="text-body-md text-secondary mb-md">{item.body}</p>
-            <CommandBox command={item.command} copied={copiedCommand === item.command} onCopy={copyCommand} />
           </div>
         ))}
       </div>
 
       <div className="p-md grid md:grid-cols-2 gap-md">
         <div className="border border-primary bg-white p-sm">
-          <div className="text-label-caps text-primary mb-xs">OCR path fallback</div>
+          <div className="text-label-caps text-primary mb-xs">What users need to install</div>
           <p className="text-body-md text-secondary mb-sm">
-            If Tesseract was installed somewhere custom, set <code className="text-code-sm text-primary">TESSERACT_CMD</code> before opening the app.
+            Nothing extra for normal use. Install MarkItDown, sign in, and start converting. The desktop bundle already carries the local conversion worker, OCR engine, and media helper binaries.
           </p>
-          <CommandBox command={'$env:TESSERACT_CMD="C:\\Program Files\\Tesseract-OCR\\tesseract.exe"'} copied={copiedCommand === '$env:TESSERACT_CMD="C:\\Program Files\\Tesseract-OCR\\tesseract.exe"'} onCopy={copyCommand} />
         </div>
         <div className="border border-primary bg-white p-sm">
           <div className="text-label-caps text-primary mb-xs">Supported desktop extras</div>
@@ -337,27 +317,5 @@ function DesktopSetupGuide() {
         </div>
       </div>
     </section>
-  )
-}
-
-function CommandBox({ command, copied, onCopy }) {
-  return (
-    <div className="border border-primary bg-white">
-      <div className="flex items-center justify-between border-b border-primary bg-[#F4F4F0] px-sm py-xs gap-sm">
-        <span className="text-label-caps text-secondary">COMMAND</span>
-        <button
-          type="button"
-          onClick={() => onCopy(command)}
-          className="inline-flex items-center gap-xs border border-primary bg-white px-xs py-[2px] text-label-caps text-primary hover:bg-primary hover:text-on-primary transition-colors"
-          aria-label="Copy command"
-        >
-          <span className="material-symbols-outlined text-[14px]">{copied ? 'check' : 'content_copy'}</span>
-          {copied ? 'COPIED' : 'COPY'}
-        </button>
-      </div>
-      <pre className="max-h-[116px] overflow-auto custom-scrollbar p-sm">
-        <code className="block text-code-sm text-primary whitespace-pre-wrap break-words leading-relaxed">{command}</code>
-      </pre>
-    </div>
   )
 }
