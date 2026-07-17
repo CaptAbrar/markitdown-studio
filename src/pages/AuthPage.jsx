@@ -62,7 +62,7 @@ export default function AuthPage() {
         setSignupSuccess(true)
       } else {
         await signIn(email, password)
-        navigate('/')
+        if (!new URLSearchParams(window.location.search).has('desktop')) navigate('/')
       }
     } catch (err) {
       setError(err.message || 'Authentication failed')

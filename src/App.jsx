@@ -14,6 +14,9 @@ import DocumentationPage from './pages/DocumentationPage'
 import PrivacyPage from './pages/PrivacyPage'
 import TermsPage from './pages/TermsPage'
 import LandingPage from './pages/LandingPage'
+import DesktopApp from './components/DesktopApp'
+
+const isDesktop = Boolean(window.markitdown?.isElectron)
 
 function RootRoute() {
   const { user, loading } = useAuth()
@@ -32,6 +35,16 @@ function RootRoute() {
 }
 
 export default function App() {
+  if (isDesktop) {
+    return (
+      <BrowserRouter>
+        <AuthProvider>
+          <DesktopApp />
+        </AuthProvider>
+      </BrowserRouter>
+    )
+  }
+
   return (
     <BrowserRouter>
       <AuthProvider>

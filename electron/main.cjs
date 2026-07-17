@@ -1,0 +1,40 @@
+const { app, BrowserWindow, dialog, ipcMain, shell } = require('electron')
+const { spawn } = require('node:child_process')
+const { existsSync } = require('node:fs')
+const path = require('node:path')
+const isDev = !app.isPackaged
+const PROTOCOL = 'markitdown'
+let mainWindow
+let pendingAuthUrl
+function pythonCommand() { const bundled = path.join(process.resourcesPath, 'python', 'markitdown_worker.py'); if (app.isPackaged && existsSync(bundled)) return { command: process.platform === 'win32' ? 'python.exe' : 'python3', args: [bundled] }; return { command: process.platform === 'win32' ? 'python' : 'python3', args: [path.join(__dirname, '..', 'python', 'markitdown_worker.py')] } }
+function deliverAuthUrl(url) {
+  if (!url || url.length > 16_384) return
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.show()
+    mainWindow.focus()
+    mainWindow.webContents.send('auth-callback', url)
+  } else pendingAuthUrl = url
+}
+function createWindow() { mainWindow = new BrowserWindow({ width: 1280, height: 860, minWidth: 960, minHeight: 700, backgroundColor: '#F4F4F0', webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true } }); if (isDev) mainWindow.loadURL('http://127.0.0.1:5173'); else mainWindow.loadFile(path.join(__dirname, '..', 'dist', 'index.html')); mainWindow.webContents.setWindowOpenHandler(({ url }) => { if (url.startsWith('https://')) shell.openExternal(url); return { action: 'deny' } }); mainWindow.webContents.on('did-finish-load', () => { if (pendingAuthUrl) { deliverAuthUrl(pendingAuthUrl); pendingAuthUrl = undefined } }) }
+function handleProtocol(url) {
+  if (!url || !url.startsWith(`${PROTOCOL}://`)) return
+  try {
+    const parsed = new URL(url)
+    if (parsed.protocol !== `${PROTOCOL}:` || parsed.hostname !== 'auth' || parsed.pathname !== '/callback') return
+    deliverAuthUrl(url)
+  } catch {
+    // Ignore malformed protocol input.
+  }
+}
+if (process.defaultApp && process.argv[1]) app.setAsDefaultProtocolClient(PROTOCOL, process.execPath, [path.resolve(process.argv[1])]); else app.setAsDefaultProtocolClient(PROTOCOL)
+if (!app.requestSingleInstanceLock()) app.quit(); else { app.on('second-instance', (_event, commandLine) => handleProtocol(commandLine.find((arg) => arg.startsWith(`${PROTOCOL}://`)))); app.whenReady().then(() => { createWindow(); handleProtocol(process.argv.find((arg) => arg.startsWith(`${PROTOCOL}://`))) }) }
+app.on('open-url', (event, url) => { event.preventDefault(); handleProtocol(url) })
+ipcMain.handle('open-external', (_event, url) => {
+  if (typeof url !== 'string') throw new Error('Invalid external URL')
+  const parsed = new URL(url)
+  if (parsed.protocol !== 'https:' || parsed.hostname !== 'markitdown.neosparkx.com') throw new Error('External navigation is restricted to the MarkItDown login site')
+  return shell.openExternal(parsed.toString())
+})
+ipcMain.handle('show-open-dialog', async () => { const result = await dialog.showOpenDialog(mainWindow, { properties: ['openFile', 'multiSelections'] }); return result.canceled ? [] : result.filePaths })
+ipcMain.handle('convert-file', async (_event, filePath) => { if (typeof filePath !== 'string' || !path.isAbsolute(filePath)) throw new Error('Invalid file path'); const worker = pythonCommand(); return new Promise((resolve, reject) => { const child = spawn(worker.command, [...worker.args, filePath], { windowsHide: true }); let stdout = ''; let stderr = ''; child.stdout.on('data', (chunk) => { stdout += chunk }); child.stderr.on('data', (chunk) => { stderr += chunk }); child.on('error', (error) => reject(new Error(`Could not start MarkItDown. Install Python 3.10+ and markitdown[all]. ${error.message}`))); child.on('close', (code) => { if (code !== 0) return reject(new Error(stderr.trim() || `MarkItDown exited with code ${code}`)); try { resolve(JSON.parse(stdout)) } catch { reject(new Error('MarkItDown returned invalid output')) } }) }) })
+app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit() })

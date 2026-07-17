@@ -6,6 +6,15 @@ export default function AuthCallback() {
   const navigate = useNavigate()
 
   useEffect(() => {
+    const applyCallbackUrl = async (callbackUrl) => {
+      const hash = new URL(callbackUrl).hash
+      const params = new URLSearchParams(hash.replace(/^#/, ''))
+      const accessToken = params.get('access_token')
+      const refreshToken = params.get('refresh_token')
+      if (accessToken && refreshToken) await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken })
+    }
+
+    const removeListener = window.markitdown?.onAuthCallback?.((callbackUrl) => applyCallbackUrl(callbackUrl).then(() => navigate('/', { replace: true })))
     // Supabase auth listener automatically handles parsing the hash and setting the session.
     // We just need to check the hash to see if it's a password recovery flow.
     const handleAuthCallback = async () => {
@@ -24,6 +33,7 @@ export default function AuthCallback() {
     }
 
     handleAuthCallback()
+    return () => removeListener?.()
   }, [navigate])
 
   return (
@@ -38,3 +48,5 @@ export default function AuthCallback() {
     </main>
   )
 }
+
+

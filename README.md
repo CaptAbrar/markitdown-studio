@@ -79,3 +79,18 @@ We respect your data. By leveraging modern Web APIs and WebAssembly (WASM), Mark
 ## 📄 License
 
 © 2026 MarkItDown. All rights reserved.
+
+## Windows desktop app
+
+The Electron build reuses this React UI and the same Supabase project. In desktop mode, conversion is delegated to Microsoft MarkItDown through `python/markitdown_worker.py`.
+
+Prerequisites for development:
+- Node.js 18+
+- Python 3.10+
+- `python -m pip install "markitdown[all]"`
+
+Run the desktop app with `npm run dev:electron`. Build a Windows installer with `npm run build:electron`.
+
+In Supabase Auth URL configuration, add `markitdown://auth/callback` to the allowed redirect URLs. Google OAuth must be enabled in the same Supabase project. The desktop app opens `https://markitdown.neosparkx.com/login?desktop=1...` in the system browser, then accepts only a state-matched callback through the registered Windows protocol. The app verifies the returned session with `supabase.auth.setSession()` and `getUser()` before allowing access to synced history.
+
+The Electron app does not render the website landing page or credential forms. The website remains responsible for email and Google authentication; the desktop app only validates the returned Supabase session.

@@ -742,6 +742,11 @@ async function convertEpub(file) {
 // ─── Main Conversion Dispatcher ──────────────────────────────────────
 
 export async function convertFile(file) {
+  // Electron uses the official Microsoft MarkItDown Python engine through the preload bridge.
+  if (window.markitdown?.isElectron && window.markitdown.convertFile) {
+    const nativeResult = await window.markitdown.convertFile(file)
+    return { ...nativeResult, fileName: file.name, fileSize: file.size, fileType: file.type || '' }
+  }
   const ext = file.name.split('.').pop().toLowerCase()
   const startTime = performance.now()
 
@@ -795,3 +800,4 @@ export async function convertFile(file) {
     fileType: ext,
   }
 }
+

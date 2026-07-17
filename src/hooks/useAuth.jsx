@@ -3,14 +3,46 @@ import { supabase } from '../lib/supabase'
 
 const AuthContext = createContext(null)
 
+const isDesktopHandoff = () => !window.markitdown?.isElectron && new URLSearchParams(window.location.search).get('desktop') === '1'
+const authRedirect = () => {
+  if (window.markitdown?.isElectron) return 'markitdown://auth/callback'
+  if (isDesktopHandoff()) {
+    const state = new URLSearchParams(window.location.search).get('state')
+    return `markitdown://auth/callback?state=${encodeURIComponent(state || '')}`
+  }
+  return window.location.origin + '/auth/callback'
+}
+
+function redirectDesktopSession(session) {
+  const state = new URLSearchParams(window.location.search).get('state')
+  if (!isDesktopHandoff() || !state || !session?.access_token || !session?.refresh_token) return false
+  const params = new URLSearchParams({
+    access_token: session.access_token,
+    refresh_token: session.refresh_token,
+    expires_in: String(session.expires_in || 3600),
+    token_type: session.token_type || 'bearer',
+    type: 'desktop',
+  })
+  window.location.href = `markitdown://auth/callback?state=${encodeURIComponent(state)}#${params.toString()}`
+  return true
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     // Get initial session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null)
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
+      if (!session) {
+        setUser(null)
+      } else {
+        const { data: { user: verifiedUser } } = await supabase.auth.getUser()
+        setUser(verifiedUser ?? null)
+      }
+      setLoading(false)
+    }).catch(() => {
+      setUser(null)
       setLoading(false)
     })
 
@@ -32,7 +64,7 @@ export function AuthProvider({ children }) {
         data: {
           username: username
         },
-        emailRedirectTo: `${window.location.origin}/auth/callback`
+        emailRedirectTo: authRedirect(),
       }
     })
     if (error) throw error
@@ -42,6 +74,7 @@ export function AuthProvider({ children }) {
   const signIn = async (email, password) => {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) throw error
+    redirectDesktopSession(data.session)
     return data
   }
 
@@ -49,10 +82,11 @@ export function AuthProvider({ children }) {
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: `${window.location.origin}/auth/callback`,
+        redirectTo: authRedirect(),
       }
     })
     if (error) throw error
+    if (window.markitdown?.isElectron && data?.url) await window.markitdown.openExternal(data.url)
     return data
   }
 
@@ -63,7 +97,7 @@ export function AuthProvider({ children }) {
 
   const resetPassword = async (email) => {
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/auth/callback`,
+      redirectTo: authRedirect(),
     })
     if (error) throw error
   }
@@ -105,3 +139,7 @@ export function useAuth() {
   }
   return context
 }
+
+
+
+
