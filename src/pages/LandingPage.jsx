@@ -303,13 +303,13 @@ export default function LandingPage() {
 
   useEffect(() => {
     const ctx = gsap.context(() => {
-      gsap.from('.desktop-feature-kicker', { opacity: 0, y: 20, duration: 0.7, ease: 'power3.out' });
-      gsap.from('.desktop-feature-title', { opacity: 0, y: 28, duration: 0.9, ease: 'power3.out', delay: 0.1 });
-      gsap.from('.desktop-feature-copy', { opacity: 0, y: 20, duration: 0.8, ease: 'power3.out', delay: 0.2 });
-      gsap.from('.desktop-feature-cta', { opacity: 0, y: 18, stagger: 0.12, duration: 0.6, ease: 'back.out(1.3)', delay: 0.35 });
-      gsap.from('.desktop-format-chip', { opacity: 0, scale: 0.85, stagger: 0.04, duration: 0.45, ease: 'back.out(1.5)', delay: 0.3 });
-      gsap.from('.desktop-card', { opacity: 0, y: 24, stagger: 0.1, duration: 0.65, ease: 'power3.out', delay: 0.35 });
-      gsap.from('.desktop-mock', { opacity: 0, scale: 0.92, rotation: -3, duration: 1, ease: 'back.out(1.2)', delay: 0.2 });
+      gsap.fromTo('.desktop-feature-kicker', { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.7, ease: 'power3.out' });
+      gsap.fromTo('.desktop-feature-title', { opacity: 0, y: 28 }, { opacity: 1, y: 0, duration: 0.9, ease: 'power3.out', delay: 0.1 });
+      gsap.fromTo('.desktop-feature-copy', { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.8, ease: 'power3.out', delay: 0.2 });
+      gsap.fromTo('.desktop-feature-cta', { opacity: 0, y: 18 }, { opacity: 1, y: 0, stagger: 0.12, duration: 0.6, ease: 'back.out(1.3)', delay: 0.35 });
+      gsap.fromTo('.desktop-format-chip', { opacity: 0, scale: 0.85 }, { opacity: 1, scale: 1, stagger: 0.04, duration: 0.45, ease: 'back.out(1.5)', delay: 0.3 });
+      gsap.fromTo('.desktop-card', { opacity: 0, y: 24 }, { opacity: 1, y: 0, stagger: 0.1, duration: 0.65, ease: 'power3.out', delay: 0.35 });
+      gsap.fromTo('.desktop-mock', { opacity: 0, scale: 0.92, rotation: -3 }, { opacity: 1, scale: 1, rotation: 0, duration: 1, ease: 'back.out(1.2)', delay: 0.2 });
 
       gsap.to('.desktop-orbit-a', { y: -14, duration: 2.4, ease: 'sine.inOut', yoyo: true, repeat: -1 });
       gsap.to('.desktop-orbit-b', { y: 12, duration: 2.8, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: 0.4 });
