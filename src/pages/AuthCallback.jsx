@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { redirectDesktopSession } from '../lib/desktopAuth'
 
 export default function AuthCallback() {
   const navigate = useNavigate()
@@ -15,24 +16,30 @@ export default function AuthCallback() {
     }
 
     const removeListener = window.markitdown?.onAuthCallback?.((callbackUrl) => applyCallbackUrl(callbackUrl).then(() => navigate('/', { replace: true })))
-    // Supabase auth listener automatically handles parsing the hash and setting the session.
-    // We just need to check the hash to see if it's a password recovery flow.
+
     const handleAuthCallback = async () => {
-      // Small delay to let Supabase process the URL hash and establish the session
-      setTimeout(() => {
-        const hash = window.location.hash
-        
-        // Check if this callback was triggered by a password reset link
-        if (hash && hash.includes('type=recovery')) {
-          navigate('/reset-password', { replace: true })
-        } else {
-          // Standard magic link or email confirmation
-          navigate('/', { replace: true })
-        }
-      }, 500)
+      const query = new URLSearchParams(window.location.search)
+      const code = query.get('code')
+      let exchangeError = null
+
+      if (code) {
+        const { error } = await supabase.auth.exchangeCodeForSession(code)
+        exchangeError = error
+      }
+
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession()
+      if (session && redirectDesktopSession(session)) return
+      if (!session && (exchangeError || sessionError)) throw exchangeError || sessionError
+
+      const hash = window.location.hash
+      if (hash && hash.includes('type=recovery')) {
+        navigate('/reset-password', { replace: true })
+      } else {
+        navigate('/', { replace: true })
+      }
     }
 
-    handleAuthCallback()
+    handleAuthCallback().catch(() => navigate('/login', { replace: true }))
     return () => removeListener?.()
   }, [navigate])
 
