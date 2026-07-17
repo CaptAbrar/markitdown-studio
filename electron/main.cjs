@@ -6,8 +6,36 @@ const isDev = !app.isPackaged
 const PROTOCOL = 'markitdown'
 let mainWindow
 let pendingAuthUrl
-function appIconPath() { return path.join(__dirname, '..', 'public', 'markitdown.png') }
-function pythonCommand() { const bundled = path.join(process.resourcesPath, 'python', 'markitdown_worker.py'); if (app.isPackaged && existsSync(bundled)) return { command: process.platform === 'win32' ? 'python.exe' : 'python3', args: [bundled] }; return { command: process.platform === 'win32' ? 'python' : 'python3', args: [path.join(__dirname, '..', 'python', 'markitdown_worker.py')] } }
+function appIconPath() { return app.isPackaged ? path.join(__dirname, '..', 'dist', 'markitdown.png') : path.join(__dirname, '..', 'public', 'markitdown.png') }
+function conversionRuntimeRoot() { return app.isPackaged ? process.resourcesPath : path.join(__dirname, '..', 'runtime') }
+function conversionCommand() {
+  const workerExe = path.join(conversionRuntimeRoot(), 'worker', 'markitdown_worker.exe')
+  const devWorkerExe = path.join(__dirname, '..', 'runtime', 'worker', 'markitdown_worker', 'markitdown_worker.exe')
+  if (process.platform === 'win32' && existsSync(workerExe)) return { command: workerExe, args: [] }
+  if (process.platform === 'win32' && existsSync(devWorkerExe)) return { command: devWorkerExe, args: [] }
+  const bundled = path.join(process.resourcesPath || '', 'python', 'markitdown_worker.py')
+  if (app.isPackaged && existsSync(bundled)) return { command: process.platform === 'win32' ? 'python.exe' : 'python3', args: [bundled] }
+  return { command: process.platform === 'win32' ? 'python' : 'python3', args: [path.join(__dirname, '..', 'python', 'markitdown_worker.py')] }
+}
+function conversionEnvironment() {
+  const env = { ...process.env }
+  const runtimeRoot = conversionRuntimeRoot()
+  const tesseractDir = path.join(runtimeRoot, 'tesseract')
+  const tesseractExe = path.join(tesseractDir, 'tesseract.exe')
+  const tessdataDir = path.join(tesseractDir, 'tessdata')
+  const ffmpegBin = path.join(runtimeRoot, 'ffmpeg', 'bin')
+  const pathParts = []
+
+  if (existsSync(tesseractExe)) {
+    env.TESSERACT_CMD = tesseractExe
+    pathParts.push(tesseractDir)
+  }
+  if (existsSync(tessdataDir)) env.TESSDATA_PREFIX = tessdataDir
+  if (existsSync(ffmpegBin)) pathParts.push(ffmpegBin)
+  if (pathParts.length) env.PATH = [...pathParts, env.PATH || ''].join(path.delimiter)
+
+  return env
+}
 function deliverAuthUrl(url) {
   if (!url || url.length > 16_384) return
   if (mainWindow && !mainWindow.isDestroyed()) {
@@ -37,5 +65,5 @@ ipcMain.handle('open-external', (_event, url) => {
   return shell.openExternal(parsed.toString())
 })
 ipcMain.handle('show-open-dialog', async () => { const result = await dialog.showOpenDialog(mainWindow, { properties: ['openFile', 'multiSelections'] }); return result.canceled ? [] : result.filePaths })
-ipcMain.handle('convert-file', async (_event, filePath) => { if (typeof filePath !== 'string' || !path.isAbsolute(filePath)) throw new Error('Invalid file path'); const worker = pythonCommand(); return new Promise((resolve, reject) => { const child = spawn(worker.command, [...worker.args, filePath], { windowsHide: true }); let stdout = ''; let stderr = ''; child.stdout.on('data', (chunk) => { stdout += chunk }); child.stderr.on('data', (chunk) => { stderr += chunk }); child.on('error', (error) => reject(new Error(`Could not start MarkItDown. Install Python 3.10+ and the Python packages markitdown[all], pillow, and pytesseract. Install Tesseract OCR for image OCR. ${error.message}`))); child.on('close', (code) => { if (code !== 0) return reject(new Error(stderr.trim() || `MarkItDown exited with code ${code}`)); try { resolve(JSON.parse(stdout)) } catch { reject(new Error('MarkItDown returned invalid output')) } }) }) })
+ipcMain.handle('convert-file', async (_event, filePath) => { if (typeof filePath !== 'string' || !path.isAbsolute(filePath)) throw new Error('Invalid file path'); const worker = conversionCommand(); return new Promise((resolve, reject) => { const child = spawn(worker.command, [...worker.args, filePath], { windowsHide: true, env: conversionEnvironment() }); let stdout = ''; let stderr = ''; child.stdout.on('data', (chunk) => { stdout += chunk }); child.stderr.on('data', (chunk) => { stderr += chunk }); child.on('error', (error) => reject(new Error(`Could not start the bundled MarkItDown engine. ${error.message}`))); child.on('close', (code) => { if (code !== 0) return reject(new Error(stderr.trim() || `MarkItDown exited with code ${code}`)); try { resolve(JSON.parse(stdout)) } catch { reject(new Error('MarkItDown returned invalid output')) } }) }) })
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit() })
