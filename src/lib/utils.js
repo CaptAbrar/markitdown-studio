@@ -1,4 +1,5 @@
 import JSZip from 'jszip'
+import { getSupportedFormats } from './supportedFormats'
 
 export function formatFileSize(bytes) {
   if (bytes === 0) return '0 B'
@@ -22,13 +23,13 @@ export function getFileExtension(filename) {
   return filename.split('.').pop().toLowerCase()
 }
 
-export const SUPPORTED_FORMATS = ['pdf', 'docx', 'pptx', 'xlsx', 'xls', 'csv', 'json', 'xml', 'html', 'htm', 'txt', 'md', 'epub']
 export const MAX_FILE_SIZE = 16 * 1024 * 1024 // 16MB
 
 export function validateFile(file) {
   const ext = getFileExtension(file.name)
-  if (!SUPPORTED_FORMATS.includes(ext)) {
-    return { valid: false, error: `Unsupported format: .${ext}. Supported: ${SUPPORTED_FORMATS.join(', ')}` }
+  const supportedFormats = getSupportedFormats()
+  if (!supportedFormats.includes(ext)) {
+    return { valid: false, error: `Unsupported format: .${ext}. Supported: ${supportedFormats.join(', ')}` }
   }
   if (file.size > MAX_FILE_SIZE) {
     return { valid: false, error: `File too large (${formatFileSize(file.size)}). Maximum: ${formatFileSize(MAX_FILE_SIZE)}` }

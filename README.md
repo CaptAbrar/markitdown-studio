@@ -84,10 +84,39 @@ We respect your data. By leveraging modern Web APIs and WebAssembly (WASM), Mark
 
 The Electron build reuses this React UI and the same Supabase project. In desktop mode, conversion is delegated to Microsoft MarkItDown through `python/markitdown_worker.py`.
 
+### Why use the desktop app?
+
+The web app is still the fastest option for common browser-supported conversions. It runs entirely in the browser and is great for PDF, DOCX, PPTX, XLSX/XLS, CSV, JSON, XML, HTML, TXT/MD, and EPUB workflows.
+
+The desktop app is an extra companion for users who need the broader Microsoft MarkItDown Python engine. Microsoft MarkItDown supports more conversion paths than the browser implementation can safely ship, including ZIP files, Outlook messages, images, audio, optional OCR plugins, and cloud-assisted Azure conversion options. The desktop app keeps the same account, Supabase auth, and synced conversion history, but lets the converter run locally on Windows with the Python package and installed plugins.
+
+Use the desktop app when:
+- You need a file type from the Microsoft MarkItDown repo that the web app does not support.
+- You want the official Python MarkItDown engine instead of the browser fallback converters.
+- You want desktop file picker and drag-and-drop workflows for local documents.
+- You want your conversion history to stay synced with the same web account.
+- You are converting files that need installed Python extras, plugins, OCR, or FFmpeg-backed audio handling.
+
+### New user desktop walkthrough
+
+1. Install the desktop prerequisites listed below.
+2. Start the app with `npm run dev:electron` during development, or install the Windows build created by `npm run build:electron`.
+3. Open the desktop app and choose **Continue in Browser**.
+4. Sign in with the same email/password or Google account used by the web app.
+5. After successful auth, the browser hands the session back to the desktop app with `markitdown://auth/callback`.
+6. Go to **New Conversion**.
+7. Drag files into the drop zone or click **Select File**. You can select multiple files.
+8. Click **Convert to Markdown**. Desktop conversion runs through `python/markitdown_worker.py` using Microsoft MarkItDown with plugins enabled.
+9. Review the Markdown result, download one file, download all successful conversions as a ZIP, or send the output into your LLM workflow.
+10. Open **History** to see synced conversion records from the same Supabase account.
+
+Raw source files remain on the local machine. The app stores conversion metadata and Markdown output in the existing Supabase-backed history, matching the current web app behavior.
+
 Prerequisites for development:
 - Node.js 18+
 - Python 3.10+
-- `python -m pip install "markitdown[all]"`
+- `python -m pip install "markitdown[all]" markitdown-ocr openai`
+- FFmpeg on `PATH` is recommended for audio conversion support.
 
 Run the desktop app with `npm run dev:electron`. Build a Windows installer with `npm run build:electron`.
 

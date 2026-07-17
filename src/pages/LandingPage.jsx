@@ -5,6 +5,16 @@ import mammoth from 'mammoth';
 import * as XLSX from 'xlsx';
 import { useSEO } from '../hooks/useSEO';
 
+const WINDOWS_DOWNLOAD_URL = 'https://github.com/nabil24024004/MarkItDown/releases/latest';
+const desktopFormats = ['PDF', 'DOCX', 'PPTX', 'XLSX/XLS', 'CSV', 'JSON', 'XML', 'HTML', 'TXT/MD', 'EPUB', 'ZIP', 'Outlook MSG', 'Images', 'Audio'];
+const desktopFeatures = [
+  'Official Microsoft MarkItDown Python engine',
+  'Windows desktop file picker and drag-and-drop flow',
+  'Same Supabase account, auth, and synced history as web',
+  'Installed OCR plugin support',
+  'Optional Azure and FFmpeg-backed workflows',
+];
+
 export default function LandingPage() {
   useSEO({
     title: 'Document to Markdown Converter — PDF, DOCX, XLSX & More',
@@ -16,6 +26,7 @@ export default function LandingPage() {
   const activeTimelineRef = useRef(null);
   const progressTimelineRef = useRef(null);
   const extensionSectionRef = useRef(null);
+  const desktopSectionRef = useRef(null);
 
   // Hero Sandbox States
   const [dragActive, setDragActive] = useState(false);
@@ -27,17 +38,9 @@ export default function LandingPage() {
   const [outputMarkdown, setOutputMarkdown] = useState('');
   const [rawTokensCount, setRawTokensCount] = useState(0);
   const [cleanTokensCount, setCleanTokensCount] = useState(0);
-  const [tokensSavedPercent, setTokensSavedPercent] = useState('0.0');
-  const [savedDollarsCount, setSavedDollarsCount] = useState('0.00');
 
   // Slider State (for when sandbox is idle)
   const [sliderSizeMB, setSliderSizeMB] = useState(1.2);
-
-  // Auto-calculated Slider Stats
-  const sliderRawTokens = Math.round((sliderSizeMB * 1024 * 1024) / 4 * 14);
-  const sliderCleanTokens = Math.round((sliderSizeMB * 1024 * 1024) / 4 * 0.9);
-  const sliderPercentSaved = 93.6;
-  const sliderDollarsSaved = ((sliderRawTokens - sliderCleanTokens) / 1000000) * 3.00;
 
   // Tab definitions for the ecosystem section
   const tabs = [
@@ -298,6 +301,25 @@ export default function LandingPage() {
     return () => ctx.revert();
   }, []);
 
+  useEffect(() => {
+    const ctx = gsap.context(() => {
+      gsap.from('.desktop-feature-kicker', { opacity: 0, y: 20, duration: 0.7, ease: 'power3.out' });
+      gsap.from('.desktop-feature-title', { opacity: 0, y: 28, duration: 0.9, ease: 'power3.out', delay: 0.1 });
+      gsap.from('.desktop-feature-copy', { opacity: 0, y: 20, duration: 0.8, ease: 'power3.out', delay: 0.2 });
+      gsap.from('.desktop-feature-cta', { opacity: 0, y: 18, stagger: 0.12, duration: 0.6, ease: 'back.out(1.3)', delay: 0.35 });
+      gsap.from('.desktop-format-chip', { opacity: 0, scale: 0.85, stagger: 0.04, duration: 0.45, ease: 'back.out(1.5)', delay: 0.3 });
+      gsap.from('.desktop-card', { opacity: 0, y: 24, stagger: 0.1, duration: 0.65, ease: 'power3.out', delay: 0.35 });
+      gsap.from('.desktop-mock', { opacity: 0, scale: 0.92, rotation: -3, duration: 1, ease: 'back.out(1.2)', delay: 0.2 });
+
+      gsap.to('.desktop-orbit-a', { y: -14, duration: 2.4, ease: 'sine.inOut', yoyo: true, repeat: -1 });
+      gsap.to('.desktop-orbit-b', { y: 12, duration: 2.8, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: 0.4 });
+      gsap.to('.desktop-orbit-c', { x: -10, y: -8, duration: 3.2, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: 0.7 });
+      gsap.to('.desktop-scan-line', { xPercent: 110, duration: 2.8, repeat: -1, ease: 'none' });
+    }, desktopSectionRef);
+
+    return () => ctx.revert();
+  }, []);
+
   // Client-Side File Drop & Transmutation Engine
   const handleDrag = (e) => {
     e.preventDefault();
@@ -431,17 +453,9 @@ export default function LandingPage() {
     }
     rawTokens = Math.max(Math.round(cleanTokens * 1.6), rawTokens);
 
-    const savings = Math.min(99.6, Math.max(15, ((rawTokens - cleanTokens) / rawTokens) * 100));
-    
-    const rawCost = (rawTokens / 1000000) * 3.00;
-    const cleanCost = (cleanTokens / 1000000) * 3.00;
-    const dollarsSaved = Math.max(0.01, rawCost - cleanCost);
-
     setOutputMarkdown(mdText);
     setRawTokensCount(rawTokens);
     setCleanTokensCount(cleanTokens);
-    setTokensSavedPercent(savings.toFixed(1));
-    setSavedDollarsCount(dollarsSaved.toFixed(3));
     setHasAudited(true);
     setIsAnalyzing(false);
   };
@@ -489,6 +503,32 @@ export default function LandingPage() {
                 <strong>Raw files waste your AI limits on hidden formatting.</strong><br />
                 We instantly clean your documents so you can <strong>chat 14x longer</strong> and get faster answers.
               </p>
+
+              <div className="flex flex-col sm:flex-row gap-4 pt-2">
+                <a
+                  href={WINDOWS_DOWNLOAD_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center justify-center gap-3 border border-black bg-black text-white px-5 py-3 font-bold text-label-caps shadow-[4px_4px_0px_0px_#FF6B00] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[2px_2px_0px_0px_#FF6B00] transition-all duration-150"
+                >
+                  <span className="material-symbols-outlined text-base">download</span>
+                  DOWNLOAD FOR WINDOWS
+                </a>
+                <Link
+                  to="/docs"
+                  className="inline-flex items-center justify-center gap-3 border border-black bg-[#F4F4F0] text-black px-5 py-3 font-bold text-label-caps hover:bg-black hover:text-white transition-colors duration-150"
+                >
+                  <span className="material-symbols-outlined text-base">computer</span>
+                  SEE DESKTOP FEATURES
+                </Link>
+              </div>
+
+              <div className="border border-black bg-[#FDF4EB] p-4 max-w-2xl">
+                <div className="text-label-caps font-bold text-[#FF6B00] mb-2">NEW: WINDOWS DESKTOP APP</div>
+                <p className="text-body-md text-neutral-800 leading-relaxed">
+                  The web app stays perfect for fast browser conversions. The Windows desktop companion adds the broader Microsoft MarkItDown engine for ZIP, Outlook, image, audio, OCR, and other formats that do not fit cleanly into a browser-only flow.
+                </p>
+              </div>
             </div>
 
             {/* Simplified statistics grid (Swiss Brutalist) */}
@@ -818,6 +858,131 @@ export default function LandingPage() {
                <img src="/chrome.svg" className="absolute -top-8 -left-8 w-16 h-16 md:w-20 md:h-20 floating-icon-1 shadow-[4px_4px_0px_0px_#000] border-[3px] border-black bg-white rounded-full p-2 md:p-3" />
                <img src="/firefox.svg" className="absolute -bottom-6 -right-6 w-16 h-16 md:w-20 md:h-20 floating-icon-2 shadow-[4px_4px_0px_0px_#000] border-[3px] border-black bg-white rounded-full p-2 md:p-3" />
                <img src="/edge.svg" className="absolute -top-4 -right-10 w-12 h-12 md:w-16 md:h-16 floating-icon-3 shadow-[4px_4px_0px_0px_#000] border-[3px] border-black bg-white rounded-full p-2 md:p-2.5" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Windows Desktop Companion Section */}
+      <section className="px-6 py-24 border-b border-black bg-[#E7F0FF] text-black relative overflow-hidden" ref={desktopSectionRef}>
+        <div className="max-w-6xl mx-auto grid lg:grid-cols-2 gap-14 items-center relative z-10">
+          <div className="space-y-8">
+            <div className="desktop-feature-kicker text-label-caps inline-block border border-black px-3 py-1 bg-white shadow-[2px_2px_0px_0px_#000]">
+              [ WINDOWS DESKTOP COMPANION ]
+            </div>
+            <div className="space-y-5">
+              <h2 className="desktop-feature-title text-display-lg font-bold text-black">
+                The first desktop app in the MarkItDown stack.
+              </h2>
+              <p className="desktop-feature-copy text-body-lg leading-relaxed text-neutral-800 max-w-xl">
+                Keep the speed of the web app for common files, then step into the Windows companion when you need the full Microsoft MarkItDown engine. It uses the same account and synced history, but unlocks the extra local formats and plugin workflows the browser app cannot safely ship.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-3">
+              {desktopFormats.map((format) => (
+                <span key={format} className="desktop-format-chip border border-black bg-white px-3 py-2 text-[11px] font-mono font-bold tracking-[0.08em]">
+                  {format}
+                </span>
+              ))}
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-4">
+              {desktopFeatures.map((feature) => (
+                <div key={feature} className="desktop-card border border-black bg-white p-4 shadow-[3px_3px_0px_0px_#000]">
+                  <div className="flex items-start gap-3">
+                    <span className="material-symbols-outlined text-[#0A66FF] text-xl">check_circle</span>
+                    <p className="text-body-md text-neutral-800 leading-relaxed">{feature}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-4">
+              <a
+                href={WINDOWS_DOWNLOAD_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="desktop-feature-cta inline-flex items-center justify-center gap-3 border border-black bg-black text-white px-5 py-3 font-bold text-label-caps shadow-[4px_4px_0px_0px_#0A66FF] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[2px_2px_0px_0px_#0A66FF] transition-all duration-150"
+              >
+                <span className="material-symbols-outlined text-base">download</span>
+                DOWNLOAD FOR WINDOWS
+              </a>
+              <Link
+                to="/docs"
+                className="desktop-feature-cta inline-flex items-center justify-center gap-3 border border-black bg-white text-black px-5 py-3 font-bold text-label-caps hover:bg-black hover:text-white transition-colors duration-150"
+              >
+                <span className="material-symbols-outlined text-base">menu_book</span>
+                READ DESKTOP GUIDE
+              </Link>
+            </div>
+          </div>
+
+          <div className="flex justify-center lg:justify-end">
+            <div className="desktop-mock relative w-full max-w-[520px] border-4 border-black bg-white shadow-[12px_12px_0px_0px_#000] overflow-hidden">
+              <div className="border-b-4 border-black bg-[#F4F4F0] px-5 py-3 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <img src="/markitdown.png" alt="MarkItDown logo" className="w-8 h-8 border border-black bg-white p-1" />
+                  <div>
+                    <div className="text-[10px] font-mono font-bold tracking-[0.18em] text-neutral-500">WINDOWS_DESKTOP</div>
+                    <div className="text-headline-md font-bold leading-none">MarkItDown Local Engine</div>
+                  </div>
+                </div>
+                <span className="text-[10px] font-mono font-bold border border-black px-2 py-1 bg-[#DCEBFF]">SYNCED</span>
+              </div>
+
+              <div className="p-6 bg-[#F4F4F0] relative">
+                <div className="absolute inset-y-0 -left-1 w-16 bg-gradient-to-r from-white/0 via-[#0A66FF]/20 to-white/0 desktop-scan-line pointer-events-none" />
+                <div className="grid sm:grid-cols-[1.2fr_0.8fr] gap-5">
+                  <div className="border border-black bg-white p-4 min-h-[280px]">
+                    <div className="text-[10px] font-mono font-bold tracking-[0.18em] text-neutral-500 mb-4">CONVERSION_QUEUE</div>
+                    <div className="space-y-3">
+                      <div className="border border-black p-3 bg-[#FFF7EF]">
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="text-body-md font-bold truncate">Quarterly Deck.pptx</div>
+                            <div className="text-[10px] font-mono text-neutral-500">Slides + headings preserved</div>
+                          </div>
+                          <span className="text-[10px] font-mono font-bold border border-black px-2 py-1 bg-white">READY</span>
+                        </div>
+                      </div>
+                      <div className="border border-black p-3 bg-[#F7FBFF]">
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="text-body-md font-bold truncate">Support Inbox.msg</div>
+                            <div className="text-[10px] font-mono text-neutral-500">Desktop-only Outlook message path</div>
+                          </div>
+                          <span className="text-[10px] font-mono font-bold border border-black px-2 py-1 bg-white">PLUGIN</span>
+                        </div>
+                      </div>
+                      <div className="border border-black p-3 bg-[#FFF0F0]">
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="text-body-md font-bold truncate">Meeting Audio.mp3</div>
+                            <div className="text-[10px] font-mono text-neutral-500">Audio workflow with local tooling</div>
+                          </div>
+                          <span className="text-[10px] font-mono font-bold border border-black px-2 py-1 bg-white">EXTRA</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-4">
+                    <div className="desktop-orbit-a border border-black bg-white p-4 shadow-[4px_4px_0px_0px_#000]">
+                      <div className="text-[10px] font-mono font-bold tracking-[0.18em] text-neutral-500 mb-2">WHY_DESKTOP</div>
+                      <div className="text-body-md font-bold">Use the web app for fast common files. Use desktop for the full Windows engine.</div>
+                    </div>
+                    <div className="desktop-orbit-b border border-black bg-black text-white p-4 shadow-[4px_4px_0px_0px_#0A66FF]">
+                      <div className="text-[10px] font-mono font-bold tracking-[0.18em] text-[#8BB7FF] mb-2">FIRST_RELEASE</div>
+                      <div className="text-headline-md font-bold">Auth, sync, local conversion, OCR plugin path, and wider format coverage.</div>
+                    </div>
+                    <div className="desktop-orbit-c border border-black bg-[#FFF7EF] p-4 shadow-[4px_4px_0px_0px_#000]">
+                      <div className="text-[10px] font-mono font-bold tracking-[0.18em] text-neutral-500 mb-2">SAME_ACCOUNT</div>
+                      <div className="text-body-md font-bold">Sign in with the same web app account and keep conversion history together.</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>

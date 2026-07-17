@@ -9,7 +9,7 @@ def main():
     file_path = os.path.abspath(sys.argv[1])
     if not os.path.isfile(file_path): raise FileNotFoundError(file_path)
     started = time.perf_counter()
-    result = MarkItDown(enable_plugins=False).convert_local(file_path)
+    result = MarkItDown(enable_plugins=True).convert_local(file_path)
     print(json.dumps({'markdown': result.text_content, 'pageCount': None, 'processingTimeMs': round((time.perf_counter() - started) * 1000)}))
 
 if __name__ == '__main__':
