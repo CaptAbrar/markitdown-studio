@@ -32,6 +32,9 @@ export default function ConverterPage() {
 
   const [selectedResultIndex, setSelectedResultIndex] = useState(0)
   const isDesktop = isDesktopEngine()
+  const pageClassName = isDesktop
+    ? 'flex-grow w-full'
+    : 'flex-grow w-full max-w-[1024px] mx-auto px-md py-xl md:py-xxl'
 
   // Processing State
   if (state === 'processing') {
@@ -50,9 +53,9 @@ export default function ConverterPage() {
     const activeResult = results[selectedResultIndex]
 
     return (
-      <main className="flex-grow w-full max-w-[1024px] mx-auto px-md py-xl md:py-xxl">
+      <main className={pageClassName}>
         {/* Title */}
-        <div className="mb-xl border-t border-primary pt-sm">
+        <div className={`${isDesktop ? 'p-md border-b border-primary' : 'mb-xl border-t border-primary pt-sm'}`}>
           <h1 className="text-headline-lg text-primary">CONVERSION RESULTS</h1>
         </div>
 
@@ -76,7 +79,7 @@ export default function ConverterPage() {
         )}
 
         {/* 2-Column Layout */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-gutter items-start">
+        <div className={`grid grid-cols-1 md:grid-cols-12 items-start ${isDesktop ? 'gap-0 p-md' : 'gap-gutter'}`}>
           {/* Left Column: File List & Details */}
           <div className="md:col-span-4 flex flex-col gap-md">
             <h2 className="text-label-caps text-secondary mb-xs">PROCESSED FILES ({results.length})</h2>
@@ -144,7 +147,7 @@ export default function ConverterPage() {
         {!isDesktop && <LLMSendButtons results={results} />}
 
         {/* Bottom Action Area */}
-        <div className="mt-xl border-t border-primary pt-xl flex flex-col sm:flex-row justify-end gap-md">
+        <div className={`${isDesktop ? 'border-t border-primary p-md' : 'mt-xl border-t border-primary pt-xl'} flex flex-col sm:flex-row justify-end gap-md`}>
           {results.filter(r => !r.error && r.markdown).length > 1 && (
             <button
               onClick={() => downloadAllAsZip(results)}
@@ -170,9 +173,9 @@ export default function ConverterPage() {
 
   // Default: Upload State (idle | file-selected | error)
   return (
-    <main className="flex-grow w-full max-w-[1024px] mx-auto px-md py-xl md:py-xxl">
+    <main className={pageClassName}>
       {/* Header */}
-      <header className="mb-xl">
+      <header className={`${isDesktop ? 'p-md border-b border-primary' : 'mb-xl'}`}>
         <h1 className="text-headline-lg text-primary mb-md">Markdown Converter For LLMS</h1>
         <div className="w-full h-[1px] bg-primary" />
       </header>
@@ -202,13 +205,13 @@ export default function ConverterPage() {
       )}
 
       {/* Drop Zone */}
-      <section className="mb-xl">
+      <section className={isDesktop ? 'p-md' : 'mb-xl'}>
         <DropZone onFileSelect={selectFiles} disabled={false} />
       </section>
 
       {/* Selected Files Info */}
       {files && files.length > 0 && state === 'file-selected' && (
-        <section className="mb-lg space-y-sm">
+        <section className={`${isDesktop ? 'px-md pb-md' : 'mb-lg'} space-y-sm`}>
           <h2 className="text-label-caps text-secondary">SELECTED FILES ({files.length})</h2>
           <div className="flex flex-col gap-sm">
             {files.map((f, idx) => (
@@ -234,7 +237,7 @@ export default function ConverterPage() {
       )}
 
       {/* Action Area */}
-      <section className="flex justify-end mt-lg">
+      <section className={`${isDesktop ? 'border-t border-primary p-md' : 'mt-lg'} flex justify-end`}>
         <button
           onClick={convert}
           disabled={state !== 'file-selected' || files.length === 0}
@@ -255,6 +258,7 @@ export default function ConverterPage() {
 }
 
 function DesktopSetupGuide() {
+  const [copiedCommand, setCopiedCommand] = useState('')
   const setupItems = [
     {
       icon: 'terminal',
@@ -278,9 +282,23 @@ function DesktopSetupGuide() {
       command: 'winget install Gyan.FFmpeg',
     },
   ]
+  const copyCommand = async (command) => {
+    try {
+      await navigator.clipboard.writeText(command)
+    } catch {
+      const textarea = document.createElement('textarea')
+      textarea.value = command
+      document.body.appendChild(textarea)
+      textarea.select()
+      document.execCommand('copy')
+      document.body.removeChild(textarea)
+    }
+    setCopiedCommand(command)
+    setTimeout(() => setCopiedCommand(''), 1600)
+  }
 
   return (
-    <section className="mb-lg border border-primary bg-[#F4F4F0]">
+    <section className="border-b border-primary bg-[#F4F4F0]">
       <div className="border-b border-primary p-md flex flex-col md:flex-row md:items-center md:justify-between gap-sm">
         <div>
           <div className="text-label-caps text-secondary mb-xs">DESKTOP ENGINE SETUP</div>
@@ -298,9 +316,7 @@ function DesktopSetupGuide() {
             </div>
             <h3 className="text-label-caps text-primary mb-xs">{item.title}</h3>
             <p className="text-body-md text-secondary mb-md">{item.body}</p>
-            <pre className="overflow-x-auto border border-primary bg-white p-sm">
-              <code className="text-code-sm text-primary whitespace-pre">{item.command}</code>
-            </pre>
+            <CommandBox command={item.command} copied={copiedCommand === item.command} onCopy={copyCommand} />
           </div>
         ))}
       </div>
@@ -311,9 +327,7 @@ function DesktopSetupGuide() {
           <p className="text-body-md text-secondary mb-sm">
             If Tesseract was installed somewhere custom, set <code className="text-code-sm text-primary">TESSERACT_CMD</code> before opening the app.
           </p>
-          <pre className="overflow-x-auto bg-[#F4F4F0] border border-primary p-sm">
-            <code className="text-code-sm text-primary whitespace-pre">$env:TESSERACT_CMD="C:\Program Files\Tesseract-OCR\tesseract.exe"</code>
-          </pre>
+          <CommandBox command={'$env:TESSERACT_CMD="C:\\Program Files\\Tesseract-OCR\\tesseract.exe"'} copied={copiedCommand === '$env:TESSERACT_CMD="C:\\Program Files\\Tesseract-OCR\\tesseract.exe"'} onCopy={copyCommand} />
         </div>
         <div className="border border-primary bg-white p-sm">
           <div className="text-label-caps text-primary mb-xs">Supported desktop extras</div>
@@ -323,5 +337,27 @@ function DesktopSetupGuide() {
         </div>
       </div>
     </section>
+  )
+}
+
+function CommandBox({ command, copied, onCopy }) {
+  return (
+    <div className="border border-primary bg-white">
+      <div className="flex items-center justify-between border-b border-primary bg-[#F4F4F0] px-sm py-xs gap-sm">
+        <span className="text-label-caps text-secondary">COMMAND</span>
+        <button
+          type="button"
+          onClick={() => onCopy(command)}
+          className="inline-flex items-center gap-xs border border-primary bg-white px-xs py-[2px] text-label-caps text-primary hover:bg-primary hover:text-on-primary transition-colors"
+          aria-label="Copy command"
+        >
+          <span className="material-symbols-outlined text-[14px]">{copied ? 'check' : 'content_copy'}</span>
+          {copied ? 'COPIED' : 'COPY'}
+        </button>
+      </div>
+      <pre className="max-h-[116px] overflow-auto custom-scrollbar p-sm">
+        <code className="block text-code-sm text-primary whitespace-pre-wrap break-words leading-relaxed">{command}</code>
+      </pre>
+    </div>
   )
 }

@@ -248,6 +248,7 @@ const result = await convertFile(file)
 }
 
 function DesktopAppDocs() {
+  const [copiedCommand, setCopiedCommand] = useState('')
   const formats = ['PDF', 'DOCX', 'PPTX', 'XLSX/XLS', 'CSV', 'JSON', 'XML', 'HTML', 'TXT/MD', 'EPUB', 'ZIP', 'Outlook MSG', 'Images: JPG/JPEG/PNG/GIF/BMP/TIFF/WEBP', 'Audio: MP3/WAV/M4A']
   const features = [
     'Same Supabase account, auth, and synced history as the web app',
@@ -278,6 +279,20 @@ function DesktopAppDocs() {
       command: 'winget install Gyan.FFmpeg',
     },
   ]
+  const copyCommand = async (command) => {
+    try {
+      await navigator.clipboard.writeText(command)
+    } catch {
+      const textarea = document.createElement('textarea')
+      textarea.value = command
+      document.body.appendChild(textarea)
+      textarea.select()
+      document.execCommand('copy')
+      document.body.removeChild(textarea)
+    }
+    setCopiedCommand(command)
+    setTimeout(() => setCopiedCommand(''), 1600)
+  }
 
   return (
     <article className="max-w-4xl">
@@ -366,9 +381,7 @@ function DesktopAppDocs() {
                 <h3 className="text-label-caps text-primary">{step.title}</h3>
               </div>
               <p className="text-body-md text-secondary mb-md">{step.body}</p>
-              <pre className="overflow-x-auto border border-primary p-sm bg-surface-container-lowest">
-                <code className="text-code-sm text-primary whitespace-pre">{step.command}</code>
-              </pre>
+              <CommandBox command={step.command} copied={copiedCommand === step.command} onCopy={copyCommand} />
             </div>
           ))}
         </div>
@@ -400,6 +413,28 @@ function DesktopAppDocs() {
         </div>
       </section>
     </article>
+  )
+}
+
+function CommandBox({ command, copied, onCopy }) {
+  return (
+    <div className="border border-primary bg-white">
+      <div className="flex items-center justify-between border-b border-primary bg-surface-container-lowest px-sm py-xs gap-sm">
+        <span className="text-label-caps text-secondary">COMMAND</span>
+        <button
+          type="button"
+          onClick={() => onCopy(command)}
+          className="inline-flex items-center gap-xs border border-primary bg-white px-xs py-[2px] text-label-caps text-primary hover:bg-primary hover:text-on-primary transition-colors"
+          aria-label="Copy command"
+        >
+          <span className="material-symbols-outlined text-[14px]">{copied ? 'check' : 'content_copy'}</span>
+          {copied ? 'COPIED' : 'COPY'}
+        </button>
+      </div>
+      <pre className="max-h-[132px] overflow-auto custom-scrollbar p-sm">
+        <code className="block text-code-sm text-primary whitespace-pre-wrap break-words leading-relaxed">{command}</code>
+      </pre>
+    </div>
   )
 }
 
