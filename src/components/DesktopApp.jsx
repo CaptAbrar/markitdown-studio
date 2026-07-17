@@ -38,6 +38,14 @@ function readCallback(url) {
   return { accessToken, refreshToken }
 }
 
+function DesktopCopyright({ inverted = false }) {
+  return (
+    <div className={`text-label-caps ${inverted ? 'text-[#F4F4F0]' : 'text-primary'} tracking-[0.14em]`}>
+      © 2026 NEOSPARKX. ALL RIGHTS RESERVED.
+    </div>
+  )
+}
+
 function DesktopLogin() {
   const [status, setStatus] = useState('idle')
   const [error, setError] = useState('')
@@ -84,12 +92,15 @@ function DesktopLogin() {
     <main className="min-h-screen bg-[#101010] text-[#F4F4F0] flex items-stretch">
       <section className="hidden lg:flex lg:w-[46%] p-xxl flex-col justify-between border-r border-[#454545]">
         <div>
-          <div className="text-label-caps text-[#9B9B94] mb-xl">MAKEITMARK / DESKTOP</div>
+          <div className="text-label-caps text-[#9B9B94] mb-xl">MARKITDOWN / DESKTOP</div>
           <h1 className="text-[clamp(42px,5vw,78px)] leading-[0.92] tracking-[-0.06em] font-bold max-w-lg">MARKITDOWN NOW ON<br />YOUR MACHINE .</h1>
         </div>
-        <p className="text-body-md text-[#B9B9B2] max-w-sm">A focused workspace for turning files into clean Markdown with the Microsoft MarkItDown engine.</p>
+        <div className="space-y-lg">
+          <p className="text-body-md text-[#B9B9B2] max-w-sm">A focused workspace for turning files into clean Markdown with the Microsoft MarkItDown engine.</p>
+          <DesktopCopyright inverted />
+        </div>
       </section>
-      <section className="flex-1 bg-[#F4F4F0] text-primary flex items-center justify-center p-lg md:p-xxl">
+      <section className="relative flex-1 bg-[#F4F4F0] text-primary flex items-center justify-center p-lg md:p-xxl">
         <div className="w-full max-w-[430px]">
           <div className="text-label-caps text-secondary mb-md">DESKTOP WORKSPACE</div>
           <h2 className="text-display-lg-mobile md:text-display-lg mb-md">SIGN IN IN YOUR BROWSER</h2>
@@ -107,6 +118,9 @@ function DesktopLogin() {
             )}
             <p className="text-code-sm text-secondary mt-lg">SECURE HANDOFF · STATE VALIDATED · SESSION SECURITY VERIFIED.</p>
           </div>
+        </div>
+        <div className="absolute bottom-lg left-lg md:bottom-xxl md:left-xxl lg:hidden">
+          <DesktopCopyright />
         </div>
       </section>
     </main>
@@ -157,6 +171,9 @@ function DesktopShell({ children }) {
           </div>
         </header>
         <main className="flex-1 overflow-y-auto custom-scrollbar">{children}</main>
+        <footer className="shrink-0 border-t border-primary bg-[#F4F4F0] px-md md:px-lg py-lg">
+          <DesktopCopyright />
+        </footer>
       </div>
     </div>
   )
