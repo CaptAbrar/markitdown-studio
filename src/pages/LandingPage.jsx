@@ -11,7 +11,7 @@ const desktopFeatures = [
   'Official Microsoft MarkItDown Python engine',
   'Windows desktop file picker and drag-and-drop flow',
   'Same Supabase account, auth, and synced history as web',
-  'Installed OCR plugin support',
+  'Free local Tesseract OCR for images',
   'Optional Azure and FFmpeg-backed workflows',
 ];
 
@@ -974,7 +974,7 @@ export default function LandingPage() {
                     </div>
                     <div className="desktop-orbit-b border border-black bg-black text-white p-4 shadow-[4px_4px_0px_0px_#0A66FF]">
                       <div className="text-[10px] font-mono font-bold tracking-[0.18em] text-[#8BB7FF] mb-2">FIRST_RELEASE</div>
-                      <div className="text-headline-md font-bold">Auth, sync, local conversion, OCR plugin path, and wider format coverage.</div>
+                      <div className="text-headline-md font-bold">Auth, sync, local conversion, Tesseract OCR, and wider format coverage.</div>
                     </div>
                     <div className="desktop-orbit-c border border-black bg-[#FFF7EF] p-4 shadow-[4px_4px_0px_0px_#000]">
                       <div className="text-[10px] font-mono font-bold tracking-[0.18em] text-neutral-500 mb-2">SAME_ACCOUNT</div>

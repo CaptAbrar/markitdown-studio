@@ -88,14 +88,14 @@ The Electron build reuses this React UI and the same Supabase project. In deskto
 
 The web app is still the fastest option for common browser-supported conversions. It runs entirely in the browser and is great for PDF, DOCX, PPTX, XLSX/XLS, CSV, JSON, XML, HTML, TXT/MD, and EPUB workflows.
 
-The desktop app is an extra companion for users who need the broader Microsoft MarkItDown Python engine. Microsoft MarkItDown supports more conversion paths than the browser implementation can safely ship, including ZIP files, Outlook messages, images, audio, optional OCR plugins, and cloud-assisted Azure conversion options. The desktop app keeps the same account, Supabase auth, and synced conversion history, but lets the converter run locally on Windows with the Python package and installed plugins.
+The desktop app is an extra companion for users who need the broader Microsoft MarkItDown Python engine. Microsoft MarkItDown supports more conversion paths than the browser implementation can safely ship, including ZIP files, Outlook messages, image OCR, audio, optional plugins, and cloud-assisted Azure conversion options. The desktop app keeps the same account, Supabase auth, and synced conversion history, but lets the converter run locally on Windows with the Python package and installed tools.
 
 Use the desktop app when:
 - You need a file type from the Microsoft MarkItDown repo that the web app does not support.
 - You want the official Python MarkItDown engine instead of the browser fallback converters.
 - You want desktop file picker and drag-and-drop workflows for local documents.
 - You want your conversion history to stay synced with the same web account.
-- You are converting files that need installed Python extras, plugins, OCR, or FFmpeg-backed audio handling.
+- You are converting files that need installed Python extras, local OCR, or FFmpeg-backed audio handling.
 
 ### New user desktop walkthrough
 
@@ -112,11 +112,55 @@ Use the desktop app when:
 
 Raw source files remain on the local machine. The app stores conversion metadata and Markdown output in the existing Supabase-backed history, matching the current web app behavior.
 
-Prerequisites for development:
-- Node.js 18+
-- Python 3.10+
-- `python -m pip install "markitdown[all]" markitdown-ocr openai`
-- FFmpeg on `PATH` is recommended for audio conversion support.
+### What Windows users need installed
+
+The current Electron build ships the desktop UI and Python worker script, but not a full embedded Python runtime. That means every Windows machine running the desktop app still needs these local prerequisites:
+
+- Node.js 18+ for development workflows
+- Python 3.10 or newer, added to `PATH`
+- Python packages:
+  - `py -m pip install "markitdown[all]" pillow pytesseract`
+- Optional but recommended:
+  - FFmpeg on `PATH` for audio conversion support
+  - Tesseract OCR on `PATH` for free local image OCR
+
+### Local OCR setup for the desktop app
+
+The desktop app uses free local Tesseract OCR for standalone image files. No LLM API key is required.
+
+```powershell
+# 1. Install the Python wrapper
+py -m pip install pillow pytesseract
+
+# 2. Install Tesseract OCR for Windows
+winget install --id tesseract-ocr.tesseract --exact
+
+# 3. Verify it if it is on PATH
+tesseract --version
+
+# 4. If Tesseract is not on PATH, point the app to it before launch
+$env:TESSERACT_CMD="C:\Program Files\Tesseract-OCR\tesseract.exe"
+
+# Optional language/config overrides
+$env:TESSERACT_LANG="eng"
+$env:TESSERACT_CONFIG="--oem 3 --psm 6"
+
+npm run dev:electron
+```
+
+The worker also checks the normal Windows install folders automatically, so `TESSERACT_CMD` is only needed when Tesseract was installed somewhere custom.
+
+What this enables:
+
+- Standalone image OCR for `.jpg`, `.jpeg`, `.png`, `.gif`, `.bmp`, `.tif`, `.tiff`, and `.webp`
+- Local OCR with no network calls and no API key
+- Optional multilingual OCR when the matching Tesseract language data is installed and `TESSERACT_LANG` is set
+
+Without Tesseract installed:
+
+- Standard MarkItDown conversions still work
+- Standalone image files fail with a clear setup error
+- The app tells the user to install Tesseract or set `TESSERACT_CMD`
 
 Run the desktop app with `npm run dev:electron`. Build a Windows installer with `npm run build:electron`.
 

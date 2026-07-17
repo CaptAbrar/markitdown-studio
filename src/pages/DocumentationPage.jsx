@@ -89,7 +89,7 @@ function GettingStarted() {
         </p>
         <div className="border border-primary p-md bg-surface-container-lowest">
           <p className="text-body-md text-secondary">
-            Need more than the browser-safe set? The Windows desktop companion reuses the same account and synced history, but runs the broader Microsoft MarkItDown Python engine for extra local formats like ZIP, Outlook messages, images, audio, and plugin-powered OCR workflows.
+            Need more than the browser-safe set? The Windows desktop companion reuses the same account and synced history, but runs the broader Microsoft MarkItDown Python engine for extra local formats like ZIP, Outlook messages, images, audio, and free local Tesseract OCR workflows.
           </p>
         </div>
       </section>
@@ -248,13 +248,35 @@ const result = await convertFile(file)
 }
 
 function DesktopAppDocs() {
-  const formats = ['PDF', 'DOCX', 'PPTX', 'XLSX/XLS', 'CSV', 'JSON', 'XML', 'HTML', 'TXT/MD', 'EPUB', 'ZIP', 'Outlook MSG', 'Images', 'Audio']
+  const formats = ['PDF', 'DOCX', 'PPTX', 'XLSX/XLS', 'CSV', 'JSON', 'XML', 'HTML', 'TXT/MD', 'EPUB', 'ZIP', 'Outlook MSG', 'Images: JPG/JPEG/PNG/GIF/BMP/TIFF/WEBP', 'Audio: MP3/WAV/M4A']
   const features = [
     'Same Supabase account, auth, and synced history as the web app',
     'Microsoft MarkItDown Python engine running locally on Windows',
     'Multi-file drag and drop with desktop file picker support',
-    'OCR plugin path through markitdown-ocr',
+    'Free local image OCR through Tesseract, no LLM API key required',
     'Optional FFmpeg and Azure-assisted workflows when installed',
+  ]
+  const installSteps = [
+    {
+      title: 'Install Python Packages',
+      body: 'Required for the desktop Python worker and Microsoft MarkItDown engine.',
+      command: 'py -m pip install -r python/requirements.txt',
+    },
+    {
+      title: 'Install Tesseract OCR',
+      body: 'Required only for standalone image OCR. No API key or cloud OCR service is needed.',
+      command: 'winget install --id tesseract-ocr.tesseract --exact',
+    },
+    {
+      title: 'Verify Or Set OCR Path',
+      body: 'The app auto-detects the normal install folder. Use TESSERACT_CMD only for custom install locations.',
+      command: 'tesseract --version\n$env:TESSERACT_CMD="C:\\Program Files\\Tesseract-OCR\\tesseract.exe"',
+    },
+    {
+      title: 'Install FFmpeg',
+      body: 'Optional. Add this when audio conversion is needed.',
+      command: 'winget install Gyan.FFmpeg',
+    },
   ]
 
   return (
@@ -274,7 +296,7 @@ function DesktopAppDocs() {
           </div>
           <div className="space-y-md flex-1">
             <p className="text-body-md text-secondary">
-              The web app stays best for fast browser-based conversions. The Windows app is there for the formats and local integrations that do not fit cleanly inside a browser-only pipeline. It keeps the same product account and history, but runs the Python engine with installed plugins on your machine.
+              The web app stays best for fast browser-based conversions. The Windows app is there for the formats and local tools that do not fit cleanly inside a browser-only pipeline. It keeps the same product account and history, but runs the Python engine and local OCR/audio tooling on your machine.
             </p>
             <div className="flex flex-col sm:flex-row gap-md">
               <a
@@ -327,10 +349,54 @@ function DesktopAppDocs() {
 3. Open New Conversion
 4. Drag local files into the app
 5. Convert with the Microsoft MarkItDown engine
-6. Review, download, or send the markdown output
+6. Review, copy, download, or bundle the markdown output
 7. Find synced records later in History`}
             </code>
           </pre>
+        </div>
+      </section>
+
+      <section className="mb-xl">
+        <div className="text-label-caps text-secondary mb-md">WINDOWS INSTALLATION CHECKLIST</div>
+        <div className="grid md:grid-cols-2 gap-md">
+          {installSteps.map((step, index) => (
+            <div key={step.title} className="border border-primary p-md bg-white">
+              <div className="flex items-center gap-sm mb-sm">
+                <span className="text-code-sm border border-primary px-xs py-[2px] bg-surface-container-lowest">{String(index + 1).padStart(2, '0')}</span>
+                <h3 className="text-label-caps text-primary">{step.title}</h3>
+              </div>
+              <p className="text-body-md text-secondary mb-md">{step.body}</p>
+              <pre className="overflow-x-auto border border-primary p-sm bg-surface-container-lowest">
+                <code className="text-code-sm text-primary whitespace-pre">{step.command}</code>
+              </pre>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="mb-xl border border-primary p-md bg-surface-container-lowest">
+        <div className="text-label-caps text-secondary mb-md border-b border-secondary pb-xs">
+          OCR AND LOCAL TOOLING BEHAVIOR
+        </div>
+        <div className="grid md:grid-cols-3 gap-md">
+          <div>
+            <div className="text-label-caps text-primary mb-xs">IMAGE OCR</div>
+            <p className="text-body-md text-secondary">
+              Standalone image files run through local Tesseract OCR. Files stay on the user&apos;s machine and no LLM API key is needed.
+            </p>
+          </div>
+          <div>
+            <div className="text-label-caps text-primary mb-xs">MISSING TESSERACT</div>
+            <p className="text-body-md text-secondary">
+              Normal MarkItDown conversions still work. Standalone image OCR shows a setup error until Tesseract is installed or <code className="text-code-sm text-primary">TESSERACT_CMD</code> points to <code className="text-code-sm text-primary">tesseract.exe</code>.
+            </p>
+          </div>
+          <div>
+            <div className="text-label-caps text-primary mb-xs">AUDIO SUPPORT</div>
+            <p className="text-body-md text-secondary">
+              Audio conversion depends on FFmpeg. If FFmpeg is missing, document and image conversion still work normally.
+            </p>
+          </div>
         </div>
       </section>
     </article>

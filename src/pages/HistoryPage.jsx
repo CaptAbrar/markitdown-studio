@@ -4,6 +4,7 @@ import { formatFileSize, formatDate, downloadMarkdown } from '../lib/utils'
 import { useNavigate } from 'react-router-dom'
 import LLMSendButtons from '../components/LLMSendButtons'
 import { useSEO } from '../hooks/useSEO'
+import { isDesktopEngine } from '../lib/supportedFormats'
 
 export default function HistoryPage() {
   useSEO({
@@ -13,6 +14,7 @@ export default function HistoryPage() {
   })
   const { conversions, loading, page, totalPages, nextPage, prevPage, deleteHistoryItem } = useConversionHistory()
   const navigate = useNavigate()
+  const isDesktop = isDesktopEngine()
 
   // Map historical conversions to standard results structure for LLMSendButtons
   const llmResults = useMemo(() => {
@@ -173,7 +175,7 @@ export default function HistoryPage() {
       )}
 
       {/* Branded Send to LLM buttons */}
-      {!loading && conversions.length > 0 && (
+      {!isDesktop && !loading && conversions.length > 0 && (
         <div className="mt-md">
           <LLMSendButtons results={llmResults} />
         </div>
