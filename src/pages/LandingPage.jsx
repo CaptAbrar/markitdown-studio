@@ -515,11 +515,11 @@ export default function LandingPage() {
                   DOWNLOAD FOR WINDOWS
                 </a>
                 <Link
-                  to="/docs"
+                  to="/login"
                   className="inline-flex items-center justify-center gap-3 border border-black bg-[#F4F4F0] text-black px-5 py-3 font-bold text-label-caps hover:bg-black hover:text-white transition-colors duration-150"
                 >
                   <span className="material-symbols-outlined text-base">computer</span>
-                  SEE DESKTOP FEATURES
+                  USE WEB FEATURES
                 </Link>
               </div>
 
