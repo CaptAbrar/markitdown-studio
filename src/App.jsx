@@ -14,6 +14,7 @@ import DocumentationPage from './pages/DocumentationPage'
 import PrivacyPage from './pages/PrivacyPage'
 import TermsPage from './pages/TermsPage'
 import LandingPage from './pages/LandingPage'
+import DownloadWindowsPage from './pages/DownloadWindowsPage'
 import DesktopApp from './components/DesktopApp'
 
 const isDesktop = Boolean(window.markitdown?.isElectron)
@@ -56,6 +57,8 @@ export default function App() {
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
             <Route path="/" element={<RootRoute />} />
+            <Route path="/download" element={<DownloadWindowsPage />} />
+            <Route path="/download/windows" element={<DownloadWindowsPage />} />
             <Route path="/history" element={<ProtectedRoute><HistoryPage /></ProtectedRoute>} />
             <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
             <Route path="/docs" element={<DocumentationPage />} />

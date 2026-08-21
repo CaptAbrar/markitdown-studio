@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useSEO } from '../hooks/useSEO'
 
 const NAV_ITEMS = [
@@ -10,7 +11,7 @@ const NAV_ITEMS = [
   { id: 'extensions', label: 'EXTENSIONS' },
 ]
 
-const WINDOWS_DOWNLOAD_URL = 'https://drive.google.com/file/d/1HeawiKTSQc0UCZJ4i3PaeTqF_bYRuQcS/view?usp=sharing'
+const WINDOWS_DOWNLOAD_URL = 'https://pub-743250f1de4e4e668d9799b3c3cb9334.r2.dev/MarkItDown%20Setup%201.0.0.exe'
 
 export default function DocumentationPage() {
   useSEO({
@@ -300,15 +301,13 @@ function DesktopAppDocs() {
               The web app stays best for fast browser-based conversions. The Windows app is there for the formats and local tools that do not fit cleanly inside a browser-only pipeline. It keeps the same product account and history, but runs a bundled local MarkItDown engine, Tesseract OCR, and FFmpeg tooling on your machine.
             </p>
             <div className="flex flex-col sm:flex-row gap-md">
-              <a
-                href={WINDOWS_DOWNLOAD_URL}
-                target="_blank"
-                rel="noopener noreferrer"
+              <Link
+                to="/download/windows"
                 className="inline-flex items-center justify-center gap-2 px-4 py-3 border border-primary bg-primary text-on-primary hover:bg-surface-container-lowest hover:text-primary transition-colors font-medium"
               >
                 <span className="material-symbols-outlined text-[18px]">download</span>
                 Download for Windows
-              </a>
+              </Link>
             </div>
           </div>
         </div>
