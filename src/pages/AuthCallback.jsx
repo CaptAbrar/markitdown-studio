@@ -9,92 +9,71 @@ export default function AuthCallback() {
   const [error, setError] = useState(null)
 
   useEffect(() => {
-    let isMounted = true
+    let settled = false
 
-    const handleCallback = async () => {
-      try {
-        // 1. Check for PKCE Authorization Code (?code=...)
-        const searchParams = new URLSearchParams(window.location.search)
-        const code = searchParams.get('code')
-        if (code) {
-          const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code)
-          if (exchangeError) throw exchangeError
-        }
+    const finish = (session) => {
+      if (settled) return
+      settled = true
 
-        // 2. Check for Implicit Flow Hash Fragment (#access_token=...&refresh_token=...)
-        const hash = window.location.hash
-        if (hash && hash.includes('access_token')) {
-          const hashParams = new URLSearchParams(hash.replace(/^#/, ''))
-          const accessToken = hashParams.get('access_token')
-          const refreshToken = hashParams.get('refresh_token')
-          if (accessToken && refreshToken) {
-            const { error: setSessionError } = await supabase.auth.setSession({
-              access_token: accessToken,
-              refresh_token: refreshToken,
-            })
-            if (setSessionError) {
-              console.warn('Set session warning:', setSessionError)
-            }
-          }
-        }
+      if (!session) {
+        navigate('/', { replace: true })
+        return
+      }
 
-        // 3. Retrieve verified session
-        const { data: { session }, error: sessionError } = await supabase.auth.getSession()
-        if (sessionError) throw sessionError
+      // Desktop companion handoff
+      if (redirectDesktopSession(session, { closeWindow: false })) {
+        setDesktopComplete(true)
+        closeDesktopHandoffWindow()
+        return
+      }
 
-        if (session) {
-          // If this session is for desktop companion app handoff
-          if (redirectDesktopSession(session, { closeWindow: false })) {
-            if (isMounted) setDesktopComplete(true)
-            closeDesktopHandoffWindow()
-            return
-          }
-
-          // Handle password recovery vs standard sign in
-          if (hash && hash.includes('type=recovery')) {
-            if (isMounted) navigate('/reset-password', { replace: true })
-          } else {
-            if (isMounted) navigate('/', { replace: true })
-          }
-        } else {
-          // If session is still resolving asynchronously, wait for onAuthStateChange
-          const { data: { subscription } } = supabase.auth.onAuthStateChange((event, newSession) => {
-            if (newSession && isMounted) {
-              subscription.unsubscribe()
-              if (redirectDesktopSession(newSession, { closeWindow: false })) {
-                setDesktopComplete(true)
-                closeDesktopHandoffWindow()
-                return
-              }
-              if (window.location.hash?.includes('type=recovery')) {
-                navigate('/reset-password', { replace: true })
-              } else {
-                navigate('/', { replace: true })
-              }
-            }
-          })
-
-          // Timeout fallback to ensure we never get stuck indefinitely
-          setTimeout(() => {
-            if (isMounted) {
-              subscription.unsubscribe()
-              navigate('/', { replace: true })
-            }
-          }, 2500)
-        }
-      } catch (err) {
-        console.error('Auth callback error:', err)
-        if (isMounted) {
-          setError(err.message || 'Authentication failed')
-          setTimeout(() => navigate('/login', { replace: true }), 2000)
-        }
+      // Password recovery link
+      const hash = window.location.hash
+      if (hash && hash.includes('type=recovery')) {
+        navigate('/reset-password', { replace: true })
+      } else {
+        navigate('/', { replace: true })
       }
     }
 
-    handleCallback()
+    // With detectSessionInUrl: true + flowType: 'implicit', Supabase will
+    // automatically parse the #access_token hash and fire SIGNED_IN.
+    // We just listen for it.
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
+        finish(session)
+      } else if (event === 'SIGNED_OUT') {
+        if (!settled) {
+          settled = true
+          navigate('/login', { replace: true })
+        }
+      }
+    })
+
+    // Also check if session already exists (e.g. page refresh)
+    supabase.auth.getSession().then(({ data: { session }, error: err }) => {
+      if (err) {
+        if (!settled) {
+          settled = true
+          setError(err.message)
+          setTimeout(() => navigate('/login', { replace: true }), 2000)
+        }
+        return
+      }
+      if (session) finish(session)
+    })
+
+    // Safety timeout so page never stays blank
+    const timeout = setTimeout(() => {
+      if (!settled) {
+        settled = true
+        navigate('/', { replace: true })
+      }
+    }, 5000)
 
     return () => {
-      isMounted = false
+      subscription.unsubscribe()
+      clearTimeout(timeout)
     }
   }, [navigate])
 
@@ -102,7 +81,7 @@ export default function AuthCallback() {
     return (
       <main className="flex-grow flex flex-col items-center justify-center px-md py-xl">
         <div className="border border-black bg-white p-8 max-w-sm w-full text-center shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-          <span className="material-symbols-outlined text-[36px] text-primary mb-sm">check_circle</span>
+          <span className="material-symbols-outlined text-[36px] text-primary mb-sm block">check_circle</span>
           <h1 className="text-headline-lg text-primary uppercase mb-sm">Desktop Login Complete</h1>
           <p className="text-body-md text-secondary font-mono text-[11px] uppercase tracking-widest">
             You can close this browser window.
@@ -116,10 +95,10 @@ export default function AuthCallback() {
     return (
       <main className="flex-grow flex flex-col items-center justify-center px-md py-xl">
         <div className="border border-black bg-white p-8 max-w-sm w-full text-center shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-          <span className="material-symbols-outlined text-[36px] text-red-600 mb-sm">error</span>
+          <span className="material-symbols-outlined text-[36px] text-red-600 mb-sm block">error</span>
           <h1 className="text-headline-lg text-primary uppercase mb-sm">Authentication Error</h1>
           <p className="text-body-md text-secondary text-sm mb-md">{error}</p>
-          <p className="text-code-md text-secondary text-xs">Redirecting to login...</p>
+          <p className="text-label-caps text-secondary">Redirecting to login...</p>
         </div>
       </main>
     )
