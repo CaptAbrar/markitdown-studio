@@ -5,7 +5,7 @@ import mammoth from 'mammoth';
 import * as XLSX from 'xlsx';
 import { useSEO } from '../hooks/useSEO';
 
-const WINDOWS_DOWNLOAD_URL = 'https://drive.google.com/file/d/1HeawiKTSQc0UCZJ4i3PaeTqF_bYRuQcS/view?usp=sharing';
+const WINDOWS_DOWNLOAD_URL = 'https://pub-743250f1de4e4e668d9799b3c3cb9334.r2.dev/MarkItDown%20Setup%201.0.0.exe';
 const desktopFormats = ['PDF', 'DOCX', 'PPTX', 'XLSX/XLS', 'CSV', 'JSON', 'XML', 'HTML', 'TXT/MD', 'EPUB', 'ZIP', 'Outlook MSG', 'Images', 'Audio'];
 const desktopFeatures = [
   'Bundled Microsoft MarkItDown engine',
@@ -505,15 +505,13 @@ export default function LandingPage() {
               </p>
 
               <div className="flex flex-col sm:flex-row gap-4 pt-2">
-                <a
-                  href={WINDOWS_DOWNLOAD_URL}
-                  target="_blank"
-                  rel="noreferrer"
+                <Link
+                  to="/download/windows"
                   className="inline-flex items-center justify-center gap-3 border border-black bg-black text-white px-5 py-3 font-bold text-label-caps shadow-[4px_4px_0px_0px_#FF6B00] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[2px_2px_0px_0px_#FF6B00] transition-all duration-150"
                 >
                   <span className="material-symbols-outlined text-base">download</span>
                   DOWNLOAD FOR WINDOWS
-                </a>
+                </Link>
                 <Link
                   to="/login"
                   className="inline-flex items-center justify-center gap-3 border border-black bg-[#F4F4F0] text-black px-5 py-3 font-bold text-label-caps hover:bg-black hover:text-white transition-colors duration-150"
@@ -899,15 +897,13 @@ export default function LandingPage() {
             </div>
 
             <div className="flex flex-col sm:flex-row gap-4">
-              <a
-                href={WINDOWS_DOWNLOAD_URL}
-                target="_blank"
-                rel="noreferrer"
+              <Link
+                to="/download/windows"
                 className="desktop-feature-cta inline-flex items-center justify-center gap-3 border border-black bg-black text-white px-5 py-3 font-bold text-label-caps shadow-[4px_4px_0px_0px_#0A66FF] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[2px_2px_0px_0px_#0A66FF] transition-all duration-150"
               >
                 <span className="material-symbols-outlined text-base">download</span>
                 DOWNLOAD FOR WINDOWS
-              </a>
+              </Link>
               <Link
                 to="/docs"
                 className="desktop-feature-cta inline-flex items-center justify-center gap-3 border border-black bg-white text-black px-5 py-3 font-bold text-label-caps hover:bg-black hover:text-white transition-colors duration-150"
