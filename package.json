@@ -15,7 +15,7 @@
         "zip-extension": "node scripts/package-extension.js",
         "dev:electron": "concurrently -k \"vite --host 127.0.0.1\" \"wait-on http://127.0.0.1:5173 && electron electron/main.cjs\"",
         "build:worker": "py -3.14 -m PyInstaller --noconfirm --onedir --name markitdown_worker --collect-data magika --collect-data markitdown --distpath runtime/worker --workpath .agents/pyinstaller-work --specpath .agents/pyinstaller-spec python/markitdown_worker.py",
-        "build:electron": "npm run build && electron-builder"
+        "build:electron": "cmd /C \"set VITE_ELECTRON=1 && vite build\" && electron-builder"
     },
     "dependencies": {
         "@supabase/supabase-js": "^2.106.2",

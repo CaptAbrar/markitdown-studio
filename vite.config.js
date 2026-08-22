@@ -3,7 +3,11 @@ import react from '@vitejs/plugin-react'
 
 import { cloudflare } from "@cloudflare/vite-plugin";
 
+const isElectron = process.env.VITE_ELECTRON === '1'
+
 export default defineConfig({
-  base: '/',
-  plugins: [react(), cloudflare()],
+  // Electron loads via file:// so needs relative paths (./)
+  // Cloudflare Workers need absolute paths (/)
+  base: isElectron ? './' : '/',
+  plugins: isElectron ? [react()] : [react(), cloudflare()],
 })
