@@ -33,6 +33,8 @@ MarkItDown Companion Extension.pem
 MarkItDown Companion Extension.crx
 MarkItDown Companion Extension.zip
 dist-extension/*
+_metadata/
+**/_metadata/
 
 # Electron build outputs
 release/

@@ -329,6 +329,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       handleFetchImageAsBase64(message, sendResponse)
       return true
 
+    case 'GET_COOKIE':
+      handleGetCookie(message, sendResponse)
+      return true
+
     case 'EXPORT_COMPLETE':
       // Just for badge/notification purposes
       break
@@ -416,7 +420,19 @@ function handleOpenCustomExport(message, sendResponse) {
   chrome.storage.local.set({
     markitdown_custom_export: { messages, metadata }
   }, () => {
+    if (chrome.runtime.lastError) {
+      console.error('[MarkItDown] Failed to store custom export data:', chrome.runtime.lastError)
+      sendResponse({ success: false, error: chrome.runtime.lastError.message })
+      return
+    }
+
     chrome.tabs.query({ url: previewUrl }, (tabs) => {
+      if (chrome.runtime.lastError) {
+        console.error('[MarkItDown] Tab query error:', chrome.runtime.lastError)
+        sendResponse({ success: false, error: chrome.runtime.lastError.message })
+        return
+      }
+
       if (tabs && tabs.length > 0) {
         // Tab exists! Focus/activate it
         const tab = tabs[0]
@@ -479,10 +495,11 @@ async function handleFetchImageAsBase64(message, sendResponse) {
       const contentType = response.headers.get('content-type') || 'image/png'
       const mimeType = contentType.split(';')[0].trim()
       
-      // Convert to base64 manually (no FileReader in service worker)
+      // Convert to base64 with chunking (fast and avoids call stack overflow)
       let binary = ''
-      for (let i = 0; i < uint8Array.length; i++) {
-        binary += String.fromCharCode(uint8Array[i])
+      const CHUNK = 8192
+      for (let i = 0; i < uint8Array.length; i += CHUNK) {
+        binary += String.fromCharCode.apply(null, uint8Array.subarray(i, i + CHUNK))
       }
       const base64 = `data:${mimeType};base64,${btoa(binary)}`
       
@@ -496,6 +513,25 @@ async function handleFetchImageAsBase64(message, sendResponse) {
   }
 }
 
+/**
+ * Retrieve session cookie value using extension's "cookies" permission
+ */
+function handleGetCookie(message, sendResponse) {
+  const { url, name } = message
+  if (!chrome.cookies) {
+    sendResponse({ success: false, error: 'cookies API not available' })
+    return
+  }
+
+  chrome.cookies.get({ url, name }, (cookie) => {
+    if (chrome.runtime.lastError) {
+      sendResponse({ success: false, error: chrome.runtime.lastError.message })
+    } else {
+      sendResponse({ success: true, value: cookie ? cookie.value : null })
+    }
+  })
+}
+
 // ===== Listen for messages from web pages (via content script bridge) =====
 chrome.runtime.onMessageExternal?.addListener((message, sender, sendResponse) => {
   if (message.type === 'MARKITDOWN_SAVE_FILES') {
@@ -504,18 +540,63 @@ chrome.runtime.onMessageExternal?.addListener((message, sender, sendResponse) =>
   }
 })
 
-// ===== Installation =====
-chrome.runtime.onInstalled.addListener(() => {
-  console.log('[MarkItDown Companion] Extension installed/updated.')
+// ===== Uninstall URL & Onboarding =====
+function setupUninstallURL() {
+  try {
+    const version = chrome.runtime.getManifest()?.version || '1.0.0'
+    const uninstallUrl = 'https://markitdown.neosparkx.com/thank-you?utm_source=extension_uninstall&v=' + encodeURIComponent(version)
+    if (chrome.runtime?.setUninstallURL) {
+      chrome.runtime.setUninstallURL(uninstallUrl, () => {
+        if (chrome.runtime.lastError) {
+          console.warn('[MarkItDown] Failed to set uninstall URL:', chrome.runtime.lastError)
+        } else {
+          console.log('[MarkItDown] Uninstall URL registered:', uninstallUrl)
+        }
+      })
+    }
+  } catch (err) {
+    console.warn('[MarkItDown] Error setting uninstall URL:', err)
+  }
+}
+
+// Register uninstall URL on service worker startup
+setupUninstallURL()
+
+// ===== Installation & Lifecycle =====
+chrome.runtime.onInstalled.addListener((details) => {
+  console.log('[MarkItDown Companion] Extension installed/updated, reason:', details?.reason)
   chrome.storage.local.set({
     savedFiles: [],
     tokenUsage: {},
   })
+  setupUninstallURL()
+
+  if (details?.reason === 'install') {
+    chrome.tabs.create({
+      url: chrome.runtime.getURL('welcome/welcome.html')
+    })
+  }
 })
 
 // ===== Offscreen Download Manager =====
 async function handleDownloadFile(message, sendResponse) {
-  const { content, filename, mimeType } = message
+  const { content, filename, mimeType, dataUrl } = message
+
+  // Direct download for data URLs (e.g. Base64 ZIP, DOCX, PNG)
+  if (dataUrl) {
+    try {
+      await chrome.downloads.download({
+        url: dataUrl,
+        filename: filename,
+        saveAs: true
+      })
+      sendResponse({ success: true })
+    } catch (err) {
+      console.error('DataURL download failed:', err)
+      sendResponse({ success: false, error: err.message })
+    }
+    return
+  }
 
   // Firefox Fallback: Use URL.createObjectURL directly since offscreen is not supported
   if (!chrome.offscreen) {

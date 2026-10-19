@@ -34,6 +34,100 @@
     return el
   }
 
+  function createDocSvg() {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    svg.setAttribute('width', '11')
+    svg.setAttribute('height', '11')
+    svg.setAttribute('viewBox', '0 0 24 24')
+    svg.setAttribute('fill', 'none')
+    svg.setAttribute('stroke', 'currentColor')
+    svg.setAttribute('stroke-width', '2')
+    svg.setAttribute('stroke-linecap', 'round')
+    svg.setAttribute('stroke-linejoin', 'round')
+    svg.style.flexShrink = '0'
+
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+    path.setAttribute('d', 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z')
+    const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polyline')
+    poly.setAttribute('points', '14 2 14 8 20 8')
+    const l1 = document.createElementNS('http://www.w3.org/2000/svg', 'line')
+    l1.setAttribute('x1', '16'); l1.setAttribute('y1', '13'); l1.setAttribute('x2', '8'); l1.setAttribute('y2', '13')
+    const l2 = document.createElementNS('http://www.w3.org/2000/svg', 'line')
+    l2.setAttribute('x1', '16'); l2.setAttribute('y1', '17'); l2.setAttribute('x2', '8'); l2.setAttribute('y2', '17')
+
+    svg.appendChild(path)
+    svg.appendChild(poly)
+    svg.appendChild(l1)
+    svg.appendChild(l2)
+    return svg
+  }
+
+  function createSlidersSvg() {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    svg.setAttribute('width', '11')
+    svg.setAttribute('height', '11')
+    svg.setAttribute('viewBox', '0 0 24 24')
+    svg.setAttribute('fill', 'none')
+    svg.setAttribute('stroke', 'currentColor')
+    svg.setAttribute('stroke-width', '2')
+    svg.setAttribute('stroke-linecap', 'round')
+    svg.setAttribute('stroke-linejoin', 'round')
+    svg.style.flexShrink = '0'
+
+    const lines = [
+      ['4', '21', '4', '14'],
+      ['4', '10', '4', '3'],
+      ['12', '21', '12', '12'],
+      ['12', '8', '12', '3'],
+      ['20', '21', '20', '16'],
+      ['20', '12', '20', '3'],
+      ['1', '14', '7', '14'],
+      ['9', '8', '15', '8'],
+      ['17', '16', '23', '16']
+    ]
+    lines.forEach(([x1, y1, x2, y2]) => {
+      const l = document.createElementNS('http://www.w3.org/2000/svg', 'line')
+      l.setAttribute('x1', x1); l.setAttribute('y1', y1); l.setAttribute('x2', x2); l.setAttribute('y2', y2)
+      svg.appendChild(l)
+    })
+    return svg
+  }
+
+  function createSparkleSvg() {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    svg.setAttribute('width', '11')
+    svg.setAttribute('height', '11')
+    svg.setAttribute('viewBox', '0 0 24 24')
+    svg.setAttribute('fill', 'currentColor')
+    svg.style.flexShrink = '0'
+
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+    path.setAttribute('d', 'M12 0L14.59 9.41L24 12L14.59 14.59L12 24L9.41 14.59L0 12L9.41 9.41L12 0Z')
+    svg.appendChild(path)
+    return svg
+  }
+
+  function createRefreshSvg() {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    svg.setAttribute('width', '11')
+    svg.setAttribute('height', '11')
+    svg.setAttribute('viewBox', '0 0 24 24')
+    svg.setAttribute('fill', 'none')
+    svg.setAttribute('stroke', 'currentColor')
+    svg.setAttribute('stroke-width', '2')
+    svg.setAttribute('stroke-linecap', 'round')
+    svg.setAttribute('stroke-linejoin', 'round')
+    svg.style.flexShrink = '0'
+
+    const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polyline')
+    poly.setAttribute('points', '23 4 23 10 17 10')
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+    path.setAttribute('d', 'M20.49 15a9 9 0 1 1-2.12-9.36L23 10')
+    svg.appendChild(poly)
+    svg.appendChild(path)
+    return svg
+  }
+
   const PLATFORM = 'gemini'
   const GEMINI_TOKEN_LIMIT = 1000000 // ~1M tokens for Gemini 1.5 Pro
   let usageLineEl = null
@@ -310,11 +404,41 @@
 
   // ===== Usage Bar =====
   function isDarkMode() {
+    // 1. Check explicit dark theme class / attributes
+    if (
+      document.documentElement.classList.contains('dark') ||
+      document.body.classList.contains('dark') ||
+      document.body.classList.contains('theme-dark') ||
+      document.body.classList.contains('bard-theme-dark') ||
+      document.querySelector('[data-theme="dark"], [data-mode="dark"]')
+    ) {
+      return true
+    }
+
+    // 2. Check explicit light class / attributes
+    if (
+      document.documentElement.classList.contains('light') ||
+      document.body.classList.contains('light') ||
+      document.body.classList.contains('theme-light') ||
+      document.querySelector('[data-theme="light"], [data-mode="light"]')
+    ) {
+      return false
+    }
+
+    // 3. System preference
     if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
       return true
     }
+
+    // 4. Background luminance check
     try {
-      const targets = [document.body, document.documentElement]
+      const targets = [
+        document.body, 
+        document.documentElement, 
+        document.querySelector('main'), 
+        document.querySelector('chat-window'),
+        document.querySelector('[class*="chat-window"]')
+      ]
       for (const el of targets) {
         if (!el) continue
         const bg = window.getComputedStyle(el).backgroundColor
@@ -325,12 +449,109 @@
             const g = parseInt(rgb[1], 10)
             const b = parseInt(rgb[2], 10)
             const brightness = (r * 299 + g * 587 + b * 114) / 1000
-            return brightness < 120
+            return brightness < 128
           }
         }
       }
     } catch (e) {}
-    return false
+
+    // Default to true (dark theme) for modern Gemini interface
+    return true
+  }
+
+  function getHostOrParent(el) {
+    if (!el) return null
+    if (el.parentElement) return el.parentElement
+    const root = typeof el.getRootNode === 'function' ? el.getRootNode() : null
+    if (root && root.host) return root.host
+    return null
+  }
+
+  function closestAcrossShadow(el, selector) {
+    let curr = el
+    while (curr && curr !== document && curr !== document.documentElement) {
+      if (typeof curr.matches === 'function' && curr.matches(selector)) {
+        return curr
+      }
+      curr = getHostOrParent(curr)
+    }
+    return null
+  }
+
+  function findGeminiChatbox(inputEl) {
+    if (!inputEl) return null
+
+    // 1. Look for known outer prompt card container elements across shadow boundaries
+    const knownOuterSelectors = [
+      '.bottom-container',
+      '[class*="bottom-container"]',
+      'chat-window-input',
+      '.chat-window-input-container',
+      '[class*="chat-window-input"]',
+      '.chat-input-container',
+      '[class*="chat-input-container"]',
+      'input-area-v2',
+      '.input-area-container',
+      '[class*="input-area-container"]',
+      'input-area',
+      '.input-area',
+      '[class*="input-area"]',
+      'form'
+    ]
+    for (const sel of knownOuterSelectors) {
+      const found = closestAcrossShadow(inputEl, sel)
+      if (found) return found
+    }
+
+    // 2. Ascend up the DOM tree across shadow boundaries to locate the outer prompt card that encloses
+    // both the typing field AND the action buttons (+ button, model picker, mic).
+    let curr = getHostOrParent(inputEl)
+    let bestCandidate = null
+
+    while (curr && curr !== document.body && curr !== document.documentElement) {
+      // Don't climb into the main conversation scroll area or whole page
+      const isHistoryOrMain = curr.tagName === 'MAIN' || 
+                              curr.getAttribute?.('role') === 'main' || 
+                              (curr.className && typeof curr.className === 'string' && (
+                                curr.className.includes('conversation') || 
+                                curr.className.includes('chat-history') ||
+                                curr.className.includes('infinite-scroll')
+                              ))
+      if (isHistoryOrMain) break
+
+      // Check if curr contains tools/action buttons or controls
+      const hasTools = curr.querySelector(
+        'button[aria-label*="tool"], button[aria-label*="Add"], button[aria-label*="prompt"], button[aria-label*="Mic"], [aria-label*="model"], [data-test-id*="model"], button[aria-label*="send"], button[aria-label*="Send"], [class*="speech"], [class*="mic"], mat-icon'
+      )
+
+      if (hasTools && (curr.contains(inputEl) || (inputEl.getRootNode && curr.contains(inputEl.getRootNode().host)))) {
+        bestCandidate = curr
+        // Check if curr has the large border radius of the prompt card
+        try {
+          const comp = window.getComputedStyle(curr)
+          const br = parseInt(comp.borderRadius, 10) || 0
+          if (br >= 16) {
+            return curr
+          }
+        } catch (e) {}
+      }
+
+      curr = getHostOrParent(curr)
+    }
+
+    if (bestCandidate) return bestCandidate
+
+    // 3. Fallback: parent of rich-textarea with substantial width
+    const richTextarea = closestAcrossShadow(inputEl, 'rich-textarea')
+    if (richTextarea && richTextarea.parentElement) {
+      let p = richTextarea.parentElement
+      while (p && p !== document.body && p.offsetWidth < 300) {
+        p = p.parentElement
+      }
+      if (p && p !== document.body) return p
+    }
+
+    return closestAcrossShadow(inputEl, 'form') || getHostOrParent(inputEl)
   }
 
   function injectUsageLine() {
@@ -341,6 +562,7 @@
 
     usageLineEl = document.createElement('div')
     usageLineEl.id = 'markitdown-usage-line'
+    usageLineEl.className = 'markitdown-overlay markitdown-unified-card gemini-theme'
 
     renderUsageLineHtml(0)
     setupUsageLineListeners()
@@ -354,64 +576,59 @@
 
     usageLineEl.replaceChildren();
 
-    const seg = createSafeElement('div', {
-      class: 'markitdown-inline-seg',
-      style: 'gap: 4px;'
+    // 1. Export Buttons Group on the Left
+    const exportGroup = createSafeElement('div', {
+      id: 'markitdown-export-group',
+      class: 'markitdown-export-group gemini-theme'
     }, [
-      createSafeElement('div', { class: 'markitdown-inline-row' }, [
-        createSafeElement('span', {
-          class: 'markitdown-inline-label',
-          style: 'font-size: 13px !important; font-weight: bold;'
-        }, ['GEMINI ( Estimated Token )']),
-        createSafeElement('span', {
-          class: 'markitdown-inline-pct',
-          style: 'font-size: 15px !important; font-weight: bold;'
-        }, [pctText])
-      ]),
-      createSafeElement('div', {
-        class: 'markitdown-inline-track',
-        style: 'height: 6px !important;'
-      }, [
-        createSafeElement('div', {
-          class: 'markitdown-inline-fill session-fill',
-          style: `width: ${fillWidth}%`
-        })
-      ]),
-      createSafeElement('div', {
-        class: 'markitdown-inline-reset',
-        style: 'color: var(--mid-fg); font-size: 12px !important; font-weight: 500;'
-      }, [`~${formatNumber(totalTokensEstimated)} / ~${formatNumber(GEMINI_TOKEN_LIMIT)} TOKENS ( Daily Limit )`])
+      createSafeElement('button', {
+        class: 'markitdown-export-btn gemini-btn',
+        id: 'markitdown-export-md'
+      }, [createDocSvg(), ' MD']),
+      createSafeElement('button', {
+        class: 'markitdown-export-btn gemini-btn',
+        id: 'markitdown-export-pdf'
+      }, [createDocSvg(), ' PDF']),
+      createSafeElement('button', {
+        class: 'markitdown-export-btn gemini-btn',
+        id: 'markitdown-export-custom'
+      }, [createSlidersSvg(), ' CUSTOM'])
     ]);
 
-    const refreshBtn = createSafeElement('button', {
-      class: 'markitdown-inline-refresh',
-      title: 'Refresh usage',
-      style: 'width: 24px; height: 24px;'
-    });
-    
-    // SVG element creation
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('width', '14');
-    svg.setAttribute('height', '14');
-    svg.setAttribute('viewBox', '0 0 12 12');
-    svg.setAttribute('fill', 'none');
+    // 2. Divider
+    const divider = createSafeElement('div', { class: 'markitdown-unified-divider' });
 
-    const path1 = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    path1.setAttribute('d', 'M11 6A5 5 0 1 1 6 1');
-    path1.setAttribute('stroke', 'currentColor');
-    path1.setAttribute('stroke-width', '1.7');
-    path1.setAttribute('stroke-linecap', 'round');
+    // 3. Telemetry segment on the Right
+    const telemetrySeg = createSafeElement('div', { class: 'markitdown-telemetry-seg gemini-usage' }, [
+      createSafeElement('div', { class: 'markitdown-telemetry-header' }, [
+        createSafeElement('div', { class: 'markitdown-telemetry-title', style: 'color: #8ab4f8;' }, [
+          createSparkleSvg(),
+          createSafeElement('span', {}, ['GEMINI (ESTIMATED)'])
+        ]),
+        createSafeElement('span', { class: 'markitdown-inline-pct-badge' }, [pctText])
+      ]),
+      createSafeElement('div', { class: 'markitdown-telemetry-track' }, [
+        createSafeElement('div', { class: 'markitdown-telemetry-fill gemini-fill', style: `width: ${fillWidth}%` })
+      ]),
+      createSafeElement('div', { class: 'markitdown-telemetry-subrow' }, [
+        createSafeElement('span', { class: 'markitdown-telemetry-subtext' }, [
+          `~${formatNumber(totalTokensEstimated)} / ~${formatNumber(GEMINI_TOKEN_LIMIT)} TOKENS · DAILY LIMIT`
+        ]),
+        createSafeElement('button', { class: 'markitdown-inline-refresh', title: 'Refresh usage' }, [createRefreshSvg()])
+      ])
+    ]);
 
-    const path2 = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    path2.setAttribute('d', 'M6 0.5 9.5 0 9.5 3.5Z');
-    path2.setAttribute('fill', 'currentColor');
+    usageLineEl.appendChild(exportGroup);
+    usageLineEl.appendChild(divider);
+    usageLineEl.appendChild(telemetrySeg);
 
-    svg.appendChild(path1);
-    svg.appendChild(path2);
-    refreshBtn.appendChild(svg);
-
-    usageLineEl.appendChild(seg);
-    usageLineEl.appendChild(refreshBtn);
+    // Bind export button listeners
+    const md = usageLineEl.querySelector('#markitdown-export-md');
+    const pdf = usageLineEl.querySelector('#markitdown-export-pdf');
+    const custom = usageLineEl.querySelector('#markitdown-export-custom');
+    if (md) md.addEventListener('click', () => exportChat('markdown'));
+    if (pdf) pdf.addEventListener('click', () => exportChat('pdf'));
+    if (custom) custom.addEventListener('click', () => openCustomExport());
   }
 
   function setupUsageLineListeners() {
@@ -433,40 +650,172 @@
     }
   }
 
+  function isValidGeminiInput(el) {
+    if (!el) return false
+
+    // If el has tag/attributes, ensure it is actually an editable input (reject select buttons/dropdowns)
+    if (el.tagName && el.tagName !== 'TEXTAREA' && el.tagName !== 'INPUT' && !el.isContentEditable && !el.hasAttribute?.('contenteditable')) {
+      return false
+    }
+
+    // If el is explicitly inside Gemini's prompt composer or input area, it is ALWAYS valid!
+    if (closestAcrossShadow(el, 'rich-textarea, input-area-v2, input-area, .input-area-container, [class*="input-area"], chat-window-input, [class*="chat-window-input"], .bottom-container, [class*="bottom-container"]')) {
+      return true
+    }
+
+    // STRICT REJECTION: Reject anything actually inside code blocks, responses, turns, or code editors
+    const invalidContainer = closestAcrossShadow(
+      el,
+      'pre, code, .code-block, [class*="code-block"], [class*="code_snippet"], message-content, model-response, [class*="response-container"], [class*="model-response"], user-query, [data-test-id*="conversation-turn"], [class*="cm-editor"], .monaco-editor, [class*="canvas"], [data-testid*="canvas"], [id*="canvas"], [class*="terminal"]'
+    )
+    if (invalidContainer) return false
+
+    return true
+  }
+
+  function findGeminiInput() {
+    // 0. Check custom elements directly (supporting both Light DOM and open Shadow DOM)
+    const hostTags = ['rich-textarea', 'input-area-v2', 'input-area']
+    for (const tag of hostTags) {
+      const hosts = document.querySelectorAll(tag)
+      for (const host of hosts) {
+        const lightInput = host.querySelector(
+          '.ql-editor[contenteditable="true"], .ql-editor[contenteditable], .ql-editor, [contenteditable="true"], [contenteditable]:not([contenteditable="false"]), textarea.textarea, textarea, [role="textbox"][contenteditable="true"]'
+        )
+        if (lightInput && isValidGeminiInput(lightInput)) return lightInput
+
+        if (host.shadowRoot) {
+          const shadowInput = host.shadowRoot.querySelector(
+            '.ql-editor[contenteditable="true"], .ql-editor[contenteditable], .ql-editor, [contenteditable="true"], [contenteditable]:not([contenteditable="false"]), textarea.textarea, textarea, [role="textbox"][contenteditable="true"]'
+          )
+          if (shadowInput && isValidGeminiInput(shadowInput)) return shadowInput
+        }
+      }
+    }
+
+    // 1. Direct targeted composer selectors for Gemini
+    const composerSelectors = [
+      'rich-textarea [contenteditable="true"]',
+      'rich-textarea div[contenteditable="true"]',
+      'rich-textarea [contenteditable]',
+      'div.ql-editor[contenteditable="true"]',
+      'div.ql-editor[contenteditable]',
+      'div.ql-editor',
+      'rich-textarea .ql-editor',
+      'input-area-v2 [contenteditable="true"]',
+      'input-area-v2 [contenteditable]',
+      'input-area-v2 textarea',
+      'input-area [contenteditable="true"]',
+      'input-area [contenteditable]',
+      'input-area textarea',
+      '.input-area-container [contenteditable="true"]',
+      '.input-area-container [contenteditable]',
+      '.input-area-container textarea',
+      '[class*="input-area-container"] [contenteditable="true"]',
+      'chat-window-input [contenteditable="true"]',
+      'chat-window-input [contenteditable]',
+      'chat-window-input textarea',
+      '[class*="chat-window-input"] [contenteditable="true"]',
+      '[class*="bottom-container"] [contenteditable="true"]',
+      '[class*="bottom-container"] [contenteditable]',
+      '[class*="bottom-container"] textarea',
+      'textarea.textarea',
+      'div[role="combobox"][contenteditable="true"]',
+      'div[role="textbox"][contenteditable="true"]',
+      '[contenteditable="true"][aria-label*="Enter a prompt"]',
+      '[contenteditable="true"][aria-label*="Ask Gemini"]',
+      '[contenteditable="true"][aria-label*="Ask"]',
+      '[contenteditable][data-placeholder*="Ask Gemini"]',
+      '[contenteditable][data-placeholder*="Enter a prompt"]',
+      'textarea[aria-label*="Enter a prompt"]',
+      'textarea[aria-label*="Ask Gemini"]',
+      'textarea[aria-label*="Ask"]',
+      'div[role="combobox"]',
+      'div[role="textbox"]'
+    ]
+
+    for (const sel of composerSelectors) {
+      const el = document.querySelector(sel)
+      if (el && isValidGeminiInput(el)) return el
+    }
+
+    // 2. Reliable Fallback: Search within composer containers first, then candidate inputs
+    const fallbackCandidates = document.querySelectorAll(
+      'rich-textarea [contenteditable], input-area-v2 [contenteditable], .input-area-container [contenteditable], [class*="bottom-container"] [contenteditable], [role="combobox"][contenteditable="true"], [role="textbox"][contenteditable="true"], [contenteditable="true"], textarea'
+    )
+    for (const el of fallbackCandidates) {
+      if (isValidGeminiInput(el)) return el
+    }
+
+    return null
+  }
+
   function attachUsageLine() {
+    // If usageLineEl was previously appended into an invalid code/response container, remove it
+    if (usageLineEl && usageLineEl.parentElement) {
+      const invalidParent = usageLineEl.closest(
+        'pre, code, .code-block, [class*="code-block"], [class*="code_snippet"], message-content, model-response, [class*="response-container"], user-query, [data-test-id*="conversation-turn"], [class*="cm-editor"], .monaco-editor, [class*="canvas"], [data-testid*="canvas"], [id*="canvas"], [class*="terminal"]'
+      )
+      if (invalidParent && !usageLineEl.closest('rich-textarea, input-area-v2, input-area, .input-area-container, chat-window-input, [class*="bottom-container"]')) {
+        usageLineEl.remove()
+      }
+    }
+
     // Find Gemini's chat input text area
-    const inputEl = document.querySelector('textarea, [contenteditable="true"], [role="textbox"]')
+    const inputEl = findGeminiInput()
     if (!inputEl) return
 
-    // Find the main chatbox wrapper (form, or container with prompt/input class)
-    const chatbox = inputEl.closest('form') || 
-                    inputEl.closest('[class*="input-area"]') ||
-                    inputEl.closest('[class*="prompt"]') ||
-                    inputEl.closest('[class*="input"]') ||
-                    inputEl.parentElement
-
+    const chatbox = findGeminiChatbox(inputEl)
     if (!chatbox) return
+
+    // Ensure chatbox itself is never inside a code block, canvas, or message response
+    if (chatbox.closest('pre, code, .code-block, [class*="code-block"], message-content, model-response, [class*="response-container"], user-query, [data-test-id*="conversation-turn"], [class*="cm-editor"], .monaco-editor, [class*="canvas"]') &&
+        !chatbox.closest('rich-textarea, input-area-v2, input-area, .input-area-container, chat-window-input, [class*="bottom-container"]')) {
+      return
+    }
 
     injectUsageLine()
 
-    // Append it inside the chatbox container at the bottom
+    // Append it cleanly to the Gemini input area wrapper / bottom bar container
     if (usageLineEl) {
-      // Keep theme variables correctly aligned by applying theme-dark dynamically
+      usageLineEl.classList.add('gemini-usage')
+      // Apply theme-dark or theme-light explicitly
       if (isDarkMode()) {
         usageLineEl.classList.add('theme-dark')
+        usageLineEl.classList.remove('theme-light')
       } else {
+        usageLineEl.classList.add('theme-light')
         usageLineEl.classList.remove('theme-dark')
       }
 
       // Force a clean Sans-Serif font-family stack
       usageLineEl.style.setProperty(
         'font-family', 
-        "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif", 
+        "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif", 
         'important'
       )
 
-      if (chatbox.contains(inputEl) && usageLineEl.parentElement !== chatbox) {
-        chatbox.appendChild(usageLineEl)
+      // Find the prompt pill capsule element to position usageLineEl cleanly below it
+      const promptPill = closestAcrossShadow(inputEl, 'rich-textarea') ||
+                         closestAcrossShadow(inputEl, '[class*="input-area"]') ||
+                         closestAcrossShadow(inputEl, '[class*="text-input"]') ||
+                         (inputEl.getRootNode && inputEl.getRootNode().host) ||
+                         inputEl.parentElement
+
+      // Attach cleanly:
+      // If promptPill is inside chatbox and promptPill !== chatbox, insert immediately after promptPill
+      if (promptPill && promptPill !== chatbox && chatbox.contains(promptPill)) {
+        if (promptPill.nextElementSibling !== usageLineEl) {
+          promptPill.after(usageLineEl)
+        }
+      } else if (promptPill && promptPill.parentElement && promptPill.parentElement !== document.body && promptPill.parentElement !== document.documentElement) {
+        if (promptPill.nextElementSibling !== usageLineEl) {
+          promptPill.after(usageLineEl)
+        }
+      } else {
+        if (usageLineEl.parentElement !== chatbox || chatbox.lastElementChild !== usageLineEl) {
+          chatbox.appendChild(usageLineEl)
+        }
       }
     }
   }
@@ -504,6 +853,14 @@
   }
 
   // ===== Token Estimation =====
+  let estimateTokensDebounceTimer = null
+  function debouncedEstimateTokens(delay = 800) {
+    if (estimateTokensDebounceTimer) clearTimeout(estimateTokensDebounceTimer)
+    estimateTokensDebounceTimer = setTimeout(() => {
+      estimateTokens()
+    }, delay)
+  }
+
   function startTokenEstimation() {
     // Observe DOM changes to re-estimate tokens
     const observer = new MutationObserver((mutations) => {
@@ -518,7 +875,7 @@
         )
       })
       if (!causedBySelf) {
-        estimateTokens()
+        debouncedEstimateTokens(800)
       }
     })
 
@@ -545,9 +902,27 @@
     }
   }
 
+  function extractQuickGeminiText() {
+    const selectors = [
+      'user-query',
+      'message-content',
+      'user-query-content',
+      '.query-text',
+      '.message-content',
+      '.model-response-text'
+    ]
+    const nodes = document.querySelectorAll(selectors.join(', '))
+    if (!nodes.length) return ''
+    let text = ''
+    for (const node of nodes) {
+      text += (node.textContent || '') + '\n'
+    }
+    return text
+  }
+
   function estimateTokens() {
-    const messages = scrapeMessages()
-    const allText = messages.map((m) => m.content).join('\n')
+    const allText = extractQuickGeminiText()
+    if (!allText) return
     totalTokensEstimated = TokenCounter.estimateTokens(allText)
 
     const { percentage } = TokenCounter.getUsagePercentage(totalTokensEstimated, GEMINI_TOKEN_LIMIT)
@@ -777,55 +1152,17 @@
   // ===== Export Buttons =====
   function injectExportButtons() {
     const tryInject = () => {
-      if (document.getElementById('markitdown-export-group')) return
-
-      // Find the text input area
-      const inputEl = document.querySelector('textarea, [contenteditable="true"], [role="textbox"]')
-      if (!inputEl) return
-
-      // Find the main chatbox wrapper (form, or container with prompt/input class)
-      const chatbox = inputEl.closest('form') || 
-                      inputEl.closest('[class*="input-area"]') ||
-                      inputEl.closest('[class*="prompt"]') ||
-                      inputEl.closest('[class*="input"]') ||
-                      inputEl.parentElement
-
-      if (!chatbox) return
-
-      const group = document.createElement('div')
-      group.id = 'markitdown-export-group'
-      group.className = 'markitdown-overlay markitdown-export-group'
-      group.replaceChildren();
-
-      const mdBtn = createSafeElement('button', {
-        class: 'markitdown-export-btn',
-        id: 'markitdown-export-md'
-      }, ['MD']);
-
-      const pdfBtn = createSafeElement('button', {
-        class: 'markitdown-export-btn',
-        id: 'markitdown-export-pdf'
-      }, ['PDF']);
-
-      const customBtn = createSafeElement('button', {
-        class: 'markitdown-export-btn',
-        id: 'markitdown-export-custom'
-      }, ['CUSTOM']);
-
-      group.appendChild(mdBtn);
-      group.appendChild(pdfBtn);
-      group.appendChild(customBtn);
-      
-      // Inject at the very top of the chatbox container
-      chatbox.insertBefore(group, chatbox.firstChild)
-
-      group.querySelector('#markitdown-export-md').addEventListener('click', () => exportChat('markdown'))
-      group.querySelector('#markitdown-export-pdf').addEventListener('click', () => exportChat('pdf'))
-      group.querySelector('#markitdown-export-custom').addEventListener('click', () => openCustomExport())
+      // Remove any standalone export bar outside the unified card
+      const standalone = document.getElementById('markitdown-export-group')
+      if (standalone && (!usageLineEl || !usageLineEl.contains(standalone))) {
+        standalone.remove()
+      }
+      attachUsageLine()
     }
 
     // Try injecting periodically as Gemini dynamically renders the chat area and toggles conversations
     setInterval(tryInject, 1000)
+    tryInject()
   }
 
   async function convertImagesToBase64(messages) {
@@ -914,63 +1251,132 @@
     return messages;
   }
 
-  async function exportChat(format) {
-    let messages = scrapeMessages()
+  function setExportButtonsLoading(isLoading) {
+    const buttons = document.querySelectorAll('.markitdown-export-btn, .gemini-btn, #markitdown-export-md, #markitdown-export-pdf, #markitdown-export-custom')
+    buttons.forEach(btn => {
+      if (isLoading) {
+        btn.classList.add('loading')
+      } else {
+        btn.classList.remove('loading')
+      }
+    })
+  }
+
+  async function getConversationPayload() {
+    let messages = []
+    let title = document.title ? document.title.replace(/\s*-\s*Gemini.*$/i, '').trim() : 'Gemini Chat'
+
+    if (typeof GeminiEngine !== 'undefined') {
+      const convId = GeminiEngine.getConversationId()
+      if (convId) {
+        try {
+          ChatExporter.showHUD('Fetching Full Chat API...', 'Unpacking RPC chunks & recovering Imagen media...')
+          const apiData = await GeminiEngine.fetchConversation(convId)
+          if (apiData && Array.isArray(apiData.messages) && apiData.messages.length > 0) {
+            messages = apiData.messages
+            if (apiData.title) title = apiData.title
+            console.log('[MarkItDown] Ingested', messages.length, 'turns via Gemini Native batchexecute engine')
+          }
+        } catch (apiErr) {
+          console.warn('[MarkItDown] Gemini Native API failed, falling back to DOM scraper:', apiErr)
+        }
+      }
+    }
+
+    // Graceful fallback to DOM scraper if API returned no messages
     if (messages.length === 0) {
-      showToast('No messages found to export', 'error')
-      return
+      ChatExporter.showHUD('Scraping DOM Messages...', 'Scanning conversation DOM turns...')
+      messages = scrapeMessages()
+      console.log('[MarkItDown] Scraped', messages.length, 'turns via DOM fallback')
     }
 
-    messages = await convertImagesToBase64(messages)
+    return {
+      messages,
+      metadata: {
+        title: title || 'Gemini Chat',
+        platform: 'Gemini',
+        url: window.location.href,
+        exportedAt: new Date().toISOString()
+      }
+    }
+  }
 
-    const metadata = {
-      title: document.title || 'Gemini Chat',
-      platform: 'Gemini',
-      url: window.location.href,
-      exportedAt: new Date().toISOString(),
+  async function exportChat(format, options = {}, sendResponse) {
+    if (typeof options === 'function') {
+      sendResponse = options
+      options = {}
     }
 
-    if (format === 'markdown') {
-      const md = ChatExporter.exportToMarkdown(messages, metadata)
-      ChatExporter.downloadContent(md, `gemini-chat-${Date.now()}.md`)
-      showToast('Exported as Markdown')
-    } else {
-      ChatExporter.exportToPDF(messages, metadata)
-      showToast('PDF export opened')
+    setExportButtonsLoading(true)
+
+    try {
+      const { messages, metadata } = await getConversationPayload()
+
+      if (messages.length === 0) {
+        showToast('No messages found to export', 'error')
+        ChatExporter.hideHUD('No messages found', false)
+        if (sendResponse) sendResponse({ success: false, error: 'NO MESSAGES FOUND' })
+        return
+      }
+
+      if (format === 'markdown') {
+        const imageMode = options.imageMode || 'url'
+        await ChatExporter.exportToMarkdown(messages, metadata, { imageMode })
+      } else if (format === 'docx' || format === 'word') {
+        await ChatExporter.exportToWord(messages, metadata)
+      } else if (format === 'png' || format === 'image') {
+        await ChatExporter.exportToImage(messages, metadata)
+      } else {
+        await ChatExporter.exportToPDF(messages, metadata)
+      }
+
+      if (sendResponse) sendResponse({ success: true })
+    } catch (err) {
+      console.error('[MarkItDown] Gemini export error:', err)
+      ChatExporter.hideHUD('Export failed: ' + (err.message || 'Unknown error'), false)
+      if (sendResponse) sendResponse({ success: false, error: err.message })
+    } finally {
+      setExportButtonsLoading(false)
     }
   }
 
   // ===== Custom Export (Preview Tab) =====
-  async function openCustomExport() {
-    let messages = scrapeMessages()
-    if (messages.length === 0) {
-      showToast('No messages found to export', 'error')
-      return
-    }
-
-    messages = await convertImagesToBase64(messages)
-
-    const metadata = {
-      title: document.title || 'Gemini Chat',
-      platform: 'Gemini',
-      url: window.location.href,
-      exportedAt: new Date().toISOString(),
-    }
+  async function openCustomExport(sendResponse) {
+    setExportButtonsLoading(true)
+    ChatExporter.showHUD('Preparing Custom Export...', 'Ingesting conversation & opening editor...')
 
     try {
+      const { messages, metadata } = await getConversationPayload()
+
+      if (messages.length === 0) {
+        showToast('No messages found to export', 'error')
+        ChatExporter.hideHUD('No messages found', false)
+        if (sendResponse) sendResponse({ success: false, error: 'NO MESSAGES FOUND' })
+        return
+      }
+
       chrome.runtime.sendMessage({
         type: 'OPEN_CUSTOM_EXPORT',
         messages: messages,
         metadata: metadata
       }, (response) => {
         if (chrome.runtime.lastError) {
-          showToast('Failed to open custom export', 'error')
+          ChatExporter.hideHUD('Failed to open custom export', false)
+          if (sendResponse) sendResponse({ success: false, error: chrome.runtime.lastError.message })
         } else if (response?.success) {
-          showToast('Custom export opened in new tab')
+          ChatExporter.hideHUD('Custom export ready in new tab!', true)
+          if (sendResponse) sendResponse({ success: true })
+        } else {
+          ChatExporter.hideHUD('Failed to open custom export', false)
+          if (sendResponse) sendResponse({ success: false, error: response?.error })
         }
       })
     } catch (e) {
-      showToast('Failed to open custom export', 'error')
+      console.error('[MarkItDown] Gemini custom export error:', e)
+      ChatExporter.hideHUD('Custom export error: ' + (e.message || 'Error'), false)
+      if (sendResponse) sendResponse({ success: false, error: e.message })
+    } finally {
+      setExportButtonsLoading(false)
     }
   }
 
@@ -984,14 +1390,12 @@
           break
 
         case 'EXPORT_CHAT':
-          exportChat(message.format || 'markdown')
-          sendResponse({ success: true })
-          break
+          exportChat(message.format || 'markdown', message.options || {}, sendResponse)
+          return true
 
         case 'CUSTOM_EXPORT':
-          openCustomExport()
-          sendResponse({ success: true })
-          break
+          openCustomExport(sendResponse)
+          return true
 
         case 'GET_USAGE':
           sendResponse({
@@ -1006,7 +1410,40 @@
   }
 
   function injectMarkdownIntoChat(markdown) {
-    // Gemini's input area
+    const applyToInput = (input) => {
+      if (!input) return false
+      if (input.tagName === 'TEXTAREA') {
+        input.value = markdown
+        input.dispatchEvent(new Event('input', { bubbles: true }))
+      } else {
+        input.focus()
+        try {
+          const dataTransfer = new DataTransfer()
+          dataTransfer.setData('text/plain', markdown)
+          const pasteEvent = new ClipboardEvent('paste', {
+            clipboardData: dataTransfer,
+            bubbles: true,
+            cancelable: true
+          })
+          input.dispatchEvent(pasteEvent)
+          if (!input.textContent.includes(markdown.substring(0, 10))) {
+            document.execCommand('insertText', false, markdown)
+          }
+        } catch (err) {
+          document.execCommand('insertText', false, markdown)
+        }
+      }
+      showToast('Markdown injected into chat')
+      return true
+    }
+
+    // 1. Try primary validated Gemini input
+    const primaryInput = findGeminiInput()
+    if (primaryInput && applyToInput(primaryInput)) {
+      return
+    }
+
+    // 2. Fallback selectors
     const inputSelectors = [
       '[contenteditable="true"]',
       'rich-textarea [contenteditable]',
@@ -1017,30 +1454,7 @@
 
     for (const selector of inputSelectors) {
       const input = document.querySelector(selector)
-      if (input) {
-        if (input.tagName === 'TEXTAREA') {
-          input.value = markdown
-          input.dispatchEvent(new Event('input', { bubbles: true }))
-        } else {
-          input.focus()
-          try {
-            const dataTransfer = new DataTransfer()
-            dataTransfer.setData('text/plain', markdown)
-            const pasteEvent = new ClipboardEvent('paste', {
-              clipboardData: dataTransfer,
-              bubbles: true,
-              cancelable: true
-            })
-            input.dispatchEvent(pasteEvent)
-            // Fallback for some editors
-            if (!input.textContent.includes(markdown.substring(0, 10))) {
-              document.execCommand('insertText', false, markdown)
-            }
-          } catch (err) {
-            document.execCommand('insertText', false, markdown)
-          }
-        }
-        showToast('Markdown injected into chat')
+      if (input && applyToInput(input)) {
         return
       }
     }

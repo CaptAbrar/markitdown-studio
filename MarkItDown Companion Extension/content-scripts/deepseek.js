@@ -33,6 +33,83 @@
     return el
   }
 
+  function createDocSvg() {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    svg.setAttribute('width', '11')
+    svg.setAttribute('height', '11')
+    svg.setAttribute('viewBox', '0 0 24 24')
+    svg.setAttribute('fill', 'none')
+    svg.setAttribute('stroke', 'currentColor')
+    svg.setAttribute('stroke-width', '2')
+    svg.setAttribute('stroke-linecap', 'round')
+    svg.setAttribute('stroke-linejoin', 'round')
+    svg.style.flexShrink = '0'
+
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+    path.setAttribute('d', 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z')
+    const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polyline')
+    poly.setAttribute('points', '14 2 14 8 20 8')
+    const l1 = document.createElementNS('http://www.w3.org/2000/svg', 'line')
+    l1.setAttribute('x1', '16'); l1.setAttribute('y1', '13'); l1.setAttribute('x2', '8'); l1.setAttribute('y2', '13')
+    const l2 = document.createElementNS('http://www.w3.org/2000/svg', 'line')
+    l2.setAttribute('x1', '16'); l2.setAttribute('y1', '17'); l2.setAttribute('x2', '8'); l2.setAttribute('y2', '17')
+
+    svg.appendChild(path)
+    svg.appendChild(poly)
+    svg.appendChild(l1)
+    svg.appendChild(l2)
+    return svg
+  }
+
+  function createSlidersSvg() {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    svg.setAttribute('width', '11')
+    svg.setAttribute('height', '11')
+    svg.setAttribute('viewBox', '0 0 24 24')
+    svg.setAttribute('fill', 'none')
+    svg.setAttribute('stroke', 'currentColor')
+    svg.setAttribute('stroke-width', '2')
+    svg.setAttribute('stroke-linecap', 'round')
+    svg.setAttribute('stroke-linejoin', 'round')
+    svg.style.flexShrink = '0'
+
+    const lines = [
+      ['4', '21', '4', '14'],
+      ['4', '10', '4', '3'],
+      ['12', '21', '12', '12'],
+      ['12', '8', '12', '3'],
+      ['20', '21', '20', '16'],
+      ['20', '12', '20', '3'],
+      ['1', '14', '7', '14'],
+      ['9', '8', '15', '8'],
+      ['17', '16', '23', '16']
+    ]
+    lines.forEach(([x1, y1, x2, y2]) => {
+      const l = document.createElementNS('http://www.w3.org/2000/svg', 'line')
+      l.setAttribute('x1', x1); l.setAttribute('y1', y1); l.setAttribute('x2', x2); l.setAttribute('y2', y2)
+      svg.appendChild(l)
+    })
+    return svg
+  }
+
+  function isLightMode() {
+    if (document.documentElement.classList.contains('light') ||
+        document.body?.classList.contains('light') ||
+        document.documentElement.getAttribute('data-theme') === 'light' ||
+        document.documentElement.getAttribute('data-mode') === 'light') {
+      return true
+    }
+    try {
+      const bg = window.getComputedStyle(document.body).backgroundColor
+      const match = bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/)
+      if (match) {
+        const brightness = (parseInt(match[1]) * 299 + parseInt(match[2]) * 587 + parseInt(match[3]) * 114) / 1000
+        return brightness > 180
+      }
+    } catch (e) {}
+    return false
+  }
+
   const PLATFORM = 'deepseek'
 
   // ===== Initialize =====
@@ -485,8 +562,6 @@
   // ===== Export Buttons =====
   function injectExportButtons() {
     const tryInject = () => {
-      if (document.getElementById('markitdown-export-group')) return
-
       const inputEl = document.querySelector('textarea, [contenteditable="true"], [role="textbox"]')
       if (!inputEl) return
 
@@ -498,38 +573,81 @@
 
       if (!chatbox) return
 
+      // Target outer prompt card so the export bar sits cleanly above it,
+      // preventing it from overlaying the user typing area or DeepSeek's inner controls
+      const promptCard = inputEl.closest('form') || 
+                         inputEl.closest('[class*="chat-input"]') || 
+                         inputEl.closest('[class*="input-container"]') || 
+                         inputEl.closest('[class*="input"]') || 
+                         chatbox
+
+      const targetParent = promptCard && promptCard.parentElement && promptCard.parentElement.tagName !== 'BODY'
+        ? promptCard.parentElement
+        : null
+
+      const existing = document.getElementById('markitdown-export-group')
+      if (existing) {
+        // If existing is already properly positioned before promptCard (or firstChild of chatbox), update theme and return
+        if (targetParent && existing.parentElement === targetParent && existing.nextElementSibling === promptCard) {
+          applyTheme(existing)
+          return
+        }
+        if (!targetParent && existing.parentElement === chatbox && chatbox.firstElementChild === existing) {
+          applyTheme(existing)
+          return
+        }
+        existing.remove()
+      }
+
       const group = document.createElement('div')
       group.id = 'markitdown-export-group'
-      group.className = 'markitdown-overlay markitdown-export-group'
+      group.className = 'markitdown-overlay markitdown-export-group deepseek-theme'
+      applyTheme(group)
       group.replaceChildren();
 
       const mdBtn = createSafeElement('button', {
-        class: 'markitdown-export-btn',
+        class: 'markitdown-export-btn deepseek-btn',
         id: 'markitdown-export-md'
-      }, ['MD']);
+      }, [createDocSvg(), ' MD']);
 
       const pdfBtn = createSafeElement('button', {
-        class: 'markitdown-export-btn',
+        class: 'markitdown-export-btn deepseek-btn',
         id: 'markitdown-export-pdf'
-      }, ['PDF']);
+      }, [createDocSvg(), ' PDF']);
 
       const customBtn = createSafeElement('button', {
-        class: 'markitdown-export-btn',
+        class: 'markitdown-export-btn deepseek-btn',
         id: 'markitdown-export-custom'
-      }, ['CUSTOM']);
+      }, [createSlidersSvg(), ' CUSTOM']);
 
       group.appendChild(mdBtn);
       group.appendChild(pdfBtn);
       group.appendChild(customBtn);
 
-      chatbox.insertBefore(group, chatbox.firstChild)
+      if (targetParent) {
+        targetParent.insertBefore(group, promptCard)
+      } else {
+        chatbox.insertBefore(group, chatbox.firstChild)
+      }
 
       group.querySelector('#markitdown-export-md').addEventListener('click', () => exportChat('markdown'))
       group.querySelector('#markitdown-export-pdf').addEventListener('click', () => exportChat('pdf'))
       group.querySelector('#markitdown-export-custom').addEventListener('click', () => openCustomExport())
     }
 
+    function applyTheme(el) {
+      if (!el) return
+      if (isLightMode()) {
+        el.classList.add('theme-light')
+        el.classList.remove('theme-dark')
+      } else {
+        el.classList.add('theme-dark')
+        el.classList.remove('theme-light')
+      }
+    }
+
     setInterval(tryInject, 1000)
+    tryInject()
   }
 
   async function convertImagesToBase64(messages) {
@@ -609,63 +727,111 @@
     return messages;
   }
 
-  async function exportChat(format) {
+  function setExportButtonsLoading(isLoading) {
+    const buttons = document.querySelectorAll('.markitdown-export-btn, #markitdown-export-md, #markitdown-export-pdf, #markitdown-export-custom')
+    buttons.forEach(btn => {
+      if (isLoading) {
+        btn.classList.add('loading')
+      } else {
+        btn.classList.remove('loading')
+      }
+    })
+  }
+
+  async function exportChat(format, options = {}, sendResponse) {
+    if (typeof options === 'function') {
+      sendResponse = options
+      options = {}
+    }
+
     let messages = scrapeMessages()
     if (messages.length === 0) {
       showToast('No messages found to export', 'error')
+      if (sendResponse) sendResponse({ success: false, error: 'NO MESSAGES FOUND' })
       return
     }
 
-    messages = await convertImagesToBase64(messages)
+    setExportButtonsLoading(true)
+    ChatExporter.showHUD(
+      format === 'markdown' ? 'Exporting Markdown...' : 'Generating Export...',
+      'Scraping messages & processing media attachments...'
+    )
 
-    const metadata = {
-      title: document.title || 'DeepSeek Conversation',
-      platform: 'DeepSeek',
-      url: window.location.href,
-      exportedAt: new Date().toISOString(),
-    }
+    try {
+      messages = await convertImagesToBase64(messages)
 
-    if (format === 'markdown') {
-      const md = ChatExporter.exportToMarkdown(messages, metadata)
-      ChatExporter.downloadContent(md, `deepseek-chat-${Date.now()}.md`)
-      showToast('Exported as Markdown')
-    } else {
-      ChatExporter.exportToPDF(messages, metadata)
-      showToast('PDF export opened')
+      const metadata = {
+        title: document.title || 'DeepSeek Conversation',
+        platform: 'DeepSeek',
+        url: window.location.href,
+        exportedAt: new Date().toISOString(),
+      }
+
+      if (format === 'markdown') {
+        const imageMode = options.imageMode || 'url'
+        await ChatExporter.exportToMarkdown(messages, metadata, { imageMode })
+      } else if (format === 'docx' || format === 'word') {
+        await ChatExporter.exportToWord(messages, metadata)
+      } else if (format === 'png' || format === 'image') {
+        await ChatExporter.exportToImage(messages, metadata)
+      } else {
+        await ChatExporter.exportToPDF(messages, metadata)
+      }
+
+      if (sendResponse) sendResponse({ success: true })
+    } catch (err) {
+      console.error('[MarkItDown] DeepSeek export error:', err)
+      ChatExporter.hideHUD('Export failed: ' + (err.message || 'Unknown error'), false)
+      if (sendResponse) sendResponse({ success: false, error: err.message })
+    } finally {
+      setExportButtonsLoading(false)
     }
   }
 
   // ===== Custom Export (Preview Tab) =====
-  async function openCustomExport() {
+  async function openCustomExport(sendResponse) {
     let messages = scrapeMessages()
     if (messages.length === 0) {
       showToast('No messages found to export', 'error')
+      if (sendResponse) sendResponse({ success: false, error: 'NO MESSAGES FOUND' })
       return
     }
 
-    messages = await convertImagesToBase64(messages)
-
-    const metadata = {
-      title: document.title || 'DeepSeek Conversation',
-      platform: 'DeepSeek',
-      url: window.location.href,
-      exportedAt: new Date().toISOString(),
-    }
+    setExportButtonsLoading(true)
+    ChatExporter.showHUD('Preparing Custom Export...', 'Processing conversation & opening editor...')
 
     try {
+      messages = await convertImagesToBase64(messages)
+
+      const metadata = {
+        title: document.title || 'DeepSeek Conversation',
+        platform: 'DeepSeek',
+        url: window.location.href,
+        exportedAt: new Date().toISOString(),
+      }
+
       chrome.runtime.sendMessage({
         type: 'OPEN_CUSTOM_EXPORT',
         messages: messages,
         metadata: metadata
       }, (response) => {
         if (chrome.runtime.lastError) {
-          showToast('Failed to open custom export', 'error')
+          ChatExporter.hideHUD('Failed to open custom export', false)
+          if (sendResponse) sendResponse({ success: false, error: chrome.runtime.lastError.message })
         } else if (response?.success) {
-          showToast('Custom export opened in new tab')
+          ChatExporter.hideHUD('Custom export ready in new tab!', true)
+          if (sendResponse) sendResponse({ success: true })
+        } else {
+          ChatExporter.hideHUD('Failed to open custom export', false)
+          if (sendResponse) sendResponse({ success: false, error: response?.error })
         }
       })
     } catch (e) {
-      showToast('Failed to open custom export', 'error')
+      console.error('[MarkItDown] DeepSeek custom export error:', e)
+      ChatExporter.hideHUD('Custom export error: ' + (e.message || 'Error'), false)
+      if (sendResponse) sendResponse({ success: false, error: e.message })
+    } finally {
+      setExportButtonsLoading(false)
     }
   }
 
@@ -679,14 +845,12 @@
           break
 
         case 'EXPORT_CHAT':
-          exportChat(message.format || 'markdown')
-          sendResponse({ success: true })
-          break
+          exportChat(message.format || 'markdown', message.options || {}, sendResponse)
+          return true
 
         case 'CUSTOM_EXPORT':
-          openCustomExport()
-          sendResponse({ success: true })
-          break
+          openCustomExport(sendResponse)
+          return true
       }
       return true
     })

@@ -14,7 +14,10 @@ Sync markdown files, track AI token usage, and export chats from Claude, ChatGPT
 MarkItDown Companion is the official browser extension for the MarkItDown web application, designed to bridge your AI conversations with your markdown workflow.
 
 Key Features:
-- Seamlessly export your entire chat history from Claude, ChatGPT, and Gemini into clean, perfectly formatted Markdown or high-quality PDFs.
+- Dual Hybrid Architecture: Native API ingestion with fallback DOM scraping ensures 100% complete exports with zero partial or missed messages.
+- Multi-Format Export: Export AI conversations to Markdown (.md with URL, Base64, or ZIP package), Microsoft Word (.docx with styled headings, code blocks, and TOC), high-resolution Retina PNG snapshots (2x+), and offline Vector PDFs.
+- LaTeX Math & Code Formatting: Full KaTeX mathematical formula rendering and styled syntax highlighting in custom preview and printed PDF exports.
+- Private Asset & Anti-Hotlinking Engine: Resolves private ChatGPT/Claude attachment URLs and Gemini Imagen hotlinks (`declarativeNetRequest`) seamlessly.
 - Live token tracking indicators for AI platforms so you know exactly when you're hitting context limits.
 - Save extracted snippets and markdown files directly to your MarkItDown instance with a single click.
 - Automatic context snapshots to easily hand off long conversations to fresh AI sessions.
@@ -55,12 +58,17 @@ English
 | Permission | Type | Justification |
 |------------|------|---------------|
 | storage | permissions | Required to save token usage metrics and files pending transfer locally on the user's device. |
+| unlimitedStorage | permissions | Required to locally store large multi-turn chat logs, multi-document injection queues, and base64-encoded image attachments which exceed the standard 10 MB local storage quota. |
 | tabs | permissions | Required to identify the active AI platform tab so the background script can coordinate with the content script. |
-| downloads | permissions | Required to save the exported Markdown and PDF files directly to the user's local downloads folder without prompt interruptions. |
-| offscreen | permissions | Required to create a temporary offscreen document for generating PDF blob URLs without interrupting the user's active browsing session. |
+| downloads | permissions | Required to save the exported Markdown, Word (.docx), PNG snapshot, and ZIP package files directly to the user's local downloads folder without prompt interruptions. |
+| offscreen | permissions | Required to create a temporary offscreen document for generating blob URLs without interrupting the user's active browsing session. |
+| declarativeNetRequest | permissions | Required to preserve proper Referer headers on Gemini Imagen image requests (`lh3.googleusercontent.com`) to prevent broken hotlink images in exported documents. |
+| cookies | permissions | Required to authenticate native API requests for Claude (`lastActiveOrg`) and ChatGPT (`oai-did`) directly from the client session. |
 | https://claude.ai/* | host_permissions | Required to inject the export and token counting scripts onto the Claude interface. |
 | https://chatgpt.com/* | host_permissions | Required to inject the export and token counting scripts onto the ChatGPT interface. |
 | https://gemini.google.com/* | host_permissions | Required to inject the export and token counting scripts onto the Gemini interface. |
+| https://chat.deepseek.com/* | host_permissions | Required to inject the export scripts onto the DeepSeek interface. |
+| https://grok.com/* | host_permissions | Required to inject the export scripts onto the Grok interface. |
 | https://markitdown.neosparkx.com/* | host_permissions | Required to inject the webapp bridge script to securely sync saved files into the MarkItDown web application. |
 
 ## Privacy & Data Use

@@ -1,14 +1,26 @@
 {
   "manifest_version": 3,
   "name": "MarkItDown Companion",
-  "version": "2.4.0",
+  "version": "3.8.0",
   "description": "Sync markdown files from MarkItDown, track AI token usage, and export chats from Claude, ChatGPT, Gemini, DeepSeek & Grok.",
   "permissions": [
     "storage",
+    "unlimitedStorage",
     "tabs",
     "downloads",
-    "offscreen"
+    "offscreen",
+    "declarativeNetRequest",
+    "cookies"
   ],
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "gemini_ruleset",
+        "enabled": true,
+        "path": "rules/request_modifier_rule.json"
+      }
+    ]
+  },
   "host_permissions": [
     "https://claude.ai/*",
     "https://chatgpt.com/*",
@@ -45,32 +57,84 @@
       "world": "MAIN"
     },
     {
+      "matches": ["https://chatgpt.com/*", "https://gemini.google.com/*"],
+      "js": ["content-scripts/inject-web.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
       "matches": ["https://claude.ai/*"],
-      "js": ["lib/o200k_base.js", "lib/token-counter.js", "lib/exporter.js", "lib/prompts.js", "content-scripts/claude.js"],
+      "js": [
+        "lib/jszip.min.js",
+        "lib/docx.min.js",
+        "lib/html2canvas.min.js",
+        "lib/marked.min.js",
+        "lib/token-counter.js",
+        "lib/api/claude-engine.js",
+        "lib/exporter.js",
+        "lib/prompts.js",
+        "content-scripts/claude.js"
+      ],
       "css": ["content-scripts/overlay.css"],
       "run_at": "document_idle"
     },
     {
       "matches": ["https://chatgpt.com/*"],
-      "js": ["lib/exporter.js", "lib/prompts.js", "content-scripts/chatgpt.js"],
+      "js": [
+        "lib/jszip.min.js",
+        "lib/docx.min.js",
+        "lib/html2canvas.min.js",
+        "lib/marked.min.js",
+        "lib/token-counter.js",
+        "lib/api/chatgpt-engine.js",
+        "lib/exporter.js",
+        "lib/prompts.js",
+        "content-scripts/chatgpt.js"
+      ],
       "css": ["content-scripts/overlay.css"],
       "run_at": "document_idle"
     },
     {
       "matches": ["https://gemini.google.com/*"],
-      "js": ["lib/token-counter.js", "lib/exporter.js", "lib/prompts.js", "content-scripts/gemini.js"],
+      "js": [
+        "lib/jszip.min.js",
+        "lib/docx.min.js",
+        "lib/html2canvas.min.js",
+        "lib/marked.min.js",
+        "lib/token-counter.js",
+        "lib/api/gemini-engine.js",
+        "lib/exporter.js",
+        "lib/prompts.js",
+        "content-scripts/gemini.js"
+      ],
       "css": ["content-scripts/overlay.css"],
       "run_at": "document_idle"
     },
     {
       "matches": ["https://chat.deepseek.com/*"],
-      "js": ["lib/exporter.js", "lib/prompts.js", "content-scripts/deepseek.js"],
+      "js": [
+        "lib/jszip.min.js",
+        "lib/docx.min.js",
+        "lib/html2canvas.min.js",
+        "lib/marked.min.js",
+        "lib/exporter.js",
+        "lib/prompts.js",
+        "content-scripts/deepseek.js"
+      ],
       "css": ["content-scripts/overlay.css"],
       "run_at": "document_idle"
     },
     {
       "matches": ["https://grok.com/*"],
-      "js": ["lib/exporter.js", "lib/prompts.js", "content-scripts/grok.js"],
+      "js": [
+        "lib/jszip.min.js",
+        "lib/docx.min.js",
+        "lib/html2canvas.min.js",
+        "lib/marked.min.js",
+        "lib/exporter.js",
+        "lib/prompts.js",
+        "content-scripts/grok.js"
+      ],
       "css": ["content-scripts/overlay.css"],
       "run_at": "document_idle"
     },
@@ -82,7 +146,14 @@
   ],
   "web_accessible_resources": [
     {
-      "resources": ["icons/*", "preview/*", "lib/*"],
+      "resources": [
+        "icons/*",
+        "preview/*",
+        "welcome/*",
+        "lib/*",
+        "content-scripts/*",
+        "rules/*"
+      ],
       "matches": ["<all_urls>"]
     }
   ],
