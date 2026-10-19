@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import JSZip from 'jszip';
+import { verifyExtensionEncoding } from './verify-extension-encoding.js';
 
 const EXTENSION_DIR = path.resolve('MarkItDown Companion Extension');
 const DIST_DIR = path.resolve('dist-extension');
@@ -8,6 +9,9 @@ const DIST_DIR = path.resolve('dist-extension');
 async function getFilesRecursively(dir) {
   const dirents = await fs.promises.readdir(dir, { withFileTypes: true });
   const files = await Promise.all(dirents.map((dirent) => {
+    if (dirent.name === '_metadata' || dirent.name === '.git' || dirent.name.startsWith('.')) {
+      return [];
+    }
     const res = path.resolve(dir, dirent.name);
     return dirent.isDirectory() ? getFilesRecursively(res) : res;
   }));
@@ -21,6 +25,9 @@ async function createZip(manifestType) {
   for (const file of files) {
     const relativePath = path.relative(EXTENSION_DIR, file).replace(/\\/g, '/');
     
+    // Ignore internal browser-generated directories and hidden files
+    if (relativePath.startsWith('_metadata/') || relativePath === '_metadata' || relativePath.startsWith('.')) continue;
+
     // Ignore manifests that don't match the target browser
     if (relativePath === 'manifest.firefox.json' && manifestType === 'chrome') continue;
     if (relativePath === 'manifest.json' && manifestType === 'firefox') continue;
@@ -51,6 +58,17 @@ async function createZip(manifestType) {
 }
 
 async function main() {
+  console.log('Verifying extension files encoding...');
+  const { errors, passedCount } = await verifyExtensionEncoding(EXTENSION_DIR);
+  if (errors.length > 0) {
+    console.error(`Encoding verification failed with ${errors.length} error(s):`);
+    for (const err of errors) {
+      console.error(`  - ${err.file}: ${err.error}`);
+    }
+    process.exit(1);
+  }
+  console.log(`Verified ${passedCount} files: valid UTF-8 without BOM.`);
+
   console.log('Packaging extensions...');
   await createZip('chrome');
   await createZip('firefox');

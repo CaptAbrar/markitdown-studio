@@ -3,6 +3,8 @@
  * Manages tab navigation, file list, token monitor display, and export actions.
  */
 
+/* global chrome */
+
 ;(function () {
   'use strict'
 
@@ -302,7 +304,7 @@
       let origin
       try {
         origin = new URL(url).origin + '/*'
-      } catch (e) {
+      } catch {
         showExportStatus({ success: false, error: 'INVALID URL' })
         return
       }
@@ -339,6 +341,20 @@
     exportWithPermissions('markdown')
   })
 
+  const exportDocxBtn = document.getElementById('export-docx-btn')
+  if (exportDocxBtn) {
+    exportDocxBtn.addEventListener('click', () => {
+      exportWithPermissions('docx')
+    })
+  }
+
+  const exportPngBtn = document.getElementById('export-png-btn')
+  if (exportPngBtn) {
+    exportPngBtn.addEventListener('click', () => {
+      exportWithPermissions('png')
+    })
+  }
+
   document.getElementById('export-pdf-btn').addEventListener('click', () => {
     exportWithPermissions('pdf')
   })
@@ -352,7 +368,7 @@
       let origin
       try {
         origin = new URL(url).origin + '/*'
-      } catch (e) {
+      } catch {
         showExportStatus({ success: false, error: 'INVALID URL' })
         return
       }
@@ -410,16 +426,6 @@
   }
 
   // ===== Utilities =====
-  function escapeHtml(str) {
-    if (typeof str !== 'string') return ''
-    return str
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#039;')
-  }
-
   function formatSize(bytes) {
     if (bytes === 0) return '0 B'
     const k = 1024

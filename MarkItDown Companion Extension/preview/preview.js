@@ -1,8 +1,10 @@
 /**
  * MarkItDown Companion — Custom Export Preview
- * Reads scraped messages from chrome.storage, renders selectable cards,
- * and exports only the user-selected subset as Markdown or PDF.
+ * Reads scraped messages from chrome.storage, renders selectable cards with KaTeX math,
+ * and exports only the user-selected subset as Markdown, Word (.docx), Retina PNG, or Vector PDF.
  */
+
+/* global chrome, ChatExporter, marked, renderMathInElement */
 
 ;(function () {
   'use strict'
@@ -21,14 +23,19 @@
   const itemCount = document.getElementById('item-count')
   const selectAllCheckbox = document.getElementById('select-all-checkbox')
   const exportMdBtn = document.getElementById('export-md-btn')
+  const exportDocxBtn = document.getElementById('export-docx-btn')
+  const exportPngBtn = document.getElementById('export-png-btn')
   const exportPdfBtn = document.getElementById('export-pdf-btn')
   const fontSizeSelect = document.getElementById('font-size-select')
+  const imageModeSelect = document.getElementById('image-mode-select')
 
   // ===== Init =====
   function init() {
-    // Bind events once
+    // Bind events
     selectAllCheckbox.addEventListener('change', handleSelectAll)
     exportMdBtn.addEventListener('click', () => handleExport('markdown'))
+    if (exportDocxBtn) exportDocxBtn.addEventListener('click', () => handleExport('docx'))
+    if (exportPngBtn) exportPngBtn.addEventListener('click', () => handleExport('png'))
     exportPdfBtn.addEventListener('click', () => handleExport('pdf'))
     fontSizeSelect.addEventListener('change', handleFontSizeChange)
 
@@ -54,21 +61,56 @@
       // Hide empty state if previously shown
       emptyState.style.display = 'none'
 
-      allMessages = payload.messages
+      allMessages = (typeof ChatExporter !== 'undefined' && typeof ChatExporter.consolidateTurns === 'function')
+        ? ChatExporter.consolidateTurns(payload.messages)
+        : payload.messages
       metadata = payload.metadata || {}
 
       // Set page title and platform
       chatTitle.textContent = metadata.title || 'AI Chat Export'
-      document.title = `MarkItDown — ${metadata.title || 'Custom Export'}`
+      document.title = metadata.title || 'AI Chat Export'
       platformBadge.textContent = metadata.platform || 'Unknown Platform'
+
+      const printTitle = document.getElementById('print-header-title')
+      if (printTitle) printTitle.textContent = metadata.title || 'AI Chat Export'
+      const printDate = document.getElementById('print-header-date')
+      if (printDate) {
+        const d = metadata.exportedAt ? new Date(metadata.exportedAt) : new Date()
+        printDate.textContent = d.toLocaleDateString()
+      }
 
       // Reset and select all by default
       selectedIndices.clear()
       allMessages.forEach((_, i) => selectedIndices.add(i))
 
       renderCards()
+      renderMathFormulas()
       updateUI()
+
+      // If autoPrint was requested (e.g. from 1-click Vector PDF export), trigger print dialog after all images load
+      if (metadata.autoPrint) {
+        awaitImagesLoaded(container).then(() => {
+          setTimeout(() => {
+            window.print()
+          }, 300)
+        })
+      }
     })
+  }
+
+  // ===== Image Preloading Helper =====
+  async function awaitImagesLoaded(rootEl) {
+    const imgs = Array.from((rootEl || document).querySelectorAll('img'))
+    if (imgs.length === 0) return
+    await Promise.all(
+      imgs.map((img) => {
+        if (img.complete && img.naturalHeight !== 0) return Promise.resolve()
+        return new Promise((resolve) => {
+          img.addEventListener('load', resolve, { once: true })
+          img.addEventListener('error', resolve, { once: true })
+        })
+      })
+    )
   }
 
   // ===== Render Cards =====
@@ -81,6 +123,22 @@
       const card = buildTurnCard(msg, idx)
       container.appendChild(card)
     })
+  }
+
+  function renderMathFormulas() {
+    if (typeof renderMathInElement === 'function') {
+      try {
+        renderMathInElement(container, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false }
+          ],
+          throwOnError: false
+        })
+      } catch (e) {
+        console.warn('[MarkItDown] KaTeX auto-render error:', e)
+      }
+    }
   }
 
   function buildTurnCard(msg, idx) {
@@ -127,8 +185,18 @@
       
       const img = document.createElement('img')
       img.src = iconUrl
-      img.className = 'platform-icon-img'
+      img.className = 'platform-icon-img turn-icon'
       img.alt = platformName
+      img.width = 18
+      img.height = 18
+      img.style.width = '18px'
+      img.style.height = '18px'
+      img.style.minWidth = '18px'
+      img.style.maxWidth = '18px'
+      img.style.minHeight = '18px'
+      img.style.maxHeight = '18px'
+      img.style.objectFit = 'contain'
+      img.style.display = 'inline-block'
       
       const textSpan = document.createElement('span')
       textSpan.textContent = platformName
@@ -147,7 +215,15 @@
     // Content preview
     const preview = document.createElement('div')
     preview.className = 'turn-preview'
-    preview.textContent = msg.content || ''
+    if (typeof marked !== 'undefined' && typeof marked.parse === 'function') {
+      try {
+        preview.innerHTML = marked.parse(msg.content || '', { gfm: true, breaks: true })
+      } catch {
+        preview.textContent = msg.content || ''
+      }
+    } else {
+      preview.textContent = msg.content || ''
+    }
 
     body.appendChild(metaRow)
     body.appendChild(preview)
@@ -179,8 +255,6 @@
 
     // Clicking the card toggles checkbox
     card.addEventListener('click', (e) => {
-      // If we clicked the checkbox directly, stop propagation and let the change handler handle it.
-      // Otherwise, toggle the selection.
       if (e.target === checkbox) return
       toggleSelection(idx)
     })
@@ -232,17 +306,18 @@
 
     // Update select-all state
     selectAllCheckbox.checked = selected === total
-    // Indeterminate state when some selected
     selectAllCheckbox.indeterminate = selected > 0 && selected < total
 
     // Enable/disable export buttons
     const hasSelection = selected > 0
     exportMdBtn.disabled = !hasSelection
+    if (exportDocxBtn) exportDocxBtn.disabled = !hasSelection
+    if (exportPngBtn) exportPngBtn.disabled = !hasSelection
     exportPdfBtn.disabled = !hasSelection
   }
 
   // ===== Export =====
-  function handleExport(format) {
+  async function handleExport(format) {
     const selectedMessages = allMessages.filter((_, i) => {
       return selectedIndices.has(Number(i))
     })
@@ -254,17 +329,29 @@
 
     const exportMetadata = {
       ...metadata,
-      exportedAt: new Date().toISOString(),
+      exportedAt: new Date().toISOString()
     }
 
-    if (format === 'markdown') {
-      const md = ChatExporter.exportToMarkdown(selectedMessages, exportMetadata)
-      const platform = (metadata.platform || 'chat').toLowerCase()
-      ChatExporter.downloadContent(md, `${platform}-custom-export-${Date.now()}.md`)
-      showToast(`Exported ${selectedMessages.length} messages as Markdown`)
-    } else {
-      ChatExporter.exportToPDF(selectedMessages, exportMetadata)
-      showToast('PDF export opened')
+    try {
+      if (format === 'markdown') {
+        const imageMode = imageModeSelect ? imageModeSelect.value : 'url'
+        await ChatExporter.exportToMarkdown(selectedMessages, exportMetadata, { imageMode })
+        showToast(`Exported ${selectedMessages.length} messages as Markdown`)
+      } else if (format === 'docx') {
+        await ChatExporter.exportToWord(selectedMessages, exportMetadata)
+        showToast('Word document (.docx) exported')
+      } else if (format === 'png') {
+        await ChatExporter.exportToImage(selectedMessages, exportMetadata)
+        showToast('Retina PNG snapshot exported')
+      } else if (format === 'pdf') {
+        // Direct offline vector print via browser print engine after images finish loading
+        await awaitImagesLoaded(container)
+        window.print()
+        showToast('PDF print dialog opened')
+      }
+    } catch (err) {
+      console.error('[MarkItDown] Export error:', err)
+      showToast('Export failed: ' + (err.message || 'Unknown error'), 'error')
     }
   }
 
@@ -284,7 +371,6 @@
 
     function addSrc(src) {
       if (!src || seen.has(src)) return
-      // Skip tiny data URIs (SVG icons, spacer GIFs) and blob URLs (won't work cross-context)
       if (src.startsWith('data:image/svg')) return
       if (src.startsWith('blob:')) return
       if (src.length < 10) return
@@ -292,22 +378,18 @@
       srcs.push(src)
     }
 
-    // 1. Use pre-extracted images array from the scraper (most reliable)
     if (msg.images && Array.isArray(msg.images)) {
       msg.images.forEach(addSrc)
     }
 
-    // 2. Fall back to parsing htmlContent for <img> tags
     if (srcs.length === 0 && msg.htmlContent) {
       const tempDiv = document.createElement('div')
       tempDiv.innerHTML = msg.htmlContent
       const imgs = tempDiv.querySelectorAll('img')
       imgs.forEach((img) => {
-        // Check multiple src attributes (lazy-loaded images use data-src)
         addSrc(img.getAttribute('src'))
         addSrc(img.getAttribute('data-src'))
         addSrc(img.getAttribute('data-original'))
-        // Extract first URL from srcset
         const srcset = img.getAttribute('srcset')
         if (srcset) {
           const firstEntry = srcset.split(',')[0].trim().split(/\s+/)[0]
@@ -327,6 +409,8 @@
     emptyState.style.display = ''
     chatTitle.textContent = 'No Data'
     exportMdBtn.disabled = true
+    if (exportDocxBtn) exportDocxBtn.disabled = true
+    if (exportPngBtn) exportPngBtn.disabled = true
     exportPdfBtn.disabled = true
   }
 

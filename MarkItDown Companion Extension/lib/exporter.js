@@ -1,640 +1,1201 @@
 /**
- * MarkItDown Companion — Chat Exporter
- * Exports AI chat conversations as Markdown or PDF.
- * Inspired by AI-Chat-Exporter (https://github.com/Faisaladuko/AI-Chat-Exporter)
+ * MarkItDown Companion — Advanced Exporter Suite
+ * Multi-Format Exporter:
+ *   1. Markdown (.md): URL, embedded Base64, and JSZip archive (images/ dir + .zip)
+ *   2. Microsoft Word (.docx): Client-side compilation with styled code blocks, headings, TOC, tables
+ *   3. Retina PNG Snapshot: Offscreen DOM rendering at 2x Retina minimum via html2canvas
+ *   4. Vector PDF: Offline preview with KaTeX math rendering, syntax highlighting, and @media print
  */
+
+/* global chrome, JSZip, docx, html2canvas, marked */
 
 // eslint-disable-next-line no-unused-vars
 const ChatExporter = (() => {
-  'use strict'
+  'use strict';
 
   /**
-   * Get the official logo URL for a platform.
-   *
-   * @param {string} platform
-   * @returns {string} Full icon URL
+   * Official logo URLs for AI platforms
    */
   function getPlatformIcon(platform) {
-    const p = (platform || '').toLowerCase()
-    let iconPath = ''
+    const p = (platform || '').toLowerCase();
+    let iconPath;
     if (p.includes('chatgpt') || p.includes('openai')) {
-      iconPath = 'icons/ChatGPT-Logo.png'
+      iconPath = 'icons/ChatGPT-Logo.png';
     } else if (p.includes('claude') || p.includes('anthropic')) {
-      iconPath = 'icons/claude-ai-icon.svg'
+      iconPath = 'icons/claude-ai-icon.svg';
     } else if (p.includes('gemini') || p.includes('google')) {
-      iconPath = 'icons/gemini.svg'
+      iconPath = 'icons/gemini.svg';
     } else if (p.includes('deepseek')) {
-      iconPath = 'icons/deepseek.svg'
+      iconPath = 'icons/deepseek.svg';
     } else if (p.includes('grok')) {
-      iconPath = 'icons/grok-light.svg'
+      iconPath = 'icons/grok-light.svg';
     } else {
-      iconPath = 'icons/icon48.png'
+      iconPath = 'icons/icon48.png';
     }
 
     if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getURL) {
-      return chrome.runtime.getURL(iconPath)
+      return chrome.runtime.getURL(iconPath);
     }
-    return '../' + iconPath
+    return '../' + iconPath;
   }
 
   /**
-   * Convert scraped messages to clean Markdown format.
-   *
-   * @param {Array<{role: string, content: string, timestamp?: string}>} messages
-   * @param {Object} metadata - { title, platform, url, exportedAt }
-   * @returns {string} Markdown content
+   * Consolidate consecutive turns of the same role (e.g. multi-step assistant actions + replies)
+   * into unified turns so no messages, tools, or responses are split or lost.
    */
-  function exportToMarkdown(messages, metadata = {}) {
-    const lines = []
+  function consolidateTurns(messages) {
+    if (!Array.isArray(messages) || messages.length === 0) return [];
+    const consolidated = [];
+
+    for (const msg of messages) {
+      if (!msg) continue;
+      const role = msg.role || 'assistant';
+      const content = (typeof msg.content === 'string' ? msg.content : '').trim();
+      const htmlContent = (typeof msg.htmlContent === 'string' ? msg.htmlContent : '').trim();
+      const images = Array.isArray(msg.images) ? [...msg.images] : [];
+      const timestamp = msg.timestamp || '';
+      const metadata = msg.metadata || {};
+
+      const prev = consolidated.length > 0 ? consolidated[consolidated.length - 1] : null;
+
+      if (prev && prev.role === role) {
+        if (content) {
+          prev.content = prev.content ? `${prev.content}\n\n${content}` : content;
+        }
+        if (htmlContent) {
+          prev.htmlContent = prev.htmlContent ? `${prev.htmlContent}<br><br>${htmlContent}` : htmlContent;
+        }
+        if (images.length > 0) {
+          const existingImages = new Set(prev.images || []);
+          for (const img of images) {
+            if (img && !existingImages.has(img)) {
+              prev.images.push(img);
+              existingImages.add(img);
+            }
+          }
+        }
+        if (timestamp) {
+          prev.timestamp = timestamp;
+        }
+        if (metadata && Object.keys(metadata).length > 0) {
+          prev.metadata = { ...(prev.metadata || {}), ...metadata };
+        }
+      } else {
+        consolidated.push({
+          ...msg,
+          role,
+          content,
+          htmlContent,
+          images,
+          timestamp,
+          metadata
+        });
+      }
+    }
+
+    return consolidated;
+  }
+
+  // =========================================================================
+  // 1. MARKDOWN EXPORT (with 3 Image Modes: url, base64, zip)
+  // =========================================================================
+
+  /**
+   * Export conversation as Markdown string or ZIP bundle
+   *
+   * @param {Array} messages
+   * @param {Object} metadata
+   * @param {Object} options { imageMode: 'url' | 'base64' | 'zip' }
+   */
+  async function exportToMarkdown(messages, metadata = {}, options = {}) {
+    messages = consolidateTurns(messages);
+    const imageMode = options.imageMode || 'url';
+    const lines = [];
 
     // Header with branding
-    lines.push(`_Exported using **MarkItDown** by **NeoSparkX**_`)
-    lines.push('')
-    lines.push(`# ${metadata.title || 'AI Chat Export'}`)
-    lines.push('')
-    lines.push('---')
-    lines.push('')
-    lines.push(`| Field | Value |`)
-    lines.push(`| --- | --- |`)
-    lines.push(`| **Platform** | ${metadata.platform || 'Unknown'} |`)
-    lines.push(`| **URL** | ${metadata.url || 'N/A'} |`)
-    lines.push(`| **Exported** | ${metadata.exportedAt || new Date().toISOString()} |`)
-    lines.push(`| **Messages** | ${messages.length} |`)
-    lines.push('')
-    lines.push('---')
-    lines.push('')
+    lines.push('_Exported using **MarkItDown** by **NeoSparkX**_');
+    lines.push('');
+    lines.push(`# ${metadata.title || 'AI Chat Export'}`);
+    lines.push('');
+    lines.push('---');
+    lines.push('');
+    lines.push('| Field | Value |');
+    lines.push('| --- | --- |');
+    lines.push(`| **Platform** | ${metadata.platform || 'Unknown'} |`);
+    lines.push(`| **URL** | ${metadata.url || 'N/A'} |`);
+    lines.push(`| **Exported** | ${metadata.exportedAt || new Date().toISOString()} |`);
+    lines.push(`| **Messages** | ${messages.length} |`);
+    lines.push('');
+    lines.push('---');
+    lines.push('');
 
-    // Messages
+    // Handle ZIP Image Mode
+    if (imageMode === 'zip') {
+      if (typeof JSZip === 'undefined') {
+        throw new Error('JSZip library is not loaded');
+      }
+
+      showHUD('Packaging ZIP Archive...', 'Downloading images and assembling ZIP bundle...');
+      const zip = new JSZip();
+      const imgFolder = zip.folder('images');
+      let imageCounter = 0;
+      const urlToZipPath = new Map();
+
+      // Collect all images across messages
+      for (let mIdx = 0; mIdx < messages.length; mIdx++) {
+        const msg = messages[mIdx];
+        const imgs = Array.isArray(msg.images) ? msg.images : [];
+
+        for (const src of imgs) {
+          if (!src || urlToZipPath.has(src)) continue;
+          imageCounter++;
+          const ext = detectImageExtension(src);
+          const filename = `image_${String(imageCounter).padStart(3, '0')}.${ext}`;
+          urlToZipPath.set(src, `images/${filename}`);
+
+          try {
+            updateHUD('Packaging ZIP Archive...', `Fetching image ${imageCounter}...`, (imageCounter / (imgs.length * messages.length || 1)) * 50);
+            const arrayBuffer = await fetchImageAsArrayBuffer(src);
+            if (arrayBuffer && arrayBuffer.byteLength > 0) {
+              imgFolder.file(filename, arrayBuffer);
+            }
+          } catch (err) {
+            console.warn(`[MarkItDown] Could not download image for ZIP: ${src}`, err);
+          }
+        }
+      }
+
+      // Build markdown with local relative image paths
+      messages.forEach((msg, idx) => {
+        const platformName = metadata.platform || 'Assistant';
+        const roleLabel = msg.role === 'user' ? '👤 **User**' : `✦ **${platformName}**`;
+        const timestamp = msg.timestamp ? ` — _${msg.timestamp}_` : '';
+
+        lines.push(`### ${roleLabel}${timestamp}`);
+        lines.push('');
+        lines.push(msg.content);
+        lines.push('');
+
+        if (msg.images && Array.isArray(msg.images)) {
+          msg.images.forEach((src, imgIdx) => {
+            const relPath = urlToZipPath.get(src) || src;
+            lines.push(`![Image ${imgIdx + 1}](${relPath})`);
+            lines.push('');
+          });
+        }
+
+        if (idx < messages.length - 1) {
+          lines.push('---');
+          lines.push('');
+        }
+      });
+
+      const mdContent = lines.join('\n');
+      const safeTitle = (metadata.title || 'chat_export').replace(/[/\\?%*:|"<>]/g, '_').trim();
+      zip.file(`${safeTitle}.md`, mdContent);
+
+      updateHUD('Packaging ZIP Archive...', 'Compressing archive...', 90);
+      const zipBlob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+      const zipFilename = `${safeTitle}_archive.zip`;
+      await downloadBlob(zipBlob, zipFilename, 'application/zip');
+      hideHUD('ZIP Package Exported!', true);
+      return;
+    }
+
+    // Handle Base64 Image Mode
+    if (imageMode === 'base64') {
+      showHUD('Embedding Images...', 'Converting images to inline base64...');
+      let totalImgs = 0;
+      messages.forEach(m => { if (m.images) totalImgs += m.images.length; });
+      let processedImgs = 0;
+
+      for (const msg of messages) {
+        if (msg.images && Array.isArray(msg.images)) {
+          for (let i = 0; i < msg.images.length; i++) {
+            const src = msg.images[i];
+            if (src && !src.startsWith('data:')) {
+              processedImgs++;
+              updateHUD('Embedding Images...', `Converting image ${processedImgs}/${totalImgs}...`, (processedImgs / totalImgs) * 85);
+              try {
+                const b64 = await convertUrlToBase64(src);
+                if (b64) msg.images[i] = b64;
+              } catch {
+                console.warn('[MarkItDown] Could not convert to base64:', src);
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // Build standard or embedded markdown
     messages.forEach((msg, idx) => {
-      const platformName = metadata.platform || 'Assistant'
-      const roleLabel = msg.role === 'user' ? '👤 **User**' : `✦ **${platformName}**`
-      const timestamp = msg.timestamp ? ` — _${msg.timestamp}_` : ''
+      const platformName = metadata.platform || 'Assistant';
+      const roleLabel = msg.role === 'user' ? '👤 **User**' : `✦ **${platformName}**`;
+      const timestamp = msg.timestamp ? ` — _${msg.timestamp}_` : '';
 
-      lines.push(`### ${roleLabel}${timestamp}`)
-      lines.push('')
-      lines.push(msg.content)
-      lines.push('')
+      lines.push(`### ${roleLabel}${timestamp}`);
+      lines.push('');
+      lines.push(msg.content);
+      lines.push('');
 
-      // Include images in markdown export
       if (msg.images && Array.isArray(msg.images) && msg.images.length > 0) {
         msg.images.forEach((src, imgIdx) => {
-          // Only include URL-based images in markdown (base64 data URIs are too large)
-          if (src && !src.startsWith('data:')) {
-            lines.push(`![Image ${imgIdx + 1}](${src})`)
-            lines.push('')
-          } else if (src && src.startsWith('data:')) {
-            lines.push(`![Image ${imgIdx + 1}](${src})`)
-            lines.push('')
+          if (src) {
+            lines.push(`![Image ${imgIdx + 1}](${src})`);
+            lines.push('');
           }
-        })
+        });
       }
 
       if (idx < messages.length - 1) {
-        lines.push('---')
-        lines.push('')
+        lines.push('---');
+        lines.push('');
       }
-    })
+    });
 
-    return lines.join('\n')
+    const markdownText = lines.join('\n');
+    const safeFilename = `${(metadata.title || 'chat_export').replace(/[/\\?%*:|"<>]/g, '_').trim()}.md`;
+    downloadContent(markdownText, safeFilename, 'text/markdown');
+    hideHUD('Markdown Exported!', true);
+    return markdownText;
   }
 
   /**
-   * Export chat as PDF using canvas rendering for pixel-perfect output.
-   * All images are converted to base64 data URIs before rendering to ensure
-   * they appear in the printed PDF regardless of CORS restrictions.
+   * Helper: Parse inline markdown tokens into docx TextRun elements
+   */
+  function parseInlineDocxRuns(tokensOrText, docxModule, defaultColor = '1E293B', inherited = {}) {
+    const { TextRun, ShadingType } = docxModule;
+    const runs = [];
+
+    let tokens;
+    if (typeof tokensOrText === 'string') {
+      if (typeof marked !== 'undefined' && marked.Lexer && typeof marked.Lexer.lexInline === 'function') {
+        try {
+          tokens = marked.Lexer.lexInline(tokensOrText);
+        } catch {
+          tokens = [{ type: 'text', text: tokensOrText }];
+        }
+      } else {
+        tokens = [{ type: 'text', text: tokensOrText }];
+      }
+    } else if (Array.isArray(tokensOrText)) {
+      tokens = tokensOrText;
+    } else {
+      return runs;
+    }
+
+    for (const token of tokens) {
+      if (!token) continue;
+      const type = token.type;
+
+      if (type === 'text') {
+        const text = token.text || '';
+        const lines = text.split('\n');
+        for (let i = 0; i < lines.length; i++) {
+          runs.push(
+            new TextRun({
+              text: lines[i],
+              bold: inherited.bold || false,
+              italics: inherited.italics || false,
+              strike: inherited.strike || false,
+              underline: inherited.underline || undefined,
+              color: inherited.color || defaultColor,
+              size: inherited.size || 22,
+              font: inherited.font || 'Segoe UI',
+              break: i > 0 ? 1 : 0
+            })
+          );
+        }
+      } else if (type === 'strong') {
+        const subRuns = parseInlineDocxRuns(token.tokens || token.text, docxModule, defaultColor, {
+          ...inherited,
+          bold: true
+        });
+        runs.push(...subRuns);
+      } else if (type === 'em') {
+        const subRuns = parseInlineDocxRuns(token.tokens || token.text, docxModule, defaultColor, {
+          ...inherited,
+          italics: true
+        });
+        runs.push(...subRuns);
+      } else if (type === 'del') {
+        const subRuns = parseInlineDocxRuns(token.tokens || token.text, docxModule, '94A3B8', {
+          ...inherited,
+          strike: true
+        });
+        runs.push(...subRuns);
+      } else if (type === 'codespan') {
+        runs.push(
+          new TextRun({
+            text: ` ${token.text} `,
+            font: 'Consolas',
+            size: 20,
+            color: 'E11D48',
+            shading: { fill: 'F1F5F9', type: ShadingType.CLEAR }
+          })
+        );
+      } else if (type === 'link') {
+        const linkText = token.text || token.href || 'link';
+        const subRuns = parseInlineDocxRuns(token.tokens || linkText, docxModule, '2563EB', {
+          ...inherited,
+          color: '2563EB',
+          underline: {}
+        });
+        runs.push(...subRuns);
+      } else if (type === 'br') {
+        runs.push(new TextRun({ text: '', break: 1 }));
+      } else if (type === 'escape') {
+        runs.push(
+          new TextRun({
+            text: token.text || '',
+            color: inherited.color || defaultColor,
+            bold: inherited.bold || false,
+            italics: inherited.italics || false
+          })
+        );
+      } else if (token.tokens && Array.isArray(token.tokens)) {
+        runs.push(...parseInlineDocxRuns(token.tokens, docxModule, defaultColor, inherited));
+      } else if (token.text) {
+        runs.push(
+          new TextRun({
+            text: token.text,
+            color: inherited.color || defaultColor,
+            bold: inherited.bold || false,
+            italics: inherited.italics || false
+          })
+        );
+      }
+    }
+
+    return runs;
+  }
+
+  /**
+   * Helper: Render parsed markdown block tokens into docx Paragraphs / Tables
+   */
+  function renderMarkdownTokensToDocx(content, docxModule, docChildren, emeraldGreen, darkGray, codeBg, codeBorder) {
+    const {
+      Paragraph,
+      TextRun,
+      Table,
+      TableRow,
+      TableCell,
+      HeadingLevel,
+      BorderStyle,
+      WidthType,
+      ShadingType
+    } = docxModule;
+
+    if (!content || typeof content !== 'string') return;
+
+    let tokens = [];
+    if (typeof marked !== 'undefined' && typeof marked.lexer === 'function') {
+      try {
+        tokens = marked.lexer(content);
+      } catch (e) {
+        console.warn('[MarkItDown] marked.lexer error:', e);
+      }
+    }
+
+    // Fallback if marked.lexer produced no tokens
+    if (!tokens || tokens.length === 0) {
+      const paras = content.split(/\n{2,}/);
+      for (const p of paras) {
+        if (!p.trim()) continue;
+        docChildren.push(
+          new Paragraph({
+            spacing: { before: 80, after: 120 },
+            lineSpacing: 276,
+            children: [new TextRun({ text: p.trim(), size: 22, color: darkGray })]
+          })
+        );
+      }
+      return;
+    }
+
+    for (const token of tokens) {
+      if (!token) continue;
+
+      switch (token.type) {
+        case 'heading': {
+          let level = HeadingLevel.HEADING_2;
+          if (token.depth === 1) level = HeadingLevel.HEADING_1;
+          else if (token.depth === 2) level = HeadingLevel.HEADING_2;
+          else if (token.depth === 3) level = HeadingLevel.HEADING_3;
+          else if (token.depth === 4) level = HeadingLevel.HEADING_4;
+          else if (token.depth === 5) level = HeadingLevel.HEADING_5;
+          else if (token.depth >= 6) level = HeadingLevel.HEADING_6;
+
+          const headingRuns = parseInlineDocxRuns(token.tokens || token.text, docxModule, darkGray);
+          headingRuns.forEach((r) => { r.bold = true; });
+
+          docChildren.push(
+            new Paragraph({
+              heading: level,
+              spacing: { before: 240, after: 100 },
+              children: headingRuns
+            })
+          );
+          break;
+        }
+
+        case 'paragraph': {
+          const paraRuns = parseInlineDocxRuns(token.tokens || token.text, docxModule, darkGray);
+          if (paraRuns.length > 0) {
+            docChildren.push(
+              new Paragraph({
+                spacing: { before: 60, after: 120 },
+                lineSpacing: 276,
+                children: paraRuns
+              })
+            );
+          }
+          break;
+        }
+
+        case 'code': {
+          const codeLines = (token.text || '').split('\n');
+          const codeRuns = [];
+          if (token.lang) {
+            codeRuns.push(
+              new TextRun({
+                text: `[${token.lang.toUpperCase()}]\n`,
+                font: 'Consolas',
+                bold: true,
+                size: 16,
+                color: emeraldGreen
+              })
+            );
+          }
+
+          for (let i = 0; i < codeLines.length; i++) {
+            codeRuns.push(
+              new TextRun({
+                text: codeLines[i] || ' ',
+                font: 'Consolas',
+                size: 18,
+                color: '334155',
+                break: (i > 0 || token.lang) ? 1 : 0
+              })
+            );
+          }
+
+          docChildren.push(
+            new Paragraph({
+              shading: { fill: codeBg, type: ShadingType.CLEAR },
+              border: {
+                left: { style: BorderStyle.SINGLE, size: 24, color: emeraldGreen },
+                top: { style: BorderStyle.SINGLE, size: 4, color: codeBorder },
+                bottom: { style: BorderStyle.SINGLE, size: 4, color: codeBorder },
+                right: { style: BorderStyle.SINGLE, size: 4, color: codeBorder }
+              },
+              spacing: { before: 120, after: 140 },
+              children: codeRuns
+            })
+          );
+          break;
+        }
+
+        case 'blockquote': {
+          const quoteText = token.text || '';
+          const quoteLines = quoteText.split('\n');
+          for (const line of quoteLines) {
+            if (!line.trim()) continue;
+            docChildren.push(
+              new Paragraph({
+                indent: { left: 720 },
+                border: {
+                  left: { style: BorderStyle.SINGLE, size: 24, color: emeraldGreen }
+                },
+                spacing: { before: 60, after: 60 },
+                children: parseInlineDocxRuns(line.trim(), docxModule, '475569', { italics: true })
+              })
+            );
+          }
+          break;
+        }
+
+        case 'list': {
+          const items = Array.isArray(token.items) ? token.items : [];
+          for (let itemIdx = 0; itemIdx < items.length; itemIdx++) {
+            const item = items[itemIdx];
+            const itemText = item.text || '';
+            const itemRuns = parseInlineDocxRuns(item.tokens || itemText, docxModule, darkGray);
+
+            if (token.ordered) {
+              itemRuns.unshift(
+                new TextRun({
+                  text: `${(token.start || 1) + itemIdx}. `,
+                  bold: true,
+                  color: darkGray
+                })
+              );
+              docChildren.push(
+                new Paragraph({
+                  indent: { left: 400 },
+                  spacing: { before: 40, after: 40 },
+                  children: itemRuns
+                })
+              );
+            } else {
+              docChildren.push(
+                new Paragraph({
+                  bullet: { level: 0 },
+                  spacing: { before: 40, after: 40 },
+                  children: itemRuns
+                })
+              );
+            }
+          }
+          break;
+        }
+
+        case 'table': {
+          const headerCells = (token.header || []).map((cell) => {
+            return new TableCell({
+              shading: { fill: 'F1F5F9', type: ShadingType.CLEAR },
+              children: [
+                new Paragraph({
+                  children: parseInlineDocxRuns(cell.tokens || cell.text || '', docxModule, darkGray, { bold: true })
+                })
+              ]
+            });
+          });
+
+          const tableRows = [
+            new TableRow({
+              tableHeader: true,
+              children: headerCells
+            })
+          ];
+
+          const rows = Array.isArray(token.rows) ? token.rows : [];
+          for (const row of rows) {
+            const rowCells = (row || []).map((cell) => {
+              return new TableCell({
+                children: [
+                  new Paragraph({
+                    children: parseInlineDocxRuns(cell.tokens || cell.text || '', docxModule, darkGray)
+                  })
+                ]
+              });
+            });
+            tableRows.push(new TableRow({ children: rowCells }));
+          }
+
+          docChildren.push(
+            new Table({
+              width: { size: 100, type: WidthType.PERCENTAGE },
+              rows: tableRows
+            })
+          );
+          docChildren.push(new Paragraph({ spacing: { after: 120 } }));
+          break;
+        }
+
+        case 'hr': {
+          docChildren.push(
+            new Paragraph({
+              border: {
+                bottom: { style: BorderStyle.SINGLE, size: 6, color: 'CBD5E1' }
+              },
+              spacing: { before: 120, after: 120 }
+            })
+          );
+          break;
+        }
+
+        case 'space':
+          break;
+
+        default: {
+          if (token.text) {
+            docChildren.push(
+              new Paragraph({
+                spacing: { before: 60, after: 60 },
+                children: parseInlineDocxRuns(token.tokens || token.text, docxModule, darkGray)
+              })
+            );
+          }
+          break;
+        }
+      }
+    }
+  }
+
+  // =========================================================================
+  // 2. MICROSOFT WORD (.DOCX) EXPORT (Client-Side docx Compilation)
+  // =========================================================================
+
+  /**
+   * Export conversation as styled Word document (.docx)
    *
-   * @param {Array<{role: string, content: string}>} messages
+   * @param {Array} messages
+   * @param {Object} metadata
+   */
+  async function exportToWord(messages, metadata = {}) {
+    messages = consolidateTurns(messages);
+    if (typeof docx === 'undefined') {
+      throw new Error('docx library is not loaded');
+    }
+
+    showHUD('Generating Word Document...', 'Compiling OpenXML elements & styling...');
+
+    const {
+      Document,
+      Paragraph,
+      TextRun,
+      Table,
+      TableRow,
+      TableCell,
+      HeadingLevel,
+      AlignmentType,
+      WidthType,
+      ShadingType,
+      TableOfContents,
+      Bookmark,
+      Packer
+    } = docx;
+
+    const emeraldGreen = '10B981';
+    const darkGray = '1E293B';
+    const codeBg = 'F5F5F5';
+    const codeBorder = 'DDDDDD';
+
+    const docChildren = [];
+
+    // 1. Document Title
+    docChildren.push(
+      new Paragraph({
+        text: metadata.title || 'AI Chat Export',
+        heading: HeadingLevel.TITLE,
+        alignment: AlignmentType.CENTER,
+        spacing: { before: 200, after: 120 }
+      })
+    );
+
+    // 2. NeoSparkX Subtitle
+    docChildren.push(
+      new Paragraph({
+        alignment: AlignmentType.CENTER,
+        spacing: { after: 360 },
+        children: [
+          new TextRun({
+            text: 'Exported using MarkItDown by NeoSparkX',
+            italics: true,
+            color: '64748B',
+            size: 18 // 9pt
+          })
+        ]
+      })
+    );
+
+    // 3. Metadata Table
+    const metaTable = new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      rows: [
+        new TableRow({
+          tableHeader: true,
+          children: [
+            new TableCell({
+              shading: { fill: 'F1F5F9', type: ShadingType.CLEAR },
+              children: [new Paragraph({ children: [new TextRun({ text: 'Field', bold: true, color: darkGray })] })]
+            }),
+            new TableCell({
+              shading: { fill: 'F1F5F9', type: ShadingType.CLEAR },
+              children: [new Paragraph({ children: [new TextRun({ text: 'Value', bold: true, color: darkGray })] })]
+            })
+          ]
+        }),
+        createMetaRow('Platform', metadata.platform || 'Unknown'),
+        createMetaRow('Source URL', metadata.url || 'N/A'),
+        createMetaRow('Export Date', metadata.exportedAt || new Date().toLocaleString()),
+        createMetaRow('Message Count', String(messages.length))
+      ]
+    });
+    docChildren.push(metaTable);
+    docChildren.push(new Paragraph({ spacing: { after: 360 } }));
+
+    // 4. Clickable Table of Contents
+    docChildren.push(
+      new Paragraph({
+        text: 'Table of Contents',
+        heading: HeadingLevel.HEADING_2,
+        spacing: { before: 240, after: 140 }
+      })
+    );
+    docChildren.push(
+      new TableOfContents('Summary of Turns', {
+        hyperlink: true,
+        headingStyleRange: '2-3'
+      })
+    );
+    docChildren.push(new Paragraph({ spacing: { after: 400 } }));
+
+    function createMetaRow(field, val) {
+      return new TableRow({
+        children: [
+          new TableCell({
+            width: { size: 30, type: WidthType.PERCENTAGE },
+            children: [new Paragraph({ children: [new TextRun({ text: field, bold: true, size: 18 })] })]
+          }),
+          new TableCell({
+            width: { size: 70, type: WidthType.PERCENTAGE },
+            children: [new Paragraph({ children: [new TextRun({ text: val, size: 18 })] })]
+          })
+        ]
+      });
+    }
+
+    // 5. Message Turns
+    for (let i = 0; i < messages.length; i++) {
+      const msg = messages[i];
+      const isUser = msg.role === 'user';
+      const roleName = isUser ? 'User' : (metadata.platform || 'Assistant');
+      const turnTitle = `Turn ${i + 1}: ${roleName}`;
+      const bookmarkId = `turn_bookmark_${i + 1}`;
+
+      updateHUD('Generating Word Document...', `Formatting message ${i + 1}/${messages.length}...`, ((i + 1) / messages.length) * 85);
+
+      // Section Heading with Bookmark
+      docChildren.push(
+        new Paragraph({
+          heading: HeadingLevel.HEADING_2,
+          spacing: { before: 360, after: 160 },
+          children: [
+            new Bookmark({
+              id: bookmarkId,
+              children: [
+                new TextRun({
+                  text: turnTitle,
+                  bold: true,
+                  color: isUser ? '2563EB' : emeraldGreen
+                })
+              ]
+            }),
+            new TextRun({
+              text: msg.timestamp ? `  (${msg.timestamp})` : '',
+              italics: true,
+              size: 16,
+              color: '94A3B8'
+            })
+          ]
+        })
+      );
+
+      // Content paragraphs, code blocks, tables, and lists via marked.lexer
+      const content = msg.content || '';
+      renderMarkdownTokensToDocx(content, docx, docChildren, emeraldGreen, darkGray, codeBg, codeBorder);
+
+      // Embed any attached images into Word document
+      if (msg.images && Array.isArray(msg.images) && msg.images.length > 0) {
+        for (const imgSrc of msg.images) {
+          try {
+            const imgBuffer = await fetchImageAsArrayBuffer(imgSrc);
+            if (imgBuffer && imgBuffer.byteLength > 0 && docx.ImageRun) {
+              docChildren.push(
+                new Paragraph({
+                  spacing: { before: 140, after: 140 },
+                  children: [
+                    new docx.ImageRun({
+                      data: imgBuffer,
+                      transformation: { width: 460, height: 280 }
+                    })
+                  ]
+                })
+              );
+            }
+          } catch (imgErr) {
+            console.warn('[MarkItDown] Word image embedding error:', imgErr);
+          }
+        }
+      }
+    }
+
+    // Build Word Document
+    const doc = new Document({
+      title: metadata.title || 'AI Chat Export',
+      description: 'Exported using MarkItDown Companion by NeoSparkX',
+      sections: [
+        {
+          properties: {},
+          children: docChildren
+        }
+      ]
+    });
+
+    updateHUD('Generating Word Document...', 'Packaging .docx binary...', 95);
+    const blob = await Packer.toBlob(doc);
+    const safeFilename = `${(metadata.title || 'chat_export').replace(/[/\\?%*:|"<>]/g, '_').trim()}.docx`;
+    await downloadBlob(blob, safeFilename, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+    hideHUD('Word Document Exported!', true);
+  }
+
+  // =========================================================================
+  // 3. RETINA IMAGE SNAPSHOT (.PNG via Offscreen html2canvas)
+  // =========================================================================
+
+  /**
+   * Export conversation as high-resolution Retina PNG snapshot
+   *
+   * @param {Array} messages
+   * @param {Object} metadata
+   * @param {Object} options
+   */
+  async function exportToImage(messages, metadata = {}) {
+    messages = consolidateTurns(messages);
+    if (typeof html2canvas === 'undefined') {
+      throw new Error('html2canvas library is not loaded');
+    }
+
+    showHUD('Generating Retina Snapshot...', 'Rendering offscreen layout...');
+
+    // 1. Create Offscreen Container
+    const offscreen = document.createElement('div');
+    offscreen.id = 'markitdown-retina-snapshot-container';
+    offscreen.style.cssText = `
+      position: fixed;
+      left: -100000px;
+      top: 0;
+      width: 820px;
+      background: #FFFFFF;
+      color: #0F172A;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      padding: 32px 36px;
+      box-sizing: border-box;
+      z-index: -9999;
+    `;
+
+    // 2. Build HTML Content matching MarkItDown Brutalist theme
+    let html = `
+      <div style="border-bottom: 2px solid #E2E8F0; padding-bottom: 16px; margin-bottom: 24px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+          <h1 style="font-size: 22px; font-weight: 800; color: #0F172A; margin: 0; letter-spacing: -0.02em;">
+            ${escapeHtml(metadata.title || 'AI Chat Export')}
+          </h1>
+          <span style="background: #10B981; color: #FFFFFF; font-size: 10px; font-weight: 700; padding: 4px 8px; border-radius: 4px; text-transform: uppercase;">
+            ${escapeHtml(metadata.platform || 'AI CHAT')}
+          </span>
+        </div>
+        <div style="font-size: 11px; color: #64748B; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;">
+          Exported using MarkItDown by NeoSparkX · ${escapeHtml(metadata.exportedAt || new Date().toLocaleString())}
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 16px;">
+    `;
+
+    for (const msg of messages) {
+      const isUser = msg.role === 'user';
+      const roleBg = isUser ? '#F8FAFC' : '#FFFFFF';
+      const roleBorder = isUser ? '#3B82F6' : '#10B981';
+      const roleColor = isUser ? '#2563EB' : '#059669';
+      const roleName = isUser ? '👤 You Asked' : `✦ ${metadata.platform || 'Assistant'}`;
+
+      let formattedBody;
+      if (typeof marked !== 'undefined' && typeof marked.parse === 'function') {
+        try {
+          formattedBody = marked.parse(msg.content || '', { gfm: true, breaks: true });
+        } catch {
+          formattedBody = escapeHtml(msg.content || '');
+        }
+      } else {
+        formattedBody = escapeHtml(msg.content || '');
+      }
+
+      let imagesHtml = '';
+      if (msg.images && Array.isArray(msg.images) && msg.images.length > 0) {
+        imagesHtml = `
+          <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px;">
+            ${msg.images.map((src) => `
+              <img src="${escapeHtml(src)}" style="max-width: 100%; max-height: 360px; border-radius: 4px; border: 1px solid #CBD5E1; object-fit: contain;" crossOrigin="anonymous" />
+            `).join('')}
+          </div>
+        `;
+      }
+
+      html += `
+        <div style="background: ${roleBg}; border: 1px solid #E2E8F0; border-left: 4px solid ${roleBorder}; padding: 16px; border-radius: 6px;">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; border-bottom: 1px solid #E2E8F0; padding-bottom: 6px;">
+            <span style="font-size: 11px; font-weight: 700; color: ${roleColor}; text-transform: uppercase; letter-spacing: 0.06em;">
+              ${roleName}
+            </span>
+            <span style="font-size: 10px; color: #94A3B8;">${escapeHtml(msg.timestamp || '')}</span>
+          </div>
+          <div style="font-size: 13px; line-height: 1.6; color: #334155; word-break: break-word;">
+            ${formattedBody}
+          </div>
+          ${imagesHtml}
+        </div>
+      `;
+    }
+
+    html += `
+      </div>
+      <div style="margin-top: 24px; text-align: center; border-top: 1px solid #E2E8F0; padding-top: 12px; font-size: 10px; color: #94A3B8; font-weight: 600;">
+        MarkItDown Companion · Vector Snapshot · markitdown.neosparkx.com
+      </div>
+    `;
+
+    offscreen.innerHTML = html;
+    document.body.appendChild(offscreen);
+
+    try {
+      // Font readiness barrier
+      if (document.fonts && document.fonts.ready) {
+        await document.fonts.ready;
+      }
+
+      // Convert image tags to data URLs via convertUrlToBase64 to prevent canvas taint
+      const allImgs = offscreen.querySelectorAll('img');
+      for (const imgEl of allImgs) {
+        const src = imgEl.getAttribute('src');
+        if (src && !src.startsWith('data:')) {
+          try {
+            const b64 = await convertUrlToBase64(src);
+            if (b64 && b64.startsWith('data:')) {
+              imgEl.src = b64;
+            }
+          } catch {
+            // Ignore failure, let natural load proceed
+          }
+        }
+      }
+
+      // Preload images inside offscreen container
+      if (allImgs.length > 0) {
+        await Promise.all(
+          Array.from(allImgs).map(
+            (img) =>
+              new Promise((resolve) => {
+                if (img.complete) resolve();
+                img.onload = resolve;
+                img.onerror = resolve;
+              })
+          )
+        );
+      }
+
+      updateHUD('Generating Retina Snapshot...', 'Capturing 2x Retina canvas...', 70);
+
+      const canvas = await html2canvas(offscreen, {
+        scale: Math.max(2, window.devicePixelRatio || 2),
+        useCORS: true,
+        allowTaint: true,
+        logging: false,
+        backgroundColor: '#FFFFFF'
+      });
+
+      updateHUD('Generating Retina Snapshot...', 'Saving PNG file...', 95);
+
+      const dataUrl = canvas.toDataURL('image/png');
+      const safeFilename = `${(metadata.title || 'chat_snapshot').replace(/[/\\?%*:|"<>]/g, '_').trim()}.png`;
+
+      chrome.runtime.sendMessage({
+        type: 'DOWNLOAD_FILE',
+        dataUrl,
+        filename: safeFilename
+      });
+
+      hideHUD('Retina PNG Snapshot Exported!', true);
+    } finally {
+      if (offscreen.parentNode) {
+        offscreen.parentNode.removeChild(offscreen);
+      }
+    }
+  }
+
+  // =========================================================================
+  // 4. VECTOR PDF EXPORT (via preview.html with KaTeX & print CSS)
+  // =========================================================================
+
+  /**
+   * Export conversation as clean Vector PDF
+   *
+   * @param {Array} messages
    * @param {Object} metadata
    */
   async function exportToPDF(messages, metadata = {}) {
-    // Build HTML content for PDF rendering
-    let htmlContent = buildPDFHTML(messages, metadata)
-
-    // Convert all external image URLs in the HTML to base64 data URIs
-    // This is the most reliable approach: process the ACTUAL img tags
-    // that will appear in the PDF, not a separately-scraped images array
-    htmlContent = await embedAllImagesAsBase64(htmlContent)
-
-    // Create an off-screen iframe for rendering
-    const iframe = document.createElement('iframe')
-    iframe.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:794px;height:1123px;'
-    document.body.appendChild(iframe)
-
-    const iframeDoc = iframe.contentDocument || iframe.contentWindow.document
-    iframeDoc.open()
-    iframeDoc.write(htmlContent)
-    iframeDoc.close()
-
-    // Helper function to trigger printing and cleanup
-    const triggerPrint = () => {
-      iframe.contentWindow.print()
-      setTimeout(() => {
-        if (iframe.parentNode) {
-          document.body.removeChild(iframe)
-        }
-      }, 1000)
-    }
-
-    // Wait for all images inside the iframe to load before calling the print dialog
-    const images = iframeDoc.querySelectorAll('img')
-    if (images.length === 0) {
-      setTimeout(triggerPrint, 500)
+    messages = consolidateTurns(messages);
+    const hasImages = Array.isArray(messages) && messages.some(m => (m.images && m.images.length > 0) || (m.htmlContent && m.htmlContent.includes('<img')));
+    if (hasImages) {
+      showHUD('Resolving High-Res Images...', 'Chats with images take a little extra time to fetch authenticated media. Please wait while everything is properly loaded...');
     } else {
-      let loadedCount = 0
-      const totalImages = images.length
-      
-      const checkImageLoad = () => {
-        loadedCount++
-        if (loadedCount === totalImages) {
-          setTimeout(triggerPrint, 500) // Small buffer for rendering layout
-        }
-      }
-
-      images.forEach((img) => {
-        if (img.complete) {
-          checkImageLoad()
-        } else {
-          img.addEventListener('load', checkImageLoad)
-          img.addEventListener('error', checkImageLoad) // Don't block print if an image fails to load
-        }
-      })
-
-      // Fallback timeout (5 seconds) to account for large base64 images
-      setTimeout(() => {
-        if (loadedCount < totalImages) {
-          triggerPrint()
-        }
-      }, 5000)
+      showHUD('Preparing Vector PDF...', 'Opening print preview tab with KaTeX math...');
     }
+
+    const exportMetadata = {
+      title: metadata.title || 'AI Chat Export',
+      platform: metadata.platform || 'Unknown',
+      url: metadata.url || window.location.href,
+      exportedAt: metadata.exportedAt || new Date().toISOString(),
+      autoPrint: true
+    };
+
+    chrome.runtime.sendMessage({
+      type: 'OPEN_CUSTOM_EXPORT',
+      messages,
+      metadata: exportMetadata
+    }, (response) => {
+      if (chrome.runtime.lastError || (response && !response.success)) {
+        hideHUD('PDF Preview failed to open', false);
+      } else {
+        hideHUD('PDF Preview Ready!', true);
+      }
+    });
   }
 
-  /**
-   * Parse HTML string, find all <img> tags with external URLs, and convert
-   * each to a base64 data URI using the background service worker.
-   * This ensures images are self-contained in the PDF regardless of CORS.
-   */
-  async function embedAllImagesAsBase64(html) {
-    const container = document.createElement('div')
-    container.innerHTML = html
+  // =========================================================================
+  // HELPER UTILITIES
+  // =========================================================================
 
-    const imgs = container.querySelectorAll('img')
-    if (imgs.length === 0) return html
+  function detectImageExtension(url) {
+    if (!url) return 'png';
+    if (url.startsWith('data:image/jpeg') || url.startsWith('data:image/jpg')) return 'jpg';
+    if (url.startsWith('data:image/png')) return 'png';
+    if (url.startsWith('data:image/webp')) return 'webp';
+    if (url.startsWith('data:image/gif')) return 'gif';
 
-    // Process all images in parallel for speed
-    const promises = Array.from(imgs).map(async (img) => {
-      const src = img.getAttribute('src') || ''
+    const match = url.match(/\.([a-zA-Z0-9]+)(?:[?#]|$)/);
+    if (match) {
+      const ext = match[1].toLowerCase();
+      if (['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg'].includes(ext)) {
+        return ext === 'jpeg' ? 'jpg' : ext;
+      }
+    }
+    return 'png';
+  }
 
-      // Skip images already embedded as base64 or with no/tiny src
-      if (!src || src.startsWith('data:') || src.length < 10) return
+  async function fetchImageAsArrayBuffer(url) {
+    if (!url) return null;
+    // Data URI
+    if (url.startsWith('data:')) {
+      const parts = url.split(',');
+      const byteString = atob(parts[1] || parts[0]);
+      const ab = new ArrayBuffer(byteString.length);
+      const ia = new Uint8Array(ab);
+      for (let i = 0; i < byteString.length; i++) {
+        ia[i] = byteString.charCodeAt(i);
+      }
+      return ab;
+    }
 
-      // Skip SVG/GIF placeholders
-      if (src.startsWith('data:image/svg') || src.startsWith('data:image/gif')) return
+    // Remote URL: Try direct fetch first
+    try {
+      const res = await fetch(url);
+      if (res.ok) {
+        return await res.arrayBuffer();
+      }
+    } catch {
+      // CORS or network failure, fall through to background service worker
+    }
 
-      // Method 1: Try to draw the already-loaded page image onto a canvas
-      // (works if the image was loaded same-origin or with CORS)
-      try {
-        // Find the corresponding image in the live page DOM
-        const pageImgs = document.querySelectorAll('img')
-        for (const pageImg of pageImgs) {
-          if ((pageImg.src === src || pageImg.getAttribute('data-src') === src) &&
-              pageImg.complete && pageImg.naturalWidth > 0) {
-            const canvas = document.createElement('canvas')
-            canvas.width = pageImg.naturalWidth
-            canvas.height = pageImg.naturalHeight
-            const ctx = canvas.getContext('2d')
-            ctx.drawImage(pageImg, 0, 0)
-            const base64 = canvas.toDataURL('image/png')
-            if (base64 && base64.length > 100) {
-              img.setAttribute('src', base64)
-              img.removeAttribute('srcset')
-              return
-            }
+    // Fallback: Ask background service worker (which has host_permissions)
+    if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.sendMessage) {
+      const base64Data = await new Promise((resolve) => {
+        chrome.runtime.sendMessage({ type: 'FETCH_IMAGE_AS_BASE64', url }, (res) => {
+          if (chrome.runtime.lastError || !res || !res.base64) {
+            resolve(null);
+          } else {
+            resolve(res.base64);
           }
-        }
-      } catch (e) {
-        // Canvas tainted by CORS, continue to next method
-      }
+        });
+      });
 
-      // Method 2: Fetch via background service worker (bypasses CORS)
+      if (base64Data) {
+        const parts = base64Data.split(',');
+        const raw = atob(parts[1] || parts[0]);
+        const ab = new ArrayBuffer(raw.length);
+        const ia = new Uint8Array(ab);
+        for (let i = 0; i < raw.length; i++) {
+          ia[i] = raw.charCodeAt(i);
+        }
+        return ab;
+      }
+    }
+
+    return null;
+  }
+
+  async function convertUrlToBase64(url) {
+    if (!url || url.startsWith('data:')) return url;
+    try {
+      const res = await fetch(url);
+      if (res.ok) {
+        const blob = await res.blob();
+        return await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(reader.result);
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
+        });
+      }
+    } catch {
+      // CORS or network error, fall through to background worker
+    }
+
+    // Fallback to background worker
+    if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.sendMessage) {
       try {
-        const base64 = await new Promise((resolve, reject) => {
-          chrome.runtime.sendMessage(
-            { type: 'FETCH_IMAGE_AS_BASE64', url: src },
-            (response) => {
-              if (chrome.runtime.lastError) {
-                reject(new Error(chrome.runtime.lastError.message))
-              } else if (response && response.success) {
-                resolve(response.base64)
-              } else {
-                reject(new Error(response?.error || 'Unknown error'))
-              }
+        const base64Data = await new Promise((resolve) => {
+          chrome.runtime.sendMessage({ type: 'FETCH_IMAGE_AS_BASE64', url }, (res) => {
+            if (chrome.runtime.lastError || !res || !res.base64) {
+              resolve(null);
+            } else {
+              resolve(res.base64);
             }
-          )
-        })
-        if (base64 && base64.length > 100) {
-          img.setAttribute('src', base64)
-          img.removeAttribute('srcset')
-          return
-        }
-      } catch (e) {
-        // Service worker fetch failed
+          });
+        });
+        if (base64Data) return base64Data;
+      } catch {
+        // Fall back to original url
       }
-
-      // Method 3: Direct fetch from content script context
-      try {
-        const res = await fetch(src)
-        if (res.ok) {
-          const blob = await res.blob()
-          const base64 = await new Promise((resolve, reject) => {
-            const reader = new FileReader()
-            reader.onloadend = () => resolve(reader.result)
-            reader.onerror = reject
-            reader.readAsDataURL(blob)
-          })
-          if (base64 && base64.length > 100) {
-            img.setAttribute('src', base64)
-            img.removeAttribute('srcset')
-          }
-        }
-      } catch (e) {
-        console.warn('MarkItDown: Could not convert image for PDF:', src)
-      }
-    })
-
-    await Promise.all(promises)
-    return container.innerHTML
-  }
-
-  /**
-   * Build the HTML document used for PDF rendering.
-   */
-  function buildPDFHTML(messages, metadata) {
-    const title = metadata.title || 'AI Chat Export'
-    const platform = metadata.platform || 'Unknown'
-    const exportedAt = metadata.exportedAt || new Date().toLocaleString()
-
-    const messagesHTML = messages
-      .map((msg) => {
-        const isUser = msg.role === 'user'
-        const roleClass = isUser ? 'msg-user' : 'msg-assistant'
-        
-        let roleLabel = ''
-        if (isUser) {
-          roleLabel = '👤 You Asked'
-        } else {
-          const iconUrl = getPlatformIcon(platform)
-          roleLabel = `<img src="${iconUrl}" class="platform-icon" alt="${escapeHtml(platform)}" />${escapeHtml(platform)}`
-        }
-        
-        let contentHTML = msg.htmlContent || formatContentForPDF(msg.content)
-
-        // Inject scraped images into the HTML content
-        const images = msg.images && Array.isArray(msg.images) ? msg.images : []
-        if (images.length > 0) {
-          contentHTML = injectImagesToHTML(contentHTML, images)
-        }
-
-        return `
-          <div class="message ${roleClass}">
-            <div class="msg-role">${roleLabel}</div>
-            <div class="msg-content">${contentHTML}</div>
-          </div>
-        `
-      })
-      .join('')
-
-    return `<!DOCTYPE html>
-<html>
-<head>
-<meta charset="utf-8">
-<title>${escapeHtml(title)}</title>
-<style>
-  @page {
-    size: A4;
-    margin: 15mm 15mm 20mm 15mm;
-    @bottom-left {
-      content: "Made with MarkItDown from NeoSparkX";
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      font-size: 7.5pt;
-      font-weight: 500;
-      color: #94a3b8;
     }
-    @bottom-right {
-      content: "Page " counter(page);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      font-size: 7.5pt;
-      font-weight: 500;
-      color: #94a3b8;
-    }
-  }
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    font-size: 9.5pt;
-    line-height: 1.45;
-    color: #1e293b;
-    background: #fff;
-    margin: 0;
-    padding: 0;
-  }
-  .print-wrapper {
-    width: 100%;
-    padding: 0;
-  }
-  .header-spacer {
-    display: none;
-  }
-  .footer-spacer {
-    display: none;
-  }
-  .header {
-    border-bottom: 2px solid #e2e8f0;
-    padding-bottom: 8px;
-    margin-bottom: 16px;
-  }
-  .header h1 {
-    font-size: 15pt;
-    font-weight: 800;
-    color: #0f172a;
-    line-height: 1.3;
-    margin-bottom: 4px;
-    letter-spacing: -0.02em;
-  }
-  .header-meta {
-    font-size: 7.5pt;
-    color: #64748b;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-  }
-  .header-meta span {
-    margin-right: 20px;
-  }
-  .message {
-    margin-bottom: 12px;
-    padding: 10px 14px;
-    border-radius: 6px;
-  }
-  .msg-user {
-    background-color: #f8fafc;
-    border-left: 4px solid #3b82f6;
-    page-break-inside: avoid;
-  }
-  .msg-assistant {
-    background-color: #ffffff;
-    border: 1px solid #f1f5f9;
-    border-left: 4px solid #10b981;
-    page-break-inside: auto;
-  }
-  .msg-role {
-    font-size: 7pt;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    margin-bottom: 8px;
-    padding-bottom: 4px;
-    border-bottom: 1px solid #e2e8f0;
-    display: flex;
-    align-items: center;
-  }
-  .platform-icon {
-    width: 12px;
-    height: 12px;
-    margin-right: 5px;
-    display: inline-block;
-    vertical-align: middle;
-    object-fit: contain;
-  }
-  .msg-user .msg-role { color: #2563eb; border-color: #dbeafe; }
-  .msg-assistant .msg-role { color: #059669; border-color: #d1fae5; }
-  
-  .msg-content {
-    font-size: 9pt;
-    line-height: 1.5;
-    color: #334155;
-  }
-  
-  /* Prose elements styled inside PDF */
-  .msg-content p {
-    margin-bottom: 8px;
-  }
-  .msg-content p:last-child {
-    margin-bottom: 0;
-  }
-  .msg-content h1, .msg-content h2, .msg-content h3, .msg-content h4 {
-    color: #0f172a;
-    font-weight: 700;
-    margin-top: 12px;
-    margin-bottom: 6px;
-    page-break-after: avoid;
-  }
-  .msg-content h1 { font-size: 11pt; border-bottom: 1px solid #f1f5f9; padding-bottom: 3px; }
-  .msg-content h2 { font-size: 10.5pt; }
-  .msg-content h3 { font-size: 9.5pt; }
-  
-  .msg-content ul, .msg-content ol {
-    margin-top: 4px;
-    margin-bottom: 8px;
-    padding-left: 16px;
-  }
-  .msg-content li {
-    margin-bottom: 3px;
-  }
-  
-  /* alternating table style */
-  .msg-content table {
-    width: 100%;
-    border-collapse: collapse;
-    margin: 10px 0;
-    font-size: 8pt;
-    page-break-inside: auto;
-  }
-  .msg-content tr {
-    page-break-inside: avoid;
-    page-break-after: auto;
-  }
-  .msg-content th {
-    background-color: #f1f5f9;
-    color: #1e293b;
-    font-weight: 600;
-    text-align: left;
-    padding: 6px 10px;
-    border-bottom: 2px solid #cbd5e1;
-  }
-  .msg-content td {
-    padding: 6px 10px;
-    border-bottom: 1px solid #e2e8f0;
-  }
-  .msg-content tr:nth-child(even) {
-    background-color: #f8fafc;
-  }
-  
-  /* premium code block styling */
-  .msg-content pre {
-    background-color: #1e293b !important;
-    color: #f8fafc !important;
-    padding: 8px 12px !important;
-    border-radius: 5px !important;
-    overflow-x: auto !important;
-    margin: 10px 0 !important;
-    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace !important;
-    font-size: 7.5pt !important;
-    line-height: 1.35 !important;
-    border: none !important;
-  }
-  .msg-content pre *,
-  .msg-content pre code,
-  .msg-content pre code * {
-    background-color: transparent !important;
-    color: #f8fafc !important;
-    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace !important;
-  }
-  .msg-content code {
-    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace !important;
-    background-color: #f1f5f9 !important;
-    color: #0f172a !important;
-    padding: 1px 3px !important;
-    border-radius: 3px !important;
-    font-size: 8pt !important;
-  }
-  .msg-content pre code {
-    background-color: transparent !important;
-    color: #f8fafc !important;
-    padding: 0 !important;
-    border-radius: 0 !important;
-  }
-  
-  /* math equation styling */
-  .katex-display {
-    margin: 10px 0;
-    padding: 4px 0;
-    overflow-x: auto;
-    overflow-y: hidden;
-  }
-  
-  /* blockquotes */
-  .msg-content blockquote {
-    border-left: 3px solid #cbd5e1;
-    padding-left: 10px;
-    margin: 10px 0;
-    color: #475569;
-    font-style: italic;
-  }
-  
-  /* images styling for print */
-  .msg-content img {
-    max-width: 100%;
-    max-height: 180px;
-    height: auto;
-    display: block;
-    margin: 8px 0;
-    border-radius: 5px;
-    border: 1px solid #e2e8f0;
-    page-break-inside: avoid;
-  }
-  
-  @media print {
-    body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .msg-user { page-break-inside: avoid; }
-  }
-  
 
-  
-  .sr-only,
-  .visually-hidden,
-  [class*="sr-only"],
-  [class*="visually-hidden"] {
-    display: none !important;
-  }
-</style>
-</head>
-<body>
-  <div class="print-wrapper">
-    <table style="width: 100%; border-collapse: collapse;">
-      <thead>
-        <tr>
-          <td><div class="header-spacer"></div></td>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td>
-            <div class="header">
-              <h1>${escapeHtml(title)}</h1>
-              <div class="header-meta">
-                <span>Platform: ${escapeHtml(platform)}</span>
-                <span>Exported: ${escapeHtml(exportedAt)}</span>
-              </div>
-            </div>
-            ${messagesHTML}
-          </td>
-        </tr>
-      </tbody>
-      <tfoot>
-        <tr>
-          <td><div class="footer-spacer"></div></td>
-        </tr>
-      </tfoot>
-    </table>
-  </div>
-</body>
-</html>`
+    return url;
   }
 
-  /**
-   * Format message content for PDF HTML, handling code blocks and basic markdown.
-   */
-  function formatContentForPDF(content) {
-    if (!content) return ''
-
-    let html = escapeHtml(content)
-
-    // Convert code blocks: ```language\ncode\n```
-    html = html.replace(
-      /```(\w*)\n([\s\S]*?)```/g,
-      (_, lang, code) => `<pre><code class="lang-${lang}">${code}</code></pre>`
-    )
-
-    // Convert inline code: `code`
-    html = html.replace(/`([^`]+)`/g, '<code>$1</code>')
-
-    // Convert bold: **text**
-    html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-
-    // Convert italic: *text*
-    html = html.replace(/(?<!\*)\*([^*]+)\*(?!\*)/g, '<em>$1</em>')
-
-    // Convert line breaks
-    html = html.replace(/\n/g, '<br>')
-
-    return html
-  }
-
-  /**
-   * Trigger file download via Background Worker (Avoids UUID/gibberish filenames)
-   */
   function downloadContent(content, filename, mimeType = 'text/markdown') {
-    // Sanitize filename to prevent download blocking
-    const safeFilename = filename.replace(/[/\\?%*:|"<>]/g, '-').trim() || 'MarkItDown_Chat_Export.md'
-    
+    const safeFilename = filename.replace(/[/\\?%*:|"<>]/g, '_').trim() || 'export.md';
     chrome.runtime.sendMessage({
       type: 'DOWNLOAD_FILE',
-      content: content,
+      content,
       filename: safeFilename,
-      mimeType: mimeType
-    })
+      mimeType
+    });
   }
 
-  /**
-   * Extract text content from an element, replacing MathJax/KaTeX math formulas with LaTeX notations ($ or $$)
-   */
+  async function downloadBlob(blob, filename, mimeType) {
+    const safeFilename = filename.replace(/[/\\?%*:|"<>]/g, '_').trim() || 'export.bin';
+    const reader = new FileReader();
+    const dataUrl = await new Promise((resolve, reject) => {
+      reader.onloadend = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+
+    chrome.runtime.sendMessage({
+      type: 'DOWNLOAD_FILE',
+      dataUrl,
+      filename: safeFilename,
+      mimeType
+    });
+  }
+
+  function escapeHtml(str) {
+    if (typeof str !== 'string') return '';
+    return str
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
   function extractCleanText(node) {
-    if (!node) return ''
-    
-    // Clone node to avoid modifying the live webpage UI
-    const clone = node.cloneNode(true)
-    
-    // Clean buttons safely (preserve content-carrying buttons like DALL-E prompts)
+    if (!node) return '';
+    const clone = node.cloneNode(true);
+
     clone.querySelectorAll('button').forEach(btn => {
       const btnText = (btn.innerText || btn.textContent || '').trim().toLowerCase();
       if (
@@ -654,188 +1215,145 @@ const ChatExporter = (() => {
       }
     });
 
-    // Remove scripts, styles, overlays, selection checkboxes, artifacts, and screen-reader-only text elements
-    clone.querySelectorAll('script, style, svg, .markitdown-overlay, .markitdown-export-group, .ai-exporter-checkbox, .artifact-block, .artifact-block-cell, [data-testid="artifact-preview"], [data-testid="tool-call"], div[class*="thinking"], .thinking, .thought, .sr-only, .visually-hidden, [class*="sr-only"], [class*="visually-hidden"]').forEach(el => el.remove())
-
-    // Filter out dynamic tool logs/badges that pollute the conversational text
-    clone.querySelectorAll('div, span, button, details').forEach(el => {
-      // Prevent deleting parent containers or paragraphs by only removing leaf elements or specific details/buttons
-      if (el.children.length > 0 && el.tagName !== 'DETAILS' && el.tagName !== 'BUTTON') {
-        return
+    // Preserve code inside artifact blocks before removing UI chrome
+    clone.querySelectorAll('.artifact-block, [data-testid="artifact-preview"]').forEach(art => {
+      const codeEl = art.querySelector('pre, code');
+      if (codeEl) {
+        art.replaceWith(codeEl);
+      } else {
+        art.remove();
       }
+    });
 
-      const text = el.innerText || el.textContent || ''
-      if (
-        (text.includes('Ran ') && (text.includes('command') || text.includes('script') || text.includes('tool'))) ||
-        text.includes('created a file') ||
-        text.includes('read a file') ||
-        text.includes('Document · PDF') ||
-        text.includes('Download') ||
-        text.includes('Used Google Search') ||
-        text.includes('Searched Google') ||
-        text.includes('Used tool') ||
-        text.includes('Used Python') ||
-        (text.includes('Searched ') && text.includes('site')) ||
-        text.includes('DALL-E') ||
-        text.includes('Architected professional') ||
-        text.includes('Orchestrated comprehensive')
-      ) {
-        el.remove()
-      }
-    })
+    clone.querySelectorAll('script, style, svg, .markitdown-overlay, .markitdown-export-group, .ai-exporter-checkbox, .artifact-block-cell, [data-testid="tool-call"], [data-testid="action-block"], [class*="tool-call"], div[class*="thinking"], .thinking, .thought, .sr-only, .visually-hidden').forEach(el => el.remove());
 
-    // Handle KaTeX elements (often used in Claude, ChatGPT)
+    // Handle KaTeX formulas
     clone.querySelectorAll('.katex').forEach(katexEl => {
-      // 1. Look for LaTeX annotation
-      const annotation = katexEl.querySelector('annotation[encoding="application/x-tex"], annotation')
+      const annotation = katexEl.querySelector('annotation[encoding="application/x-tex"], annotation');
       if (annotation) {
-        const latex = annotation.textContent.trim()
-        const isDisplay = !!katexEl.closest('.katex-display')
-        const replacement = isDisplay ? `\n$$\n${latex}\n$$\n` : ` $${latex}$ `
-        
-        const displayParent = katexEl.closest('.katex-display')
+        const latex = annotation.textContent.trim();
+        const isDisplay = !!katexEl.closest('.katex-display');
+        const replacement = isDisplay ? `\n$$\n${latex}\n$$\n` : ` $${latex}$ `;
+        const displayParent = katexEl.closest('.katex-display');
         if (displayParent) {
-          displayParent.replaceWith(document.createTextNode(replacement))
+          displayParent.replaceWith(document.createTextNode(replacement));
         } else {
-          katexEl.replaceWith(document.createTextNode(replacement))
-        }
-      } else {
-        // 2. Fallback to attributes
-        const latex = katexEl.getAttribute('data-latex') || katexEl.getAttribute('data-math')
-        if (latex) {
-          const isDisplay = !!katexEl.closest('.katex-display') || katexEl.classList.contains('katex-display')
-          const replacement = isDisplay ? `\n$$\n${latex}\n$$\n` : ` $${latex}$ `
-          katexEl.replaceWith(document.createTextNode(replacement))
+          katexEl.replaceWith(document.createTextNode(replacement));
         }
       }
-    })
+    });
 
-    // Handle MathJax elements (often used in Gemini)
-    clone.querySelectorAll('mjx-container, .MathJax, [class*="MathJax"]').forEach(mathjaxEl => {
-      // Try annotation first
-      const annotation = mathjaxEl.querySelector('annotation')
-      if (annotation) {
-        const latex = annotation.textContent.trim()
-        const isDisplay = mathjaxEl.getAttribute('display') === 'block' || mathjaxEl.classList.contains('mjx-bdisplay') || !!mathjaxEl.closest('[display="block"]')
-        const replacement = isDisplay ? `\n$$\n${latex}\n$$\n` : ` $${latex}$ `
-        mathjaxEl.replaceWith(document.createTextNode(replacement))
-      } else {
-        // Try attributes
-        const latex = mathjaxEl.getAttribute('data-math') || mathjaxEl.getAttribute('data-latex') || mathjaxEl.getAttribute('data-value')
-        if (latex) {
-          const isDisplay = mathjaxEl.getAttribute('display') === 'block' || mathjaxEl.classList.contains('mjx-bdisplay')
-          const replacement = isDisplay ? `\n$$\n${latex}\n$$\n` : ` $${latex}$ `
-          mathjaxEl.replaceWith(document.createTextNode(replacement))
-        }
-      }
-    })
-
-    // In some MathJax versions, raw LaTeX is in hidden scripts
-    clone.querySelectorAll('script[type^="math/tex"]').forEach(scriptEl => {
-      const latex = scriptEl.textContent.trim()
-      const isDisplay = scriptEl.getAttribute('type').includes('mode=display')
-      const replacement = isDisplay ? `\n$$\n${latex}\n$$\n` : ` $${latex}$ `
-      scriptEl.replaceWith(document.createTextNode(replacement))
-    })
-
-    // Get the clean text
-    let text = clone.innerText || clone.textContent || ''
-    
-    // Clean up screen reader accessibility prefixes (e.g. "You said:", "ChatGPT said:")
-    text = text.replace(/^(You|ChatGPT|Claude|Gemini|DeepSeek|Grok|Assistant) said:[\s\r\n]*/i, '')
-    
-    // Clean up excessive newlines caused by display math replacements
-    text = text.replace(/\n{3,}/g, '\n\n')
-    
-    return text.trim()
+    let text = clone.innerText || clone.textContent || '';
+    text = text.replace(/^(You|ChatGPT|Claude|Gemini|DeepSeek|Grok|Assistant) said:[\s\r\n]*/i, '');
+    text = text.replace(/\n{3,}/g, '\n\n');
+    return text.trim();
   }
 
-  /**
-   * Inject scraped images into HTML content for PDF rendering.
-   * Replaces broken img srcs (blob:, cross-origin, expired) with the
-   * correctly-scraped versions from msg.images (typically base64 data URIs).
-   * Appends any extra images not already present as img tags.
-   */
-  function injectImagesToHTML(html, images) {
-    if (!images || images.length === 0) return html
+  // =========================================================================
+  // HUD (Heads-Up Display Progress Card)
+  // =========================================================================
 
-    const container = document.createElement('div')
-    container.innerHTML = html
+  let activeHudEl = null;
 
-    const existingImgs = container.querySelectorAll('img')
-    const usedIndices = new Set()
-
-    // Match existing <img> elements with scraped image sources
-    existingImgs.forEach((img) => {
-      const origSrc = img.getAttribute('src') || ''
-
-      // Skip tiny icons / SVG placeholders already handled
-      if (
-        origSrc.startsWith('data:image/svg') ||
-        origSrc.startsWith('data:image/gif') ||
-        (origSrc.startsWith('data:image') && origSrc.length < 100)
-      ) {
-        return
-      }
-
-      let matchIdx = -1
-
-      // 1. Try exact URL match
-      for (let i = 0; i < images.length; i++) {
-        if (!usedIndices.has(i) && images[i] === origSrc) {
-          matchIdx = i
-          break
-        }
-      }
-
-      // 2. If no exact match (blob converted to base64, or URL changed),
-      //    use the next available scraped image positionally
-      if (matchIdx === -1) {
-        for (let i = 0; i < images.length; i++) {
-          if (!usedIndices.has(i)) {
-            matchIdx = i
-            break
-          }
-        }
-      }
-
-      if (matchIdx !== -1) {
-        img.setAttribute('src', images[matchIdx])
-        // Remove srcset to prevent browser from overriding with broken sources
-        img.removeAttribute('srcset')
-        usedIndices.add(matchIdx)
-      }
-    })
-
-    // Append any remaining images not matched to existing <img> tags
-    // (e.g. images from canvas captures, background-images, etc.)
-    for (let i = 0; i < images.length; i++) {
-      if (!usedIndices.has(i)) {
-        const newImg = document.createElement('img')
-        newImg.setAttribute('src', images[i])
-        newImg.setAttribute('alt', 'Chat image')
-        container.appendChild(newImg)
-      }
+  function showHUD(title = 'Exporting Conversation...', detail = 'Processing messages & media...') {
+    if (activeHudEl) {
+      updateHUD(title, detail);
+      return;
     }
 
-    return container.innerHTML
+    activeHudEl = document.createElement('div');
+    activeHudEl.id = 'markitdown-export-hud';
+    activeHudEl.className = 'markitdown-hud-overlay';
+    activeHudEl.innerHTML = `
+      <div class="markitdown-hud-backdrop"></div>
+      <div class="markitdown-hud-card">
+        <div class="markitdown-hud-header">
+          <div class="markitdown-hud-brand">
+            <span class="markitdown-hud-sparkle">⚡</span>
+            <span class="markitdown-hud-title">MARKITDOWN EXPORT</span>
+          </div>
+          <span class="markitdown-hud-status-badge">PROCESSING</span>
+        </div>
+        <div class="markitdown-hud-subtext">${escapeHtml(title)}</div>
+        <div class="markitdown-hud-progress-track">
+          <div class="markitdown-hud-progress-fill indeterminate"></div>
+        </div>
+        <div class="markitdown-hud-footer">
+          <span class="markitdown-hud-detail">${escapeHtml(detail)}</span>
+          <span class="markitdown-hud-pct"></span>
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(activeHudEl);
   }
 
-  function escapeHtml(str) {
-    if (typeof str !== 'string') return ''
-    return str
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#039;')
+  function updateHUD(title, detail, percent) {
+    if (!activeHudEl) {
+      showHUD(title, detail);
+      return;
+    }
+    const subtext = activeHudEl.querySelector('.markitdown-hud-subtext');
+    const detailEl = activeHudEl.querySelector('.markitdown-hud-detail');
+    const fillEl = activeHudEl.querySelector('.markitdown-hud-progress-fill');
+    const pctEl = activeHudEl.querySelector('.markitdown-hud-pct');
+
+    if (subtext && title) subtext.textContent = title;
+    if (detailEl && detail) detailEl.textContent = detail;
+
+    if (typeof percent === 'number' && fillEl) {
+      fillEl.classList.remove('indeterminate');
+      fillEl.style.width = `${Math.min(100, Math.max(0, percent))}%`;
+      if (pctEl) pctEl.textContent = `${Math.round(percent)}%`;
+    }
+  }
+
+  function hideHUD(message = 'Export Complete!', isSuccess = true) {
+    if (!activeHudEl) return;
+    const card = activeHudEl.querySelector('.markitdown-hud-card');
+    const badge = activeHudEl.querySelector('.markitdown-hud-status-badge');
+    const subtext = activeHudEl.querySelector('.markitdown-hud-subtext');
+    const detail = activeHudEl.querySelector('.markitdown-hud-detail');
+
+    if (card) {
+      card.classList.add(isSuccess ? 'success' : 'error');
+    }
+    if (badge) {
+      badge.textContent = isSuccess ? 'COMPLETE' : 'FAILED';
+    }
+    if (subtext) {
+      subtext.textContent = message;
+    }
+    if (detail) {
+      detail.textContent = isSuccess ? 'File ready & downloaded' : 'Please check console for details';
+    }
+
+    const currentHud = activeHudEl;
+    activeHudEl = null;
+
+    setTimeout(() => {
+      if (currentHud && currentHud.parentNode) {
+        currentHud.style.transition = 'opacity 0.25s ease-out';
+        currentHud.style.opacity = '0';
+        setTimeout(() => {
+          if (currentHud.parentNode) currentHud.parentNode.removeChild(currentHud);
+        }, 250);
+      }
+    }, isSuccess ? 850 : 2500);
   }
 
   return {
     exportToMarkdown,
+    exportToWord,
+    exportToImage,
     exportToPDF,
     downloadContent,
+    downloadBlob,
     extractCleanText,
     getPlatformIcon,
-  }
-})()
+    consolidateTurns,
+    showHUD,
+    updateHUD,
+    hideHUD
+  };
+})();

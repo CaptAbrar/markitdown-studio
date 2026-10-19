@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="katex/katex.min.css" />
   <link rel="stylesheet" href="preview.css" />
 </head>
 <body>
@@ -20,7 +21,7 @@
     <span class="header-badge">CUSTOM EXPORT</span>
   </header>
 
-  <!-- Font Size Control Bar -->
+  <!-- Font Size & Control Bar -->
   <div id="controls-bar">
     <div class="control-group">
       <label class="control-label" for="font-size-select">Font Size</label>
@@ -31,24 +32,61 @@
       </select>
     </div>
     <div class="control-group">
+      <label class="control-label" for="image-mode-select">Image Mode</label>
+      <select id="image-mode-select" class="control-select">
+        <option value="url" selected>Direct URLs</option>
+        <option value="base64">Embedded Base64</option>
+        <option value="zip">ZIP Package (images/)</option>
+      </select>
+    </div>
+    <div class="control-group">
       <span id="platform-badge" class="platform-badge"></span>
     </div>
   </div>
 
-  <!-- Chat Title -->
-  <div id="chat-title-bar">
-    <h2 id="chat-title">Loading...</h2>
+  <!-- Dedicated Print Header (Repeats on every page of exported PDF) -->
+  <div class="print-header" aria-hidden="true">
+    <span class="print-header-title" id="print-header-title">AI Chat Export</span>
+    <span class="print-header-date" id="print-header-date"></span>
   </div>
 
-  <!-- Messages Container -->
-  <main id="messages-container">
-    <!-- Dynamically rendered conversation turn cards -->
-    <div id="empty-state" class="empty-state" style="display:none;">
-      <span class="material-symbols-outlined empty-icon">inbox</span>
-      <p class="empty-title">NO MESSAGES FOUND</p>
-      <p class="empty-subtitle">Could not load conversation data. Try clicking Custom Export again.</p>
-    </div>
-  </main>
+  <!-- Print Layout Table (Ensures exact repeating top & bottom margins across all pages in Chromium) -->
+  <table class="print-layout-table">
+    <thead>
+      <tr>
+        <td>
+          <div class="print-header-spacer"></div>
+        </td>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>
+          <!-- Chat Title -->
+          <div id="chat-title-bar">
+            <h2 id="chat-title">Loading...</h2>
+          </div>
+
+          <!-- Messages Container -->
+          <main id="messages-container">
+            <!-- Dynamically rendered conversation turn cards -->
+            <div id="empty-state" class="empty-state" style="display:none;">
+              <span class="material-symbols-outlined empty-icon">inbox</span>
+              <p class="empty-title">NO MESSAGES FOUND</p>
+              <p class="empty-subtitle">Could not load conversation data. Try clicking Custom Export again.</p>
+            </div>
+          </main>
+        </td>
+      </tr>
+    </tbody>
+    <tfoot>
+      <tr>
+        <td>
+          <div class="print-footer-spacer"></div>
+        </td>
+      </tr>
+    </tfoot>
+  </table>
 
   <!-- Sticky Bottom Toolbar -->
   <footer id="export-toolbar">
@@ -64,13 +102,34 @@
         <span class="material-symbols-outlined btn-icon">markdown</span>
         MARKDOWN
       </button>
-      <button class="toolbar-export-btn" id="export-pdf-btn" disabled>
+      <button class="toolbar-export-btn" id="export-docx-btn" disabled>
+        <span class="material-symbols-outlined btn-icon">description</span>
+        WORD (.DOCX)
+      </button>
+      <button class="toolbar-export-btn" id="export-png-btn" disabled>
+        <span class="material-symbols-outlined btn-icon">image</span>
+        RETINA PNG
+      </button>
+      <button class="toolbar-export-btn primary" id="export-pdf-btn" disabled>
         <span class="material-symbols-outlined btn-icon">picture_as_pdf</span>
-        PDF
+        VECTOR PDF
       </button>
     </div>
   </footer>
 
+  <!-- Dedicated Print Footer (Repeats on every page of exported PDF) -->
+  <div class="print-footer" aria-hidden="true">
+    <span class="print-footer-left">MarkItDown Companion</span>
+    <span class="print-footer-center">Created by Abrar Nabil</span>
+    <span class="print-footer-right">NeoSparkX</span>
+  </div>
+
+  <script src="katex/katex.min.js"></script>
+  <script src="katex/auto-render.min.js"></script>
+  <script src="../lib/jszip.min.js"></script>
+  <script src="../lib/docx.min.js"></script>
+  <script src="../lib/html2canvas.min.js"></script>
+  <script src="../lib/marked.min.js"></script>
   <script src="../lib/exporter.js"></script>
   <script src="preview.js"></script>
 </body>

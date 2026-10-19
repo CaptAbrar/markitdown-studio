@@ -33,7 +33,119 @@
     return el
   }
 
+  function createDocSvg() {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    svg.setAttribute('width', '11')
+    svg.setAttribute('height', '11')
+    svg.setAttribute('viewBox', '0 0 24 24')
+    svg.setAttribute('fill', 'none')
+    svg.setAttribute('stroke', 'currentColor')
+    svg.setAttribute('stroke-width', '2')
+    svg.setAttribute('stroke-linecap', 'round')
+    svg.setAttribute('stroke-linejoin', 'round')
+    svg.style.flexShrink = '0'
+
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+    path.setAttribute('d', 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z')
+    const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polyline')
+    poly.setAttribute('points', '14 2 14 8 20 8')
+    const l1 = document.createElementNS('http://www.w3.org/2000/svg', 'line')
+    l1.setAttribute('x1', '16'); l1.setAttribute('y1', '13'); l1.setAttribute('x2', '8'); l1.setAttribute('y2', '13')
+    const l2 = document.createElementNS('http://www.w3.org/2000/svg', 'line')
+    l2.setAttribute('x1', '16'); l2.setAttribute('y1', '17'); l2.setAttribute('x2', '8'); l2.setAttribute('y2', '17')
+
+    svg.appendChild(path)
+    svg.appendChild(poly)
+    svg.appendChild(l1)
+    svg.appendChild(l2)
+    return svg
+  }
+
+  function createSlidersSvg() {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    svg.setAttribute('width', '11')
+    svg.setAttribute('height', '11')
+    svg.setAttribute('viewBox', '0 0 24 24')
+    svg.setAttribute('fill', 'none')
+    svg.setAttribute('stroke', 'currentColor')
+    svg.setAttribute('stroke-width', '2')
+    svg.setAttribute('stroke-linecap', 'round')
+    svg.setAttribute('stroke-linejoin', 'round')
+    svg.style.flexShrink = '0'
+
+    const lines = [
+      ['4', '21', '4', '14'],
+      ['4', '10', '4', '3'],
+      ['12', '21', '12', '12'],
+      ['12', '8', '12', '3'],
+      ['20', '21', '20', '16'],
+      ['20', '12', '20', '3'],
+      ['1', '14', '7', '14'],
+      ['9', '8', '15', '8'],
+      ['17', '16', '23', '16']
+    ]
+    lines.forEach(([x1, y1, x2, y2]) => {
+      const l = document.createElementNS('http://www.w3.org/2000/svg', 'line')
+      l.setAttribute('x1', x1); l.setAttribute('y1', y1); l.setAttribute('x2', x2); l.setAttribute('y2', y2)
+      svg.appendChild(l)
+    })
+    return svg
+  }
+
+  function createOpenAiSvg() {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    svg.setAttribute('width', '12')
+    svg.setAttribute('height', '12')
+    svg.setAttribute('viewBox', '0 0 24 24')
+    svg.setAttribute('fill', 'none')
+    svg.setAttribute('stroke', 'currentColor')
+    svg.setAttribute('stroke-width', '1.8')
+    svg.setAttribute('stroke-linecap', 'round')
+    svg.setAttribute('stroke-linejoin', 'round')
+    svg.style.flexShrink = '0'
+
+    const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle')
+    circle.setAttribute('cx', '12'); circle.setAttribute('cy', '12'); circle.setAttribute('r', '2.5')
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+    path.setAttribute('d', 'M12 2a4.5 4.5 0 0 0-4.4 3.6A4.5 4.5 0 0 0 3.2 9.5a4.5 4.5 0 0 0 .9 5.6 4.5 4.5 0 0 0 3.5 3.7 4.5 4.5 0 0 0 4.4 3.2 4.5 4.5 0 0 0 4.4-3.2 4.5 4.5 0 0 0 3.5-3.7 4.5 4.5 0 0 0 .9-5.6 4.5 4.5 0 0 0-4.4-3.9A4.5 4.5 0 0 0 12 2z')
+    svg.appendChild(circle)
+    svg.appendChild(path)
+    return svg
+  }
+
+  function createRefreshSvg() {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    svg.setAttribute('width', '11')
+    svg.setAttribute('height', '11')
+    svg.setAttribute('viewBox', '0 0 24 24')
+    svg.setAttribute('fill', 'none')
+    svg.setAttribute('stroke', 'currentColor')
+    svg.setAttribute('stroke-width', '2')
+    svg.setAttribute('stroke-linecap', 'round')
+    svg.setAttribute('stroke-linejoin', 'round')
+    svg.style.flexShrink = '0'
+
+    const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polyline')
+    poly.setAttribute('points', '23 4 23 10 17 10')
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+    path.setAttribute('d', 'M20.49 15a9 9 0 1 1-2.12-9.36L23 10')
+    svg.appendChild(poly)
+    svg.appendChild(path)
+    return svg
+  }
+
+  function formatNumber(num) {
+    if (!num) return '0'
+    if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M'
+    if (num >= 1000) return (num / 1000).toFixed(1) + 'k'
+    return String(num)
+  }
+
   const PLATFORM = 'chatgpt'
+  const CHATGPT_CONTEXT_LIMIT = 128000 // 128k context window
+  let usageLineEl = null
+  let totalTokensEstimated = 0
+  let lastUrl = location.href
 
   // ===== Initialize =====
   function init() {
@@ -42,6 +154,9 @@
     injectExportButtons()
     checkHandoffPrompt()
     checkPendingInjections()
+
+    setTimeout(estimateTokens, 1500)
+    setInterval(estimateTokens, 8000)
   }
 
   function checkHandoffPrompt() {
@@ -359,7 +474,8 @@
        const main = document.querySelector('main') || document.body
        const potentialNodes = main.querySelectorAll('div, p')
        turns = Array.from(potentialNodes).filter(n => {
-         return n.innerText && n.innerText.trim().length > 10 && n.children.length <= 2
+         const txt = n.textContent || ''
+         return txt.trim().length > 10 && n.children.length <= 2
        })
     }
 
@@ -536,58 +652,230 @@
     })
   }
 
+  // ===== Unified Card (Export Buttons + Context Telemetry) =====
+  function injectUsageLine() {
+    if (document.getElementById('markitdown-usage-line')) {
+      usageLineEl = document.getElementById('markitdown-usage-line')
+      return
+    }
+
+    usageLineEl = document.createElement('div')
+    usageLineEl.id = 'markitdown-usage-line'
+    usageLineEl.className = 'markitdown-overlay markitdown-unified-card chatgpt-theme'
+
+    renderUsageLineHtml(0)
+    setupUsageLineListeners()
+  }
+
+  function renderUsageLineHtml(percentage) {
+    if (!usageLineEl) return
+
+    const pctText = percentage.toFixed(1) + '%'
+    const fillWidth = Math.min(percentage, 100)
+
+    usageLineEl.replaceChildren();
+
+    // 1. Export Buttons Group on the Left
+    const exportGroup = createSafeElement('div', {
+      id: 'markitdown-export-group',
+      class: 'markitdown-export-group chatgpt-theme'
+    }, [
+      createSafeElement('button', {
+        class: 'markitdown-export-btn chatgpt-btn',
+        id: 'markitdown-export-md'
+      }, [createDocSvg(), ' MD']),
+      createSafeElement('button', {
+        class: 'markitdown-export-btn chatgpt-btn',
+        id: 'markitdown-export-pdf'
+      }, [createDocSvg(), ' PDF']),
+      createSafeElement('button', {
+        class: 'markitdown-export-btn chatgpt-btn',
+        id: 'markitdown-export-custom'
+      }, [createSlidersSvg(), ' CUSTOM'])
+    ]);
+
+    // 2. Divider
+    const divider = createSafeElement('div', { class: 'markitdown-unified-divider' });
+
+    // 3. Telemetry segment on the Right (OpenAI Context)
+    const telemetrySeg = createSafeElement('div', { class: 'markitdown-telemetry-seg chatgpt-usage' }, [
+      createSafeElement('div', { class: 'markitdown-telemetry-header' }, [
+        createSafeElement('div', { class: 'markitdown-telemetry-title' }, [
+          createOpenAiSvg(),
+          createSafeElement('span', {}, ['CHATGPT CONTEXT'])
+        ]),
+        createSafeElement('span', { class: 'markitdown-inline-pct-badge' }, [pctText])
+      ]),
+      createSafeElement('div', { class: 'markitdown-telemetry-track' }, [
+        createSafeElement('div', { class: 'markitdown-telemetry-fill chatgpt-fill', style: `width: ${fillWidth}%` })
+      ]),
+      createSafeElement('div', { class: 'markitdown-telemetry-subrow' }, [
+        createSafeElement('span', { class: 'markitdown-telemetry-subtext' }, [
+          `~${formatNumber(totalTokensEstimated)} / 128k TOKENS · ACTIVE CONTEXT`
+        ]),
+        createSafeElement('button', { class: 'markitdown-inline-refresh', title: 'Refresh context' }, [createRefreshSvg()])
+      ])
+    ]);
+
+    usageLineEl.appendChild(exportGroup);
+    usageLineEl.appendChild(divider);
+    usageLineEl.appendChild(telemetrySeg);
+
+    // Bind export button listeners
+    const md = usageLineEl.querySelector('#markitdown-export-md');
+    const pdf = usageLineEl.querySelector('#markitdown-export-pdf');
+    const custom = usageLineEl.querySelector('#markitdown-export-custom');
+    if (md) md.addEventListener('click', () => exportChat('markdown'));
+    if (pdf) pdf.addEventListener('click', () => exportChat('pdf'));
+    if (custom) custom.addEventListener('click', () => openCustomExport());
+  }
+
+  function setupUsageLineListeners() {
+    if (!usageLineEl) return
+    const refreshBtn = usageLineEl.querySelector('.markitdown-inline-refresh')
+    if (refreshBtn) {
+      refreshBtn.addEventListener('click', (e) => {
+        e.stopPropagation()
+        const svg = refreshBtn.querySelector('svg')
+        if (svg) svg.style.animation = 'markitdown-spin 0.65s linear infinite'
+        try {
+          estimateTokens()
+        } finally {
+          setTimeout(() => {
+            if (svg) svg.style.animation = ''
+          }, 700)
+        }
+      })
+    }
+  }
+
+  function extractQuickChatGPTText() {
+    const turnSelectors = [
+      '[data-testid*="conversation-turn"]',
+      '.group\\/conversation-turn',
+      '[data-message-author-role]',
+      'article'
+    ]
+    const nodes = document.querySelectorAll(turnSelectors.join(', '))
+    if (!nodes.length) return ''
+    let text = ''
+    for (const node of nodes) {
+      text += (node.textContent || '') + '\n'
+    }
+    return text
+  }
+
+  function estimateTokens() {
+    try {
+      const allText = extractQuickChatGPTText()
+      if (!allText) return
+      totalTokensEstimated = typeof TokenCounter !== 'undefined'
+        ? TokenCounter.estimateTokens(allText)
+        : Math.ceil(allText.length / 4)
+      const pct = Math.min((totalTokensEstimated / CHATGPT_CONTEXT_LIMIT) * 100, 100)
+      renderUsageLineHtml(pct)
+      setupUsageLineListeners()
+    } catch (e) {
+      console.error('[MarkItDown] Error estimating tokens:', e)
+    }
+  }
+
+  function isValidChatGPTInput(el) {
+    if (!el) return false
+
+    // STRICT REJECTION: Never attach inside any code block, code snippet, canvas, conversation turn, or markdown container
+    const invalidContainer = el.closest(
+      'pre, code, [class*="canvas"], [data-testid*="canvas"], [id*="canvas"], article, [data-message-author-role], [data-testid*="conversation-turn"], .markdown, [class*="code-block"], [class*="code_snippet"], [class*="cm-editor"], .monaco-editor, [class*="terminal"], [data-testid*="code"]'
+    )
+    if (invalidContainer) return false
+
+    return true
+  }
+
+  function findChatGPTInput() {
+    // Target the main ChatGPT prompt composer specifically
+    const composerSelectors = [
+      '#prompt-textarea',
+      'form textarea#prompt-textarea',
+      'form textarea[data-id="root"]',
+      'form [contenteditable="true"]',
+      'form textarea',
+      '[data-testid*="composer"] [contenteditable="true"]',
+      '[data-testid*="composer"] textarea',
+      '[class*="composer"] [contenteditable="true"]',
+      '[class*="composer"] textarea'
+    ]
+
+    for (const sel of composerSelectors) {
+      const el = document.querySelector(sel)
+      if (el && isValidChatGPTInput(el)) {
+        return el
+      }
+    }
+
+    return null
+  }
+
+  function attachUsageLine() {
+    // If usageLineEl was previously appended into an invalid code/canvas/turn container, remove it immediately
+    if (usageLineEl && usageLineEl.parentElement) {
+      const invalidParent = usageLineEl.closest(
+        'pre, code, [class*="canvas"], [data-testid*="canvas"], [id*="canvas"], article, [data-message-author-role], [data-testid*="conversation-turn"], .markdown, [class*="code-block"], [class*="code_snippet"], [class*="cm-editor"], .monaco-editor, [class*="terminal"], [data-testid*="code"]'
+      )
+      if (invalidParent) {
+        usageLineEl.remove()
+      }
+    }
+
+    const inputEl = findChatGPTInput()
+    if (!inputEl) return
+
+    // Ensure the parent chatbox is strictly the composer form or bottom input container
+    const chatbox = inputEl.closest('form') || 
+                    inputEl.closest('[data-testid*="composer"]') ||
+                    inputEl.closest('[class*="composer"]')
+
+    if (!chatbox) return
+
+    // Ensure chatbox itself is never inside a code block, canvas, or message turn
+    if (chatbox.closest('pre, code, [class*="canvas"], [data-testid*="canvas"], [id*="canvas"], article, [data-message-author-role], [data-testid*="conversation-turn"], .markdown, [class*="code-block"], [class*="code_snippet"], [class*="cm-editor"], .monaco-editor, [class*="terminal"], [data-testid*="code"]')) {
+      return
+    }
+
+    injectUsageLine()
+
+    // Sits right below the input area matching Image 3
+    if (usageLineEl) {
+      const isLight = document.documentElement.classList.contains('light') ||
+                      document.body.classList.contains('light') ||
+                      document.documentElement.getAttribute('data-mode') === 'light'
+      if (isLight) {
+        usageLineEl.classList.add('theme-light')
+        usageLineEl.classList.remove('theme-dark')
+      } else {
+        usageLineEl.classList.add('theme-dark')
+        usageLineEl.classList.remove('theme-light')
+      }
+
+      if (chatbox.contains(inputEl) && (usageLineEl.parentElement !== chatbox || chatbox.lastElementChild !== usageLineEl)) {
+        chatbox.appendChild(usageLineEl)
+      }
+    }
+  }
+
   // ===== Export Buttons =====
   function injectExportButtons() {
     const tryInject = () => {
-      if (document.getElementById('markitdown-export-group')) return
-
-      // Find the text input area
-      const inputEl = document.querySelector('textarea, [contenteditable="true"], [role="textbox"]')
-      if (!inputEl) return
-
-      // Find the main chatbox wrapper (form, or container with prompt/input class)
-      const chatbox = inputEl.closest('form') || 
-                      inputEl.closest('[class*="input-area"]') ||
-                      inputEl.closest('[class*="prompt"]') ||
-                      inputEl.closest('[class*="input"]') ||
-                      inputEl.parentElement
-
-      if (!chatbox) return
-
-      const group = document.createElement('div')
-      group.id = 'markitdown-export-group'
-      group.className = 'markitdown-overlay markitdown-export-group'
-      group.replaceChildren();
-
-      const mdBtn = createSafeElement('button', {
-        class: 'markitdown-export-btn',
-        id: 'markitdown-export-md'
-      }, ['MD']);
-
-      const pdfBtn = createSafeElement('button', {
-        class: 'markitdown-export-btn',
-        id: 'markitdown-export-pdf'
-      }, ['PDF']);
-
-      const customBtn = createSafeElement('button', {
-        class: 'markitdown-export-btn',
-        id: 'markitdown-export-custom'
-      }, ['CUSTOM']);
-
-      group.appendChild(mdBtn);
-      group.appendChild(pdfBtn);
-      group.appendChild(customBtn);
-      
-      // Inject at the very top of the chatbox container
-      chatbox.insertBefore(group, chatbox.firstChild)
-
-      group.querySelector('#markitdown-export-md').addEventListener('click', () => exportChat('markdown'))
-      group.querySelector('#markitdown-export-pdf').addEventListener('click', () => exportChat('pdf'))
-      group.querySelector('#markitdown-export-custom').addEventListener('click', () => openCustomExport())
+      // Remove any standalone export bar outside the unified card
+      const standalone = document.getElementById('markitdown-export-group')
+      if (standalone && (!usageLineEl || !usageLineEl.contains(standalone))) {
+        standalone.remove()
+      }
+      attachUsageLine()
     }
 
-    // Try injecting periodically as ChatGPT dynamically renders the chat area and toggles conversations
     setInterval(tryInject, 1000)
+    tryInject()
   }
 
   async function convertImagesToBase64(messages) {
@@ -676,63 +964,142 @@
     return messages;
   }
 
-  async function exportChat(format) {
-    let messages = scrapeMessages()
+  function setExportButtonsLoading(isLoading) {
+    const buttons = document.querySelectorAll('.markitdown-export-btn, .chatgpt-btn, #markitdown-export-md, #markitdown-export-pdf, #markitdown-export-custom')
+    buttons.forEach(btn => {
+      if (isLoading) {
+        btn.classList.add('loading')
+      } else {
+        btn.classList.remove('loading')
+      }
+    })
+  }
+
+  async function getConversationPayload() {
+    let messages = []
+    let title = document.title || 'ChatGPT Conversation'
+
+    if (typeof ChatGPTEngine !== 'undefined') {
+      const convId = ChatGPTEngine.getConversationId()
+      if (convId) {
+        try {
+          ChatExporter.showHUD('Fetching Full Chat API...', 'Reconstructing active branch & resolving private media...')
+          const apiData = await ChatGPTEngine.fetchConversation(convId)
+          if (apiData && Array.isArray(apiData.messages) && apiData.messages.length > 0) {
+            messages = apiData.messages
+            if (apiData.title) title = apiData.title
+            console.log('[MarkItDown] Ingested', messages.length, 'turns via ChatGPT Native API engine')
+          }
+        } catch (apiErr) {
+          console.warn('[MarkItDown] ChatGPT Native API failed, falling back to DOM scraper:', apiErr)
+        }
+      }
+    }
+
+    // Graceful fallback to DOM scraper if API returned no messages
     if (messages.length === 0) {
-      showToast('No messages found to export', 'error')
-      return
-    }
-    
-    messages = await convertImagesToBase64(messages)
-
-    const metadata = {
-      title: document.title || 'ChatGPT Conversation',
-      platform: 'ChatGPT',
-      url: window.location.href,
-      exportedAt: new Date().toISOString(),
+      ChatExporter.showHUD('Scraping DOM Messages...', 'Scanning conversation DOM turns...')
+      messages = scrapeMessages()
+      console.log('[MarkItDown] Scraped', messages.length, 'turns via DOM fallback')
     }
 
-    if (format === 'markdown') {
-      const md = ChatExporter.exportToMarkdown(messages, metadata)
-      ChatExporter.downloadContent(md, `chatgpt-chat-${Date.now()}.md`)
-      showToast('Exported as Markdown')
-    } else {
-      ChatExporter.exportToPDF(messages, metadata)
-      showToast('PDF export opened')
+    return {
+      messages,
+      metadata: {
+        title,
+        platform: 'ChatGPT',
+        url: window.location.href,
+        exportedAt: new Date().toISOString()
+      }
+    }
+  }
+
+  async function exportChat(format, options = {}, sendResponse) {
+    if (typeof options === 'function') {
+      sendResponse = options
+      options = {}
+    }
+
+    setExportButtonsLoading(true)
+
+    try {
+      const { messages, metadata } = await getConversationPayload()
+
+      if (messages.length === 0) {
+        showToast('No messages found to export', 'error')
+        ChatExporter.hideHUD('No messages found', false)
+        if (sendResponse) sendResponse({ success: false, error: 'NO MESSAGES FOUND' })
+        return
+      }
+
+      const hasImages = messages.some((m) => (m.images && m.images.length > 0) || (m.htmlContent && m.htmlContent.includes('<img')));
+      if (hasImages) {
+        ChatExporter.showHUD('Resolving High-Res Images...', 'Chats with images take a little extra time to fetch authenticated media. Please wait while everything is properly loaded...');
+      }
+
+      if (format === 'markdown') {
+        const imageMode = options.imageMode || 'url'
+        await ChatExporter.exportToMarkdown(messages, metadata, { imageMode })
+      } else if (format === 'docx' || format === 'word') {
+        await ChatExporter.exportToWord(messages, metadata)
+      } else if (format === 'png' || format === 'image') {
+        await ChatExporter.exportToImage(messages, metadata)
+      } else {
+        await ChatExporter.exportToPDF(messages, metadata)
+      }
+
+      if (sendResponse) sendResponse({ success: true })
+    } catch (err) {
+      console.error('[MarkItDown] ChatGPT export error:', err)
+      ChatExporter.hideHUD('Export failed: ' + (err.message || 'Unknown error'), false)
+      if (sendResponse) sendResponse({ success: false, error: err.message })
+    } finally {
+      setExportButtonsLoading(false)
     }
   }
 
   // ===== Custom Export (Preview Tab) =====
-  async function openCustomExport() {
-    let messages = scrapeMessages()
-    if (messages.length === 0) {
-      showToast('No messages found to export', 'error')
-      return
-    }
-
-    messages = await convertImagesToBase64(messages)
-
-    const metadata = {
-      title: document.title || 'ChatGPT Conversation',
-      platform: 'ChatGPT',
-      url: window.location.href,
-      exportedAt: new Date().toISOString(),
-    }
+  async function openCustomExport(sendResponse) {
+    setExportButtonsLoading(true)
+    ChatExporter.showHUD('Preparing Custom Export...', 'Ingesting conversation & opening editor...')
 
     try {
+      const { messages, metadata } = await getConversationPayload()
+
+      if (messages.length === 0) {
+        showToast('No messages found to export', 'error')
+        ChatExporter.hideHUD('No messages found', false)
+        if (sendResponse) sendResponse({ success: false, error: 'NO MESSAGES FOUND' })
+        return
+      }
+
+      const hasImages = messages.some((m) => (m.images && m.images.length > 0) || (m.htmlContent && m.htmlContent.includes('<img')));
+      if (hasImages) {
+        ChatExporter.showHUD('Resolving High-Res Images...', 'Chats with images take a little extra time to fetch authenticated media. Please wait while everything is properly loaded...');
+      }
+
       chrome.runtime.sendMessage({
         type: 'OPEN_CUSTOM_EXPORT',
         messages: messages,
         metadata: metadata
       }, (response) => {
         if (chrome.runtime.lastError) {
-          showToast('Failed to open custom export', 'error')
+          ChatExporter.hideHUD('Failed to open custom export', false)
+          if (sendResponse) sendResponse({ success: false, error: chrome.runtime.lastError.message })
         } else if (response?.success) {
-          showToast('Custom export opened in new tab')
+          ChatExporter.hideHUD('Custom export ready in new tab!', true)
+          if (sendResponse) sendResponse({ success: true })
+        } else {
+          ChatExporter.hideHUD('Failed to open custom export', false)
+          if (sendResponse) sendResponse({ success: false, error: response?.error })
         }
       })
     } catch (e) {
-      showToast('Failed to open custom export', 'error')
+      console.error('[MarkItDown] ChatGPT custom export error:', e)
+      ChatExporter.hideHUD('Custom export error: ' + (e.message || 'Error'), false)
+      if (sendResponse) sendResponse({ success: false, error: e.message })
+    } finally {
+      setExportButtonsLoading(false)
     }
   }
 
@@ -746,14 +1113,12 @@
           break
 
         case 'EXPORT_CHAT':
-          exportChat(message.format || 'markdown')
-          sendResponse({ success: true })
-          break
+          exportChat(message.format || 'markdown', message.options || {}, sendResponse)
+          return true
 
         case 'CUSTOM_EXPORT':
-          openCustomExport()
-          sendResponse({ success: true })
-          break
+          openCustomExport(sendResponse)
+          return true
       }
       return true
     })

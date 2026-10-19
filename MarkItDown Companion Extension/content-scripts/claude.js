@@ -3,7 +3,7 @@
  * Features:
  *   - Token usage tracking (intercepts SSE responses)
  *   - Usage bar overlay
- *   - 90% threshold warning with summary prompts
+ *   - 80% threshold warning with summary prompts
  *   - Chat export (scrapes DOM)
  *   - Markdown file injection into chat input
  */
@@ -34,6 +34,86 @@
     return el
   }
 
+  function createDocSvg() {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    svg.setAttribute('width', '11')
+    svg.setAttribute('height', '11')
+    svg.setAttribute('viewBox', '0 0 24 24')
+    svg.setAttribute('fill', 'none')
+    svg.setAttribute('stroke', 'currentColor')
+    svg.setAttribute('stroke-width', '2')
+    svg.setAttribute('stroke-linecap', 'round')
+    svg.setAttribute('stroke-linejoin', 'round')
+    svg.style.flexShrink = '0'
+
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+    path.setAttribute('d', 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z')
+    const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polyline')
+    poly.setAttribute('points', '14 2 14 8 20 8')
+    const l1 = document.createElementNS('http://www.w3.org/2000/svg', 'line')
+    l1.setAttribute('x1', '16'); l1.setAttribute('y1', '13'); l1.setAttribute('x2', '8'); l1.setAttribute('y2', '13')
+    const l2 = document.createElementNS('http://www.w3.org/2000/svg', 'line')
+    l2.setAttribute('x1', '16'); l2.setAttribute('y1', '17'); l2.setAttribute('x2', '8'); l2.setAttribute('y2', '17')
+
+    svg.appendChild(path)
+    svg.appendChild(poly)
+    svg.appendChild(l1)
+    svg.appendChild(l2)
+    return svg
+  }
+
+  function createSlidersSvg() {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    svg.setAttribute('width', '11')
+    svg.setAttribute('height', '11')
+    svg.setAttribute('viewBox', '0 0 24 24')
+    svg.setAttribute('fill', 'none')
+    svg.setAttribute('stroke', 'currentColor')
+    svg.setAttribute('stroke-width', '2')
+    svg.setAttribute('stroke-linecap', 'round')
+    svg.setAttribute('stroke-linejoin', 'round')
+    svg.style.flexShrink = '0'
+
+    const lines = [
+      ['4', '21', '4', '14'],
+      ['4', '10', '4', '3'],
+      ['12', '21', '12', '12'],
+      ['12', '8', '12', '3'],
+      ['20', '21', '20', '16'],
+      ['20', '12', '20', '3'],
+      ['1', '14', '7', '14'],
+      ['9', '8', '15', '8'],
+      ['17', '16', '23', '16']
+    ]
+    lines.forEach(([x1, y1, x2, y2]) => {
+      const l = document.createElementNS('http://www.w3.org/2000/svg', 'line')
+      l.setAttribute('x1', x1); l.setAttribute('y1', y1); l.setAttribute('x2', x2); l.setAttribute('y2', y2)
+      svg.appendChild(l)
+    })
+    return svg
+  }
+
+  function createRefreshSvg() {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    svg.setAttribute('width', '11')
+    svg.setAttribute('height', '11')
+    svg.setAttribute('viewBox', '0 0 24 24')
+    svg.setAttribute('fill', 'none')
+    svg.setAttribute('stroke', 'currentColor')
+    svg.setAttribute('stroke-width', '2')
+    svg.setAttribute('stroke-linecap', 'round')
+    svg.setAttribute('stroke-linejoin', 'round')
+    svg.style.flexShrink = '0'
+
+    const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polyline')
+    poly.setAttribute('points', '23 4 23 10 17 10')
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+    path.setAttribute('d', 'M20.49 15a9 9 0 1 1-2.12-9.36L23 10')
+    svg.appendChild(poly)
+    svg.appendChild(path)
+    return svg
+  }
+
   const PLATFORM = 'claude'
   let usageBarEl = null
   let usageLineEl = null
@@ -42,6 +122,7 @@
   let currentUsage = { percentage: 0, level: 'normal' }
   let totalTokensUsed = 0
   let warningDismissed = false
+  let warningMinimized = false
 
   // ===== Initialize =====
   function init() {
@@ -55,11 +136,17 @@
 
     // Setup active listeners
     window.addEventListener('mid:urlchange', () => {
+      checkClaudeDomLimits()
       pollUsage()
       fetchActiveConversation()
+      attachUsageLine()
     })
 
-    // Poll immediately and periodically
+    // Staged DOM checks and usage polling
+    checkClaudeDomLimits()
+    setTimeout(checkClaudeDomLimits, 600)
+    setTimeout(checkClaudeDomLimits, 1500)
+    setTimeout(attachUsageLine, 800)
     setTimeout(pollUsage, 1000)
     setTimeout(fetchActiveConversation, 1500)
     setInterval(pollUsage, 30000)
@@ -370,7 +457,186 @@
     }
   }
 
+  function parseResetTime(timeStr) {
+    if (!timeStr) return null
+    const cleaned = timeStr.trim()
+    
+    // Direct timestamp or ISO
+    const directTs = Date.parse(cleaned)
+    if (!isNaN(directTs) && directTs > Date.now()) {
+      return new Date(directTs).toISOString()
+    }
+
+    const isTomorrow = /tomorrow/i.test(cleaned)
+    
+    // Match 12-hour or 24-hour time: "5:20 AM", "05:20 PM", "17:20", "5:20"
+    const timeMatch = cleaned.match(/(\d{1,2}):(\d{2})(?:\s*([AaPp][Mm]))?/i)
+    if (timeMatch) {
+      let hour = parseInt(timeMatch[1], 10)
+      const min = parseInt(timeMatch[2], 10)
+      const meridian = timeMatch[3] ? timeMatch[3].toUpperCase() : null
+
+      if (meridian === 'PM' && hour < 12) hour += 12
+      if (meridian === 'AM' && hour === 12) hour = 0
+
+      const target = new Date()
+      target.setHours(hour, min, 0, 0)
+
+      // If specified as tomorrow or if target is already in the past, advance by 1 day
+      if (isTomorrow || target.getTime() <= Date.now()) {
+        target.setDate(target.getDate() + 1)
+      }
+      return target.toISOString()
+    }
+
+    return null
+  }
+
+  function checkClaudeDomLimits() {
+    try {
+      // If we already had DOM-based exhausted limit, check if reset time passed
+      if (usageData?.five_hour?.isExhausted && usageData.five_hour.resets_at) {
+        const resetMs = Date.parse(usageData.five_hour.resets_at)
+        if (!isNaN(resetMs) && Date.now() >= resetMs) {
+          usageData = null
+          updateUsageLine()
+        }
+      }
+
+      // 1. Text node walker to catch text split across child elements (like <a>messages</a>)
+      const walker = document.createTreeWalker(
+        document.body,
+        NodeFilter.SHOW_TEXT,
+        null,
+        false
+      )
+      
+      let node
+      const seenContainers = new Set()
+      const candidates = []
+
+      while ((node = walker.nextNode())) {
+        const txt = node.nodeValue || ''
+        if (
+          /out\s+of\s+(?:free\s+)?messages/i.test(txt) ||
+          /messages?\s+remaining/i.test(txt) ||
+          /message\s+limit/i.test(txt) ||
+          /limit\s+reached/i.test(txt)
+        ) {
+          let parent = node.parentElement
+          while (parent && parent !== document.body) {
+            if (parent.textContent && parent.textContent.length < 300) {
+              if (!seenContainers.has(parent)) {
+                seenContainers.add(parent)
+                candidates.push(parent)
+              }
+              break
+            }
+            parent = parent.parentElement
+          }
+        }
+      }
+
+      // Also check any [role="alert"] or banner containers
+      const alertEls = document.querySelectorAll('[role="alert"], [class*="banner"], [class*="alert"]')
+      for (const el of alertEls) {
+        if (!seenContainers.has(el)) {
+          seenContainers.add(el)
+          candidates.push(el)
+        }
+      }
+
+      for (const el of candidates) {
+        const fullText = (el.textContent || '').replace(/\s+/g, ' ').trim()
+        if (!fullText) continue
+
+        // Pattern 1: Out of free messages / out of messages
+        const outOfMatch = fullText.match(/out\s+of\s+(?:free\s+)?messages(?:\s+until\s+([^.!\n\r]+))?/i)
+        if (outOfMatch) {
+          const timePart = outOfMatch[1] ? outOfMatch[1].trim() : null
+          const resetIso = parseResetTime(timePart)
+          
+          applyUsageData({
+            five_hour: {
+              utilization: 100,
+              resets_at: resetIso,
+              window_hours: 5,
+              isExhausted: true,
+              label: 'OUT OF MESSAGES'
+            },
+            seven_day: {
+              utilization: 100,
+              resets_at: resetIso,
+              window_hours: 168,
+              isExhausted: true,
+              label: 'OUT OF MESSAGES'
+            }
+          })
+          return true
+        }
+
+        // Pattern 2: Message limit reached ... resets at [time]
+        const limitReachedMatch = fullText.match(/(?:message\s+limit\s+reached|reached\s+(?:your|the)\s+message\s+limit).*?(?:resets|until)\s+(?:at\s+)?([^.!\n\r]+)/i)
+        if (limitReachedMatch) {
+          const timePart = limitReachedMatch[1] ? limitReachedMatch[1].trim() : null
+          const resetIso = parseResetTime(timePart)
+          
+          applyUsageData({
+            five_hour: {
+              utilization: 100,
+              resets_at: resetIso,
+              window_hours: 5,
+              isExhausted: true,
+              label: 'LIMIT REACHED'
+            },
+            seven_day: {
+              utilization: 100,
+              resets_at: resetIso,
+              window_hours: 168,
+              isExhausted: true,
+              label: 'LIMIT REACHED'
+            }
+          })
+          return true
+        }
+
+        // Pattern 3: X free messages remaining until [time]
+        const remainingMatch = fullText.match(/(\d+)\s+(?:free\s+)?messages?\s+remaining(?:\s+until\s+([^.!\n\r]+))?/i)
+        if (remainingMatch) {
+          const count = parseInt(remainingMatch[1], 10)
+          const timePart = remainingMatch[2] ? remainingMatch[2].trim() : null
+          const resetIso = parseResetTime(timePart)
+          
+          const maxEst = 10
+          const used = Math.max(0, maxEst - count)
+          const util = Math.min(95, Math.max(50, Math.round((used / maxEst) * 100)))
+
+          applyUsageData({
+            five_hour: {
+              utilization: util,
+              resets_at: resetIso,
+              window_hours: 5,
+              remainingMessages: count
+            },
+            seven_day: {
+              utilization: util,
+              resets_at: resetIso,
+              window_hours: 168,
+              remainingMessages: count
+            }
+          })
+          return true
+        }
+      }
+    } catch (err) {
+      console.warn('[MarkItDown] Error checking Claude DOM limits:', err)
+    }
+    return false
+  }
+
   async function pollUsage() {
+    checkClaudeDomLimits()
+
     const orgId = getOrgId()
     if (!orgId) return
     try {
@@ -378,9 +644,12 @@
       const parsed = parseFromEndpoint(raw)
       if (parsed) {
         applyUsageData(parsed)
+      } else {
+        checkClaudeDomLimits()
       }
     } catch (err) {
       console.warn('[MarkItDown] Usage polling failed:', err.message)
+      checkClaudeDomLimits()
     }
   }
 
@@ -438,13 +707,16 @@
       // Ignore background worker invalidated
     }
 
-    // Show warning if either crosses 90%
-    if ((spVal >= 90 || wpVal >= 90) && !warningDismissed) {
+    // Show warning if either crosses 80%
+    if ((spVal >= 80 || wpVal >= 80) && !warningDismissed) {
       showWarningPanel(Math.max(spVal, wpVal))
     }
   }
 
   function getEfficiencyText(parsed) {
+    if (parsed.five_hour?.isExhausted || parsed.seven_day?.isExhausted || (parsed.five_hour?.utilization >= 100)) {
+      return '⛔ LIMIT FULL'
+    }
     const sp = parsed.five_hour?.utilization || 0
     const wp = parsed.seven_day?.utilization || 0
     if (!sp || !wp) return 'BALANCED'
@@ -466,6 +738,32 @@
     return rh ? `${d}d ${rh}h` : `${d}d`
   }
 
+  function fmtResetTime(ms) {
+    if (!ms || !isFinite(ms)) return ''
+    try {
+      const d = new Date(ms)
+      const now = new Date()
+      const isToday = d.toDateString() === now.toDateString()
+      
+      const tomorrow = new Date(now)
+      tomorrow.setDate(tomorrow.getDate() + 1)
+      const isTomorrow = d.toDateString() === tomorrow.toDateString()
+
+      const timeStr = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+
+      if (isToday) {
+        return `at ${timeStr}`
+      } else if (isTomorrow) {
+        return `tomorrow at ${timeStr}`
+      } else {
+        const dateStr = d.toLocaleDateString([], { month: 'short', day: 'numeric' })
+        return `${dateStr}, ${timeStr}`
+      }
+    } catch {
+      return ''
+    }
+  }
+
   // ===== Redesigned premium Brutalist Inline Usage Line =====
   function waitForEl(sel, ms = 30000) {
     return new Promise(resolve => {
@@ -481,52 +779,99 @@
     })
   }
 
-  function attachUsageLine() {
-    const dropdown = document.querySelector('[data-testid="model-selector-dropdown"]')
-    if (!dropdown) return
+  function findClaudePromptCard() {
+    const inputEl = document.querySelector('textarea, [contenteditable="true"], [role="textbox"]')
+    if (!inputEl) return null
 
-    // Find the toolbar parent flex row inside the prompt area
-    let row = dropdown.parentElement
-    for (let i = 0; i < 7; i++) {
-      if (!row) break
-      const style = getComputedStyle(row)
-      if (row.offsetWidth > 200 && (style.display === 'flex' || style.display === 'inline-flex')) break
-      row = row.parentElement
+    // 1. Direct fieldset or form wrapper
+    const fieldsetOrForm = inputEl.closest('fieldset') || inputEl.closest('form')
+    if (fieldsetOrForm) return fieldsetOrForm
+
+    // 2. Climb up to find the card container
+    const dropdown = document.querySelector('[data-testid="model-selector-dropdown"]')
+    let curr = dropdown ? dropdown.parentElement : inputEl.parentElement
+    let card = null
+
+    for (let i = 0; i < 10; i++) {
+      if (!curr || curr === document.body || curr === document.documentElement) break
+      if (curr.contains(inputEl)) {
+        const rect = curr.getBoundingClientRect()
+        if (rect.width > 280 && rect.height >= 55 && rect.height <= 450) {
+          card = curr
+        }
+      }
+      curr = curr.parentElement
     }
-    if (!row) return
+
+    return card || inputEl.closest('[class*="input"]') || inputEl.parentElement
+  }
+
+  function attachUsageLine() {
+    const promptCard = findClaudePromptCard()
+    if (!promptCard) return
 
     injectUsageLine()
-    if (usageLineEl && row.nextElementSibling !== usageLineEl) {
-      row.after(usageLineEl)
+    if (!usageLineEl) return
+
+    usageLineEl.classList.add('claude-usage')
+
+    let target = promptCard
+    const next = promptCard.nextElementSibling
+    if (next && next !== usageLineEl) {
+      const nextText = (next.textContent || '').toLowerCase()
+      if (
+        nextText.includes('mistakes') || 
+        nextText.includes('double check') || 
+        nextText.includes('double-check') || 
+        nextText.includes('claude is ai') || 
+        (next.offsetHeight > 0 && next.offsetHeight < 45 && !nextText.includes('rolling window'))
+      ) {
+        target = next
+      }
+    }
+
+    if (target.nextElementSibling !== usageLineEl) {
+      target.after(usageLineEl)
     }
   }
 
+  let domObserverRafId = null
   function setupDomObserver() {
     if (domObserver) return
     domObserver = new MutationObserver(() => {
-      const activeConvId = getConvId()
+      if (domObserverRafId) return
+      domObserverRafId = requestAnimationFrame(() => {
+        domObserverRafId = null
+        const activeConvId = getConvId()
 
-      if (usageLineEl && !document.contains(usageLineEl)) {
-        waitForEl('[data-testid="model-selector-dropdown"]').then(el => {
-          if (el) attachUsageLine()
-        })
-      }
+        // Check DOM message limits on mutation
+        checkClaudeDomLimits()
 
-      if (activeConvId) {
-        if (headerPillsEl && !document.contains(headerPillsEl)) {
-          injectHeaderPills()
+        if (!usageLineEl || !document.contains(usageLineEl)) {
+          attachUsageLine()
+        } else {
+          const promptCard = findClaudePromptCard()
+          if (promptCard && usageLineEl.parentElement !== promptCard.parentElement) {
+            attachUsageLine()
+          }
         }
-        if (chatMetricsEl && !document.contains(chatMetricsEl)) {
-          injectChatMetrics()
-        }
-      }
 
-      if (handoffToolbarEl) {
-        if (!document.contains(handoffToolbarEl)) {
-          document.body.appendChild(handoffToolbarEl)
+        if (activeConvId) {
+          if (headerPillsEl && !document.contains(headerPillsEl)) {
+            injectHeaderPills()
+          }
+          if (chatMetricsEl && !document.contains(chatMetricsEl)) {
+            injectChatMetrics()
+          }
         }
-        positionHandoffToolbar()
-      }
+
+        if (handoffToolbarEl) {
+          if (!document.contains(handoffToolbarEl)) {
+            document.body.appendChild(handoffToolbarEl)
+          }
+          positionHandoffToolbar()
+        }
+      })
     })
     domObserver.observe(document.body, { childList: true, subtree: true })
   }
@@ -536,7 +881,7 @@
 
     usageLineEl = document.createElement('div')
     usageLineEl.id = 'markitdown-usage-line'
-    usageLineEl.className = 'markitdown-overlay markitdown-usage-line'
+    usageLineEl.className = 'markitdown-overlay markitdown-usage-line claude-usage'
 
     renderUsageLineHtml()
     document.body.appendChild(usageLineEl)
@@ -549,8 +894,26 @@
     const s = usageData?.five_hour || null
     const w = usageData?.seven_day || null
 
-    const spPct = s ? (Math.round(s.utilization * 10) / 10).toFixed(1) + '%' : '—'
-    const wpPct = w ? (Math.round(w.utilization * 10) / 10).toFixed(1) + '%' : '—'
+    let spPct = '—'
+    let wpPct = '—'
+
+    if (s) {
+      if (s.isExhausted || s.utilization >= 100) {
+        spPct = '100.0%'
+      } else if (s.remainingMessages !== undefined && s.remainingMessages !== null) {
+        spPct = `${s.remainingMessages} left`
+      } else {
+        spPct = (Math.round(s.utilization * 10) / 10).toFixed(1) + '%'
+      }
+    }
+
+    if (w) {
+      if (w.isExhausted || w.utilization >= 100) {
+        wpPct = '100.0%'
+      } else {
+        wpPct = (Math.round(w.utilization * 10) / 10).toFixed(1) + '%'
+      }
+    }
 
     const sFill = s ? Math.min(s.utilization, 100) : 0
     const wFill = w ? Math.min(w.utilization, 100) : 0
@@ -558,62 +921,72 @@
     const sResetMs = s?.resets_at ? Date.parse(s.resets_at) : null
     const wResetMs = w?.resets_at ? Date.parse(w.resets_at) : null
 
-    const sResetText = sResetMs ? `resets in ${fmtCountdown(sResetMs - Date.now())}` : 'no reset'
-    const wResetText = wResetMs ? `resets in ${fmtCountdown(wResetMs - Date.now())}` : 'no reset'
+    const sCountdown = sResetMs ? fmtCountdown(sResetMs - Date.now()) : null
+    const sResetTime = sResetMs ? fmtResetTime(sResetMs) : null
+    const wCountdown = wResetMs ? fmtCountdown(wResetMs - Date.now()) : null
+    const wResetTime = wResetMs ? fmtResetTime(wResetMs) : null
 
     const eff = getEfficiencyText(usageData || {})
-    const effClass = eff.includes('PEAK') ? 'markitdown-inline-eff peak' : 'markitdown-inline-eff'
+    const effClass = eff.includes('LIMIT') 
+      ? 'markitdown-inline-eff limit' 
+      : eff.includes('PEAK') 
+        ? 'markitdown-inline-eff peak' 
+        : 'markitdown-inline-eff'
 
     usageLineEl.replaceChildren();
+
+    let sResetDesc = '5h Rolling Window · Limit Active'
+    if (s?.isExhausted) {
+      sResetDesc = (sResetMs && sCountdown) 
+        ? `Out of Messages · resets in ${sCountdown}${sResetTime ? ' (' + sResetTime + ')' : ''}`
+        : 'Out of Messages · Limit Full'
+    } else if (s?.remainingMessages !== undefined) {
+      sResetDesc = (sResetMs && sCountdown)
+        ? `${s.remainingMessages} messages left · resets in ${sCountdown}${sResetTime ? ' (' + sResetTime + ')' : ''}`
+        : `${s.remainingMessages} messages left`
+    } else if (sResetMs && sCountdown) {
+      sResetDesc = `5h Rolling Window · resets in ${sCountdown}${sResetTime ? ' (' + sResetTime + ')' : ''}`
+    }
+
+    const sFillClass = sFill >= 100 ? 'session-fill danger' : 'session-fill'
+    const wFillClass = wFill >= 100 ? 'weekly-fill danger' : 'weekly-fill'
 
     const seg1 = createSafeElement('div', { class: 'markitdown-inline-seg' }, [
       createSafeElement('div', { class: 'markitdown-inline-row' }, [
         createSafeElement('span', { class: 'markitdown-inline-label' }, ['SESSION']),
-        createSafeElement('span', { class: 'markitdown-inline-pct' }, [spPct])
+        createSafeElement('span', { class: 'markitdown-inline-pct-badge' }, [spPct])
       ]),
       createSafeElement('div', { class: 'markitdown-inline-track' }, [
-        createSafeElement('div', { class: 'markitdown-inline-fill session-fill', style: `width: ${sFill}%` })
+        createSafeElement('div', { class: `markitdown-inline-fill ${sFillClass}`, style: `width: ${sFill}%` })
       ]),
-      createSafeElement('div', { class: 'markitdown-inline-reset' }, [sResetText])
+      createSafeElement('div', { class: 'markitdown-inline-reset' }, [sResetDesc])
     ]);
 
     const divider = createSafeElement('div', { class: 'markitdown-inline-divider' });
 
+    let wResetDesc = '7d Rolling Window · Limit Active'
+    if (w?.isExhausted) {
+      wResetDesc = (wResetMs && wCountdown)
+        ? `Out of Messages · resets in ${wCountdown}${wResetTime ? ' (' + wResetTime + ')' : ''}`
+        : 'Out of Messages · Limit Full'
+    } else if (wResetMs && wCountdown) {
+      wResetDesc = `7d Rolling Window · resets in ${wCountdown}${wResetTime ? ' (' + wResetTime + ')' : ''}`
+    }
+
     const seg2 = createSafeElement('div', { class: 'markitdown-inline-seg' }, [
       createSafeElement('div', { class: 'markitdown-inline-row' }, [
         createSafeElement('span', { class: 'markitdown-inline-label' }, ['WEEKLY']),
-        createSafeElement('span', { class: 'markitdown-inline-pct' }, [wpPct])
+        createSafeElement('span', { class: 'markitdown-inline-pct-badge' }, [wpPct])
       ]),
       createSafeElement('div', { class: 'markitdown-inline-track' }, [
-        createSafeElement('div', { class: 'markitdown-inline-fill weekly-fill', style: `width: ${wFill}%` })
+        createSafeElement('div', { class: `markitdown-inline-fill ${wFillClass}`, style: `width: ${wFill}%` })
       ]),
-      createSafeElement('div', { class: 'markitdown-inline-reset' }, [wResetText])
+      createSafeElement('div', { class: 'markitdown-inline-reset' }, [wResetDesc])
     ]);
 
-    const effBadge = createSafeElement('span', { class: effClass }, [`[ ${eff} ]`]);
+    const effBadge = createSafeElement('span', { class: effClass }, [eff]);
 
-    const refreshBtn = createSafeElement('button', { class: 'markitdown-inline-refresh', title: 'Refresh usage' });
-    
-    // SVG element creation
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('width', '10');
-    svg.setAttribute('height', '10');
-    svg.setAttribute('viewBox', '0 0 12 12');
-    svg.setAttribute('fill', 'none');
-
-    const path1 = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    path1.setAttribute('d', 'M11 6A5 5 0 1 1 6 1');
-    path1.setAttribute('stroke', 'currentColor');
-    path1.setAttribute('stroke-width', '1.7');
-    path1.setAttribute('stroke-linecap', 'round');
-
-    const path2 = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    path2.setAttribute('d', 'M6 0.5 9.5 0 9.5 3.5Z');
-    path2.setAttribute('fill', 'currentColor');
-
-    svg.appendChild(path1);
-    svg.appendChild(path2);
-    refreshBtn.appendChild(svg);
+    const refreshBtn = createSafeElement('button', { class: 'markitdown-inline-refresh', title: 'Refresh usage' }, [createRefreshSvg()]);
 
     usageLineEl.appendChild(seg1);
     usageLineEl.appendChild(divider);
@@ -649,7 +1022,65 @@
     }
   }
 
-  // ===== Redesigned 90%+ warning panel (Dark Brutalist Theme) =====
+  // Helper to make an overlay draggable by its header
+  function makeDraggable(panelEl, handleEl) {
+    let isDragging = false
+    let startX = 0, startY = 0
+    let origX = 0, origY = 0
+
+    handleEl.addEventListener('mousedown', (e) => {
+      // Don't drag when clicking buttons, selects, or interactive elements
+      if (e.target.tagName === 'BUTTON' || e.target.tagName === 'SELECT' || e.target.closest('button')) {
+        return
+      }
+      isDragging = true
+      startX = e.clientX
+      startY = e.clientY
+
+      const rect = panelEl.getBoundingClientRect()
+      origX = rect.left
+      origY = rect.top
+
+      // Switch coordinate system from right/auto to explicit left/top
+      panelEl.style.left = `${origX}px`
+      panelEl.style.top = `${origY}px`
+      panelEl.style.right = 'auto'
+      panelEl.style.bottom = 'auto'
+      panelEl.style.transform = 'none'
+
+      document.body.style.userSelect = 'none'
+
+      const onMouseMove = (moveEvent) => {
+        if (!isDragging) return
+        const dx = moveEvent.clientX - startX
+        const dy = moveEvent.clientY - startY
+
+        let newX = origX + dx
+        let newY = origY + dy
+
+        // Clamp within window bounds
+        const maxW = window.innerWidth - panelEl.offsetWidth - 10
+        const maxH = window.innerHeight - panelEl.offsetHeight - 10
+        newX = Math.max(10, Math.min(maxW, newX))
+        newY = Math.max(10, Math.min(maxH, newY))
+
+        panelEl.style.left = `${newX}px`
+        panelEl.style.top = `${newY}px`
+      }
+
+      const onMouseUp = () => {
+        isDragging = false
+        document.body.style.userSelect = ''
+        document.removeEventListener('mousemove', onMouseMove)
+        document.removeEventListener('mouseup', onMouseUp)
+      }
+
+      document.addEventListener('mousemove', onMouseMove)
+      document.addEventListener('mouseup', onMouseUp)
+    })
+  }
+
+  // ===== Redesigned 80%+ warning panel (Dark Brutalist Theme) =====
   function showWarningPanel(percentage) {
     if (warningPanelEl) return
 
@@ -658,13 +1089,34 @@
     warningPanelEl.className = 'markitdown-overlay markitdown-warning-panel'
     warningPanelEl.replaceChildren();
 
+    const isFull = percentage >= 100
+    const titleText = isFull ? '⛔ TOKEN LIMIT REACHED (100%)' : `⚠ TOKEN LIMIT ~${Math.round(percentage)}% REACHED`
+    const titleSpan = createSafeElement('span', { class: 'markitdown-warning-title' }, [titleText]);
+    const minimizeBtn = createSafeElement('button', { 
+      class: 'markitdown-minimize-btn', 
+      id: 'markitdown-minimize-warning',
+      title: 'Minimize to pill'
+    }, ['−']);
+    const dismissBtn = createSafeElement('button', { 
+      class: 'markitdown-dismiss-btn', 
+      id: 'markitdown-dismiss-warning',
+      title: 'Close warning'
+    }, ['×']);
+
+    const controls = createSafeElement('div', { class: 'markitdown-warning-header-controls' }, [
+      minimizeBtn,
+      dismissBtn
+    ]);
+
     const header = createSafeElement('div', { class: 'markitdown-warning-header' }, [
-      createSafeElement('span', { class: 'markitdown-warning-title' }, [`⚠ TOKEN LIMIT ~${Math.round(percentage)}% REACHED`]),
-      createSafeElement('button', { class: 'markitdown-dismiss-btn', id: 'markitdown-dismiss-warning' }, ['×'])
+      titleSpan,
+      controls
     ]);
 
     const body = createSafeElement('p', { class: 'markitdown-warning-body' }, [
-      'You are reaching your Claude utilization limits. Generate a context-variant summary to seamlessly hand off this session to another LLM.'
+      isFull
+        ? 'You have reached your Claude message limit. Generate a context-variant summary to seamlessly hand off this session to another LLM.'
+        : 'You are reaching your Claude utilization limits. Generate a context-variant summary to seamlessly hand off this session to another LLM.'
     ]);
 
     const select = createSafeElement('select', { class: 'markitdown-prompt-select', id: 'markitdown-context-select' }, [
@@ -695,6 +1147,7 @@
     warningPanelEl.appendChild(actions);
 
     document.body.appendChild(warningPanelEl)
+    makeDraggable(warningPanelEl, header)
 
     const selectEl = warningPanelEl.querySelector('#markitdown-context-select')
     const previewEl = warningPanelEl.querySelector('#markitdown-prompt-preview')
@@ -706,10 +1159,51 @@
       previewEl.value = SummaryPrompts.getPrompt(selectEl.value)
     })
 
-    warningPanelEl.querySelector('#markitdown-dismiss-warning').addEventListener('click', () => {
-      warningPanelEl.remove()
-      warningPanelEl = null
-      warningDismissed = true
+    function toggleMinimize(forceState) {
+      warningMinimized = typeof forceState === 'boolean' ? forceState : !warningMinimized
+      if (warningMinimized) {
+        warningPanelEl.classList.add('minimized')
+        titleSpan.replaceChildren(
+          isFull ? '⛔ 100% UTILIZATION' : `⚠ ~${Math.round(percentage)}% UTILIZATION`,
+          createSafeElement('span', { class: 'markitdown-warning-restore-hint' }, [' ▸ [RESTORE]'])
+        )
+        minimizeBtn.textContent = '+'
+        minimizeBtn.title = 'Expand warning'
+      } else {
+        warningPanelEl.classList.remove('minimized')
+        titleSpan.replaceChildren(isFull ? '⛔ TOKEN LIMIT REACHED (100%)' : `⚠ TOKEN LIMIT ~${Math.round(percentage)}% REACHED`)
+        minimizeBtn.textContent = '−'
+        minimizeBtn.title = 'Minimize to pill'
+      }
+    }
+
+    // Default to minimized state if on new chat (no conversation to summarize)
+    if (!getConvId()) {
+      toggleMinimize(true)
+    }
+
+    minimizeBtn.addEventListener('click', (e) => {
+      e.stopPropagation()
+      toggleMinimize()
+    })
+
+    // If clicked on the panel while minimized, restore it (unless clicked on close)
+    warningPanelEl.addEventListener('click', (e) => {
+      if (warningMinimized && !e.target.closest('#markitdown-dismiss-warning')) {
+        toggleMinimize(false)
+      }
+    })
+
+    // Once crossed, it minimizes. If crossed while already minimized, it dismisses permanently for the session.
+    dismissBtn.addEventListener('click', (e) => {
+      e.stopPropagation()
+      if (!warningMinimized) {
+        toggleMinimize(true)
+      } else {
+        warningPanelEl.remove()
+        warningPanelEl = null
+        warningDismissed = true
+      }
     })
 
     warningPanelEl.querySelector('#markitdown-copy-prompt').addEventListener('click', () => {
@@ -836,10 +1330,14 @@
       let node
       while ((node = walker.nextNode())) {
         const txt = node.nodeValue || ''
-        if (txt.includes('You are out of free messages') || txt.includes('out of free messages')) {
+        if (
+          /out\s+of\s+(?:free\s+)?messages/i.test(txt) ||
+          /messages?\s+remaining/i.test(txt) ||
+          /limit\s+reached/i.test(txt)
+        ) {
           let el = node.parentElement
           while (el && el !== document.body) {
-            if (el.tagName === 'DIV' && el.textContent.includes('Upgrade')) {
+            if (el.tagName === 'DIV' && (el.textContent.includes('Upgrade') || el.children.length < 8)) {
               const rect = el.getBoundingClientRect()
               if (rect.width > 200 && rect.height > 20 && rect.height < 200) {
                 return el
@@ -854,12 +1352,15 @@
       console.error('[MarkItDown] Error walking text nodes:', e)
     }
 
-    // 2. Query selector fallback - check all divs with text
+    // 2. Query selector fallback - check all divs/banners with text
     try {
-      const divs = document.querySelectorAll('div')
+      const divs = document.querySelectorAll('div, [role="alert"], section')
       for (const div of divs) {
         const text = div.textContent || ''
-        if (text.includes('You are out of free messages') && text.includes('Upgrade')) {
+        if (
+          (/out\s+of\s+(?:free\s+)?messages/i.test(text) || /messages?\s+remaining/i.test(text)) &&
+          text.length < 250
+        ) {
           const rect = div.getBoundingClientRect()
           if (rect.width > 200 && rect.height > 20 && rect.height < 200) {
             return div
@@ -915,6 +1416,14 @@
     }
   }
 
+  let estimateDomDebounceTimer = null
+  function debouncedEstimateFromDOM(delay = 600) {
+    if (estimateDomDebounceTimer) clearTimeout(estimateDomDebounceTimer)
+    estimateDomDebounceTimer = setTimeout(() => {
+      estimateFromDOM()
+    }, delay)
+  }
+
   // ===== Monitor chat mutations to run local estimates =====
   function interceptResponses() {
     const observer = new MutationObserver((mutations) => {
@@ -929,7 +1438,7 @@
         )
       })
       if (!causedBySelf) {
-        estimateFromDOM()
+        debouncedEstimateFromDOM(600)
       }
     })
 
@@ -949,9 +1458,26 @@
     }
   }
 
+  function extractQuickClaudeText() {
+    const selectors = [
+      '.font-claude-response:not(#markdown-artifact)', 
+      '.font-claude-message',
+      '[data-testid="user-message"]',
+      '.font-user-message',
+      '[data-is-user]'
+    ]
+    const nodes = document.querySelectorAll(selectors.join(', '))
+    if (!nodes.length) return ''
+    let text = ''
+    for (const node of nodes) {
+      text += (node.textContent || '') + '\n'
+    }
+    return text
+  }
+
   function estimateFromDOM() {
-    const messages = scrapeMessages()
-    const allText = messages.map((m) => m.content).join('\n')
+    const allText = extractQuickClaudeText()
+    if (!allText) return
     const estimated = TokenCounter.estimateTokens(allText)
 
     if (estimated > totalTokensUsed) {
@@ -961,6 +1487,11 @@
     const limit = TokenCounter.getTokenLimit('claude')
     const { percentage } = TokenCounter.getUsagePercentage(totalTokensUsed, limit)
     
+    // If DOM banner limit is active or detected, preserve it
+    if (checkClaudeDomLimits() || usageData?.five_hour?.isExhausted) {
+      return
+    }
+
     // Local fallback when real utilization isn't ready
     if (!usageData) {
       usageData = {
@@ -1086,21 +1617,30 @@
         }
       });
 
-      // Remove other elements, including screen-reader-only text elements
-      cleanNode.querySelectorAll('script, style, svg, .markitdown-overlay, .markitdown-export-group, .ai-exporter-checkbox, .artifact-block, .artifact-block-cell, [data-testid="artifact-preview"], [data-testid="tool-call"], div[class*="thinking"], .thinking, .thought, .sr-only, .visually-hidden, [class*="sr-only"], [class*="visually-hidden"]').forEach(el => el.remove())
+      // Preserve code inside artifact blocks before removing UI chrome
+      cleanNode.querySelectorAll('.artifact-block, [data-testid="artifact-preview"]').forEach(art => {
+        const codeEl = art.querySelector('pre, code');
+        if (codeEl) {
+          art.replaceWith(codeEl);
+        } else {
+          art.remove();
+        }
+      });
+
+      // Remove other elements, including internal tool-call badges and screen-reader-only text elements
+      cleanNode.querySelectorAll('script, style, svg, .markitdown-overlay, .markitdown-export-group, .ai-exporter-checkbox, .artifact-block-cell, [data-testid="tool-call"], [data-testid="action-block"], [class*="tool-call"], div[class*="thinking"], .thinking, .thought, .sr-only, .visually-hidden, [class*="sr-only"], [class*="visually-hidden"]').forEach(el => el.remove())
 
       // Filter out dynamic tool execution logs/badges that pollute the conversational HTML
-      cleanNode.querySelectorAll('div, span, button, details').forEach(el => {
-        // Prevent deleting parent containers or paragraphs by only removing leaf elements or specific details/buttons
-        if (el.children.length > 0 && el.tagName !== 'DETAILS' && el.tagName !== 'BUTTON') {
-          return
-        }
-
+      cleanNode.querySelectorAll('div, span, button, details, pre').forEach(el => {
         const txt = el.innerText || el.textContent || ''
         if (
           (txt.includes('Ran ') && (txt.includes('command') || txt.includes('script') || txt.includes('tool'))) ||
           txt.includes('created a file') ||
           txt.includes('read a file') ||
+          txt.includes('reading the learn skill') ||
+          txt.includes('SKILL.md') ||
+          txt.includes('memory_read') ||
+          txt.includes('[Action:') ||
           txt.includes('Document · PDF') ||
           txt.includes('Download') ||
           txt.includes('Used Google Search') ||
@@ -1112,7 +1652,12 @@
           txt.includes('Architected professional') ||
           txt.includes('Orchestrated comprehensive')
         ) {
-          el.remove()
+          const toolContainer = el.closest('[data-testid="tool-call"], [data-testid="action-block"], [class*="tool-call"], details, [class*="action"]')
+          if (toolContainer && toolContainer !== cleanNode) {
+            toolContainer.remove()
+          } else {
+            el.remove()
+          }
         }
       })
 
@@ -1243,7 +1788,10 @@
       messages.push({ role, content: text, htmlContent: rawHtml, images })
     })
 
-    return dedupeMessages(messages)
+    const deduped = dedupeMessages(messages)
+    return typeof ChatExporter !== 'undefined' && typeof ChatExporter.consolidateTurns === 'function'
+      ? ChatExporter.consolidateTurns(deduped)
+      : deduped
   }
 
   function dedupeMessages(messages) {
@@ -1283,30 +1831,41 @@
 
       const group = document.createElement('div')
       group.id = 'markitdown-export-group'
-      group.className = 'markitdown-overlay markitdown-export-group'
+      group.className = 'markitdown-overlay markitdown-export-group claude-theme'
       group.replaceChildren();
 
       const mdBtn = createSafeElement('button', {
-        class: 'markitdown-export-btn',
+        class: 'markitdown-export-btn claude-btn',
         id: 'markitdown-export-md'
-      }, ['MD']);
+      }, [createDocSvg(), ' MD']);
 
       const pdfBtn = createSafeElement('button', {
-        class: 'markitdown-export-btn',
+        class: 'markitdown-export-btn claude-btn',
         id: 'markitdown-export-pdf'
-      }, ['PDF']);
+      }, [createDocSvg(), ' PDF']);
 
       const customBtn = createSafeElement('button', {
-        class: 'markitdown-export-btn',
+        class: 'markitdown-export-btn claude-btn',
         id: 'markitdown-export-custom'
-      }, ['CUSTOM']);
+      }, [createSlidersSvg(), ' CUSTOM']);
 
       group.appendChild(mdBtn);
       group.appendChild(pdfBtn);
       group.appendChild(customBtn);
       
-      // Inject at the very top of the chatbox container
-      chatbox.insertBefore(group, chatbox.firstChild)
+      // Position for the new Claude UI:
+      // Target outer prompt card so the export bar sits cleanly above it,
+      // preventing it from overlaying the user typing area
+      const promptCard = inputEl.closest('fieldset') || 
+                         inputEl.closest('form') || 
+                         inputEl.closest('[class*="input"]') || 
+                         chatbox;
+                         
+      if (promptCard && promptCard.parentElement && promptCard.parentElement.tagName !== 'BODY') {
+        promptCard.parentElement.insertBefore(group, promptCard);
+      } else {
+        chatbox.insertBefore(group, chatbox.firstChild);
+      }
 
       group.querySelector('#markitdown-export-md').addEventListener('click', () => exportChat('markdown'))
       group.querySelector('#markitdown-export-pdf').addEventListener('click', () => exportChat('pdf'))
@@ -1403,66 +1962,134 @@
     return messages;
   }
 
-  async function exportChat(format, sendResponse) {
-    let messages = scrapeMessages()
+  function setExportButtonsLoading(isLoading) {
+    const buttons = document.querySelectorAll('.markitdown-export-btn, .claude-btn, #markitdown-export-md, #markitdown-export-pdf, #markitdown-export-custom')
+    buttons.forEach(btn => {
+      if (isLoading) {
+        btn.classList.add('loading')
+      } else {
+        btn.classList.remove('loading')
+      }
+    })
+  }
+
+  async function getConversationPayload() {
+    let messages = []
+    let title = document.title ? document.title.replace(/\s*-\s*Claude$/i, '').trim() : 'Claude Chat'
+
+    if (typeof ClaudeEngine !== 'undefined') {
+      try {
+        ChatExporter.showHUD('Fetching Full Chat API...', 'Reconstructing conversation tree & prefetching media...')
+        const apiData = await ClaudeEngine.fetchConversation()
+        if (apiData && Array.isArray(apiData.messages) && apiData.messages.length > 0) {
+          messages = typeof ChatExporter !== 'undefined' && typeof ChatExporter.consolidateTurns === 'function'
+            ? ChatExporter.consolidateTurns(apiData.messages)
+            : apiData.messages
+          if (apiData.title) title = apiData.title
+          console.log('[MarkItDown] Ingested', messages.length, 'turns via Claude Native API engine')
+        }
+      } catch (apiErr) {
+        console.warn('[MarkItDown] Claude Native API failed, falling back to DOM scraper:', apiErr)
+      }
+    }
+
+    // Graceful fallback to DOM scraper if API returned no messages
     if (messages.length === 0) {
-      showToast('No messages found to export', 'error')
-      if (sendResponse) sendResponse({ success: false, error: 'NO MESSAGES FOUND' })
-      return
+      ChatExporter.showHUD('Scraping DOM Messages...', 'Scanning conversation DOM turns...')
+      const rawScraped = scrapeMessages()
+      messages = typeof ChatExporter !== 'undefined' && typeof ChatExporter.consolidateTurns === 'function'
+        ? ChatExporter.consolidateTurns(rawScraped)
+        : rawScraped
+      console.log('[MarkItDown] Scraped', messages.length, 'turns via DOM fallback')
     }
 
-    messages = await convertImagesToBase64(messages)
+    return {
+      messages,
+      metadata: {
+        title: title || 'Claude Chat',
+        platform: 'Claude',
+        url: window.location.href,
+        exportedAt: new Date().toISOString()
+      }
+    }
+  }
 
-    const metadata = {
-      title: document.title || 'Claude Chat',
-      platform: 'Claude',
-      url: window.location.href,
-      exportedAt: new Date().toISOString(),
+  async function exportChat(format, options = {}, sendResponse) {
+    if (typeof options === 'function') {
+      sendResponse = options
+      options = {}
     }
 
-    if (format === 'markdown') {
-      const md = ChatExporter.exportToMarkdown(messages, metadata)
-      ChatExporter.downloadContent(md, `claude-chat-${Date.now()}.md`)
-      showToast('Exported as Markdown')
-    } else {
-      ChatExporter.exportToPDF(messages, metadata)
-      showToast('PDF export opened')
+    setExportButtonsLoading(true)
+
+    try {
+      const { messages, metadata } = await getConversationPayload()
+
+      if (messages.length === 0) {
+        showToast('No messages found to export', 'error')
+        ChatExporter.hideHUD('No messages found', false)
+        if (sendResponse) sendResponse({ success: false, error: 'NO MESSAGES FOUND' })
+        return
+      }
+
+      if (format === 'markdown') {
+        const imageMode = options.imageMode || 'url'
+        await ChatExporter.exportToMarkdown(messages, metadata, { imageMode })
+      } else if (format === 'docx' || format === 'word') {
+        await ChatExporter.exportToWord(messages, metadata)
+      } else if (format === 'png' || format === 'image') {
+        await ChatExporter.exportToImage(messages, metadata)
+      } else {
+        await ChatExporter.exportToPDF(messages, metadata)
+      }
+      
+      if (sendResponse) sendResponse({ success: true })
+    } catch (err) {
+      console.error('[MarkItDown] Claude export error:', err)
+      ChatExporter.hideHUD('Export failed: ' + (err.message || 'Unknown error'), false)
+      if (sendResponse) sendResponse({ success: false, error: err.message })
+    } finally {
+      setExportButtonsLoading(false)
     }
-    
-    if (sendResponse) sendResponse({ success: true })
   }
 
   // ===== Custom Export (Preview Tab) =====
-  async function openCustomExport() {
-    let messages = scrapeMessages()
-    if (messages.length === 0) {
-      showToast('No messages found to export', 'error')
-      return
-    }
-
-    messages = await convertImagesToBase64(messages)
-
-    const metadata = {
-      title: document.title || 'Claude Chat',
-      platform: 'Claude',
-      url: window.location.href,
-      exportedAt: new Date().toISOString(),
-    }
+  async function openCustomExport(sendResponse) {
+    setExportButtonsLoading(true)
+    ChatExporter.showHUD('Preparing Custom Export...', 'Ingesting conversation & opening editor...')
 
     try {
+      const { messages, metadata } = await getConversationPayload()
+
+      if (messages.length === 0) {
+        showToast('No messages found to export', 'error')
+        ChatExporter.hideHUD('No messages found', false)
+        if (sendResponse) sendResponse({ success: false, error: 'NO MESSAGES FOUND' })
+        return
+      }
+
       chrome.runtime.sendMessage({
         type: 'OPEN_CUSTOM_EXPORT',
         messages: messages,
         metadata: metadata
       }, (response) => {
         if (chrome.runtime.lastError) {
-          showToast('Failed to open custom export', 'error')
+          ChatExporter.hideHUD('Failed to open custom export', false)
+          if (sendResponse) sendResponse({ success: false, error: chrome.runtime.lastError.message })
         } else if (response?.success) {
-          showToast('Custom export opened in new tab')
+          ChatExporter.hideHUD('Custom export ready in new tab!', true)
+          if (sendResponse) sendResponse({ success: true })
+        } else {
+          ChatExporter.hideHUD('Failed to open custom export', false)
+          if (sendResponse) sendResponse({ success: false, error: response?.error })
         }
       })
     } catch (e) {
-      showToast('Failed to open custom export', 'error')
+      console.error('[MarkItDown] Custom export error:', e)
+      ChatExporter.hideHUD('Custom export error: ' + (e.message || 'Error'), false)
+      if (sendResponse) sendResponse({ success: false, error: e.message })
+    } finally {
+      setExportButtonsLoading(false)
     }
   }
 
@@ -1476,16 +2103,12 @@
           break
 
         case 'EXPORT_CHAT':
-          exportChat(message.format || 'markdown', sendResponse)
-          if (scrapeMessages().length > 0) {
-            sendResponse({ success: true })
-          }
-          break
+          exportChat(message.format || 'markdown', message.options || {}, sendResponse)
+          return true
 
         case 'CUSTOM_EXPORT':
-          openCustomExport()
-          sendResponse({ success: true })
-          break
+          openCustomExport(sendResponse)
+          return true
 
         case 'GET_USAGE':
           sendResponse({ ...currentUsage, totalTokens: totalTokensUsed })
@@ -1601,7 +2224,7 @@
     if (item.type === 'text' && typeof item.text === 'string') return item.text
     if (item.type === 'tool_use') return stableStringify({ id: item.id, name: item.name, input: item.input })
     if (item.type === 'tool_result') return stableStringify({ tool_use_id: item.tool_use_id, is_error: item.is_error, content: item.content })
-    const m = {}
+    const m = {};
     ['text', 'title', 'url', 'content'].forEach(k => { if (item[k] !== undefined) m[k] = item[k] })
     return Object.keys(m).length ? stableStringify(m) : ''
   }
@@ -1622,13 +2245,10 @@
 
   function countTokens(text) {
     if (!text) return 0
-    const t = globalThis.GPTTokenizer_o200k_base
-    if (!t?.countTokens) return Math.ceil(text.length / 4)
-    try {
-      return t.countTokens(text)
-    } catch {
-      return Math.ceil(text.length / 4)
+    if (typeof TokenCounter !== 'undefined' && TokenCounter.estimateTokens) {
+      return TokenCounter.estimateTokens(text)
     }
+    return Math.ceil(text.length / 4)
   }
 
   function calculateTrunkMetrics(trunk) {

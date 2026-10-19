@@ -237,7 +237,8 @@ body {
 }
 
 .turn-checkbox:checked {
-  background: #000;
+  background: #10b981;
+  border-color: #10b981;
 }
 
 .turn-checkbox:checked::after {
@@ -287,11 +288,31 @@ body {
   color: #059669;
 }
 
+.turn-icon,
+.turn-meta svg,
+.turn-meta img,
+.turn-header svg,
+.turn-header img,
+.turn-role svg,
+.turn-role img,
+.role-icon,
+.avatar,
 .platform-icon-img {
-  width: 14px;
-  height: 14px;
-  object-fit: contain;
-  flex-shrink: 0;
+  width: 18px !important;
+  height: 18px !important;
+  min-width: 18px !important;
+  max-width: 18px !important;
+  min-height: 18px !important;
+  max-height: 18px !important;
+  display: inline-block !important;
+  margin-right: 6px !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  vertical-align: middle !important;
+  object-fit: contain !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  flex-shrink: 0 !important;
 }
 
 .turn-timestamp {
@@ -325,19 +346,85 @@ body.font-large .turn-preview {
   -webkit-line-clamp: 3;
 }
 
-/* Image thumbnails inside cards */
+.turn-preview p {
+  margin: 0 0 8px 0;
+}
+
+.turn-preview p:last-child {
+  margin-bottom: 0;
+}
+
+.turn-preview pre {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  padding: 8px 12px;
+  border-radius: 4px;
+  overflow-x: auto;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  margin: 8px 0;
+}
+
+.turn-preview code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  background: #f1f5f9;
+  padding: 2px 4px;
+  border-radius: 3px;
+}
+
+.turn-preview pre code {
+  background: transparent;
+  padding: 0;
+}
+
+.turn-preview table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 10px 0;
+  font-size: 11px;
+}
+
+.turn-preview th,
+.turn-preview td {
+  border: 1px solid #e2e8f0;
+  padding: 5px 8px;
+  text-align: left;
+}
+
+.turn-preview th {
+  background: #f1f5f9;
+  font-weight: 700;
+}
+
+.turn-preview blockquote {
+  border-left: 3px solid #10b981;
+  padding-left: 10px;
+  margin: 8px 0;
+  color: #475569;
+}
+
+/* Image display inside cards */
 .turn-images {
   display: flex;
-  gap: 8px;
+  gap: 12px;
   margin-top: 10px;
   flex-wrap: wrap;
 }
 
-.turn-thumb {
-  width: 64px;
-  height: 64px;
-  object-fit: cover;
-  border: 1px solid #cfc4c5;
+.turn-thumb,
+.turn-images img,
+.turn-content img:not(.turn-icon):not(.role-icon):not(.avatar):not(.platform-icon-img),
+.turn-preview img:not(.turn-icon):not(.role-icon):not(.avatar):not(.platform-icon-img) {
+  max-width: 100%;
+  max-height: 480px;
+  width: auto;
+  height: auto;
+  border-radius: 8px !important;
+  margin: 10px 0;
+  object-fit: contain;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  display: block;
 }
 
 /* Turn index badge */
@@ -541,6 +628,448 @@ body.font-large .turn-preview {
 
   .toolbar-right {
     justify-content: flex-end;
+  }
+}
+
+/* Primary Emerald Action Button */
+.toolbar-export-btn.primary {
+  background: #10b981 !important;
+  border-color: #10b981 !important;
+  color: #ffffff !important;
+}
+
+.toolbar-export-btn.primary:hover:not(:disabled) {
+  background: #059669 !important;
+  border-color: #059669 !important;
+}
+
+/* KaTeX formula display in cards */
+.katex-display {
+  margin: 12px 0;
+  padding: 4px 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* ===== Print Layout Table in Screen Mode ===== */
+.print-layout-table {
+  display: block;
+  width: 100%;
+  border: none;
+  border-collapse: collapse;
+}
+
+.print-layout-table > thead,
+.print-layout-table > tfoot {
+  display: none;
+}
+
+.print-header-spacer,
+.print-footer-spacer {
+  display: none;
+}
+
+.print-layout-table > tbody {
+  display: block;
+  width: 100%;
+}
+
+.print-layout-table > tbody > tr {
+  display: block;
+  width: 100%;
+}
+
+.print-layout-table > tbody > tr > td {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+}
+
+/* ===== Print-Only Elements (Hidden on screen) ===== */
+.print-footer,
+.print-header {
+  display: none;
+}
+
+/* ===== Print-Optimized Stylesheet for Vector PDF ===== */
+@page {
+  margin: 0;
+  size: auto;
+}
+
+@media print {
+  @page {
+    margin: 0;
+    size: auto;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    box-sizing: border-box !important;
+  }
+
+  html {
+    background: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+
+  /* Print Layout Table: thead & tfoot repeat on every printed page in Chromium */
+  .print-layout-table {
+    width: 100% !important;
+    border: none !important;
+    border-collapse: collapse !important;
+    display: table !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  thead {
+    display: table-header-group !important;
+  }
+
+  tfoot {
+    display: table-footer-group !important;
+  }
+
+  tbody {
+    display: table-row-group !important;
+  }
+
+  .print-layout-table > thead {
+    display: table-header-group !important;
+  }
+
+  .print-layout-table > tfoot {
+    display: table-footer-group !important;
+  }
+
+  .print-layout-table > tbody {
+    display: table-row-group !important;
+  }
+
+  .print-header-spacer {
+    height: 14mm !important;
+    display: block !important;
+  }
+
+  .print-footer-spacer {
+    height: 14mm !important;
+    display: block !important;
+  }
+
+  .print-layout-table > thead > tr > td,
+  .print-layout-table > tfoot > tr > td {
+    padding: 0 !important;
+    border: none !important;
+  }
+
+  .print-layout-table > tbody > tr > td {
+    padding: 0 15mm !important;
+    border: none !important;
+  }
+
+  #preview-header,
+  #controls-bar,
+  #export-toolbar,
+  .turn-checkbox-wrap,
+  .turn-index,
+  .preview-toast {
+    display: none !important;
+  }
+
+  #chat-title-bar {
+    padding: 12px 0 16px 0 !important;
+    max-width: 100% !important;
+    border-bottom: 2px solid #000000 !important;
+    margin-bottom: 20px !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    break-after: avoid !important;
+    page-break-after: avoid !important;
+  }
+
+  #chat-title {
+    font-size: 20pt !important;
+    color: #000000 !important;
+  }
+
+  #messages-container {
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    gap: 0 !important;
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+
+  .turn-card {
+    border: 1px solid #cbd5e1 !important;
+    box-shadow: none !important;
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+    break-before: auto !important;
+    page-break-before: auto !important;
+    display: block !important;
+    position: static !important;
+    overflow: visible !important;
+    height: auto !important;
+    max-height: none !important;
+    padding: 14px 18px !important;
+    margin-bottom: 14px !important;
+  }
+
+  .turn-body {
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+
+  .turn-meta {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    break-after: avoid !important;
+    page-break-after: avoid !important;
+    margin-bottom: 8px !important;
+  }
+
+  /* Exclude deselected turns from printed PDF! */
+  .turn-card.deselected {
+    display: none !important;
+  }
+
+  .turn-preview {
+    font-size: 10pt !important;
+    line-height: 1.5 !important;
+    color: #1e293b !important;
+    -webkit-line-clamp: unset !important;
+    -webkit-box-orient: unset !important;
+    display: block !important;
+    overflow: visible !important;
+    height: auto !important;
+    max-height: none !important;
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+
+  .turn-preview p {
+    margin: 0 0 8px 0 !important;
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+    orphans: 2 !important;
+    widows: 2 !important;
+  }
+
+  pre {
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+    white-space: pre-wrap !important;
+    word-break: break-word !important;
+    overflow: visible !important;
+    max-width: 100% !important;
+    border: 1px solid #cbd5e1 !important;
+    background: #f8fafc !important;
+    padding: 8px 12px !important;
+    font-size: 9.5pt !important;
+  }
+
+  code {
+    white-space: pre-wrap !important;
+    word-break: break-word !important;
+    font-size: 9.5pt !important;
+  }
+
+  pre code {
+    white-space: pre-wrap !important;
+  }
+
+  table {
+    border-collapse: collapse !important;
+    width: 100% !important;
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+    margin: 10px 0 !important;
+  }
+
+  tr {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  thead {
+    display: table-header-group !important;
+  }
+
+  blockquote {
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+    border-left: 3px solid #10b981 !important;
+    padding-left: 10px !important;
+    margin: 8px 0 !important;
+  }
+
+  .katex-display {
+    overflow: visible !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    break-after: avoid !important;
+    page-break-after: avoid !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .turn-thumb,
+  .turn-images img,
+  .turn-content img:not(.turn-icon):not(.role-icon):not(.avatar):not(.platform-icon-img),
+  .turn-preview img:not(.turn-icon):not(.role-icon):not(.avatar):not(.platform-icon-img) {
+    max-width: 100% !important;
+    max-height: 380px !important;
+    width: auto !important;
+    height: auto !important;
+    object-fit: contain !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+    margin: 10px 0 !important;
+    display: block !important;
+  }
+
+  .turn-icon,
+  .turn-meta svg,
+  .turn-meta img,
+  .turn-header svg,
+  .turn-header img,
+  .turn-role svg,
+  .turn-role img,
+  .role-icon,
+  .avatar,
+  .platform-icon-img {
+    width: 18px !important;
+    height: 18px !important;
+    min-width: 18px !important;
+    max-width: 18px !important;
+    min-height: 18px !important;
+    max-height: 18px !important;
+    display: inline-block !important;
+    margin-right: 6px !important;
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+    vertical-align: middle !important;
+    object-fit: contain !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    flex-shrink: 0 !important;
+  }
+
+  .turn-images {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 12px !important;
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+
+  /* Dedicated repeating print header on every page of exported PDF */
+  .print-header {
+    display: flex !important;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 11mm;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 15mm;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 8pt;
+    font-weight: 500;
+    color: #64748b;
+    border-bottom: 1px solid #e2e8f0;
+    background: #ffffff !important;
+    z-index: 9999;
+  }
+
+  .print-header-title {
+    font-weight: 700;
+    color: #0f172a;
+    letter-spacing: 0.02em;
+    max-width: 70%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .print-header-date {
+    font-weight: 500;
+    color: #64748b;
+  }
+
+  /* Dedicated repeating print footer on every page of exported PDF */
+  .print-footer {
+    display: flex !important;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 11mm;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 15mm;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 8pt;
+    font-weight: 500;
+    color: #64748b;
+    border-top: 1px solid #e2e8f0;
+    background: #ffffff !important;
+    z-index: 9999;
+  }
+
+  .print-footer-left {
+    font-weight: 700;
+    color: #0f172a;
+    letter-spacing: 0.04em;
+  }
+
+  .print-footer-center {
+    font-weight: 500;
+    color: #475569;
+  }
+
+  .print-footer-right {
+    font-weight: 700;
+    color: #0f172a;
+    letter-spacing: 0.04em;
   }
 }
 
