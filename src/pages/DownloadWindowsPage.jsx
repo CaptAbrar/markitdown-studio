@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { useSEO } from '../hooks/useSEO'
+import MicrosoftStoreBadge from '../components/MicrosoftStoreBadge'
 
 const DOWNLOAD_URL = 'https://pub-743250f1de4e4e668d9799b3c3cb9334.r2.dev/MarkItDown%20Setup%201.0.0.exe'
 
@@ -90,6 +91,16 @@ export default function DownloadWindowsPage() {
                   click here to download manually
                 </a>.
               </p>
+            </div>
+
+            <div className="border border-primary bg-[#F4F4F0] p-md shrink-0 flex flex-col items-start gap-xs">
+              <span className="text-label-caps text-primary font-bold">
+                GET IT VIA MICROSOFT STORE
+              </span>
+              <MicrosoftStoreBadge />
+              <span className="text-code-sm text-secondary">
+                Automatic updates, no SmartScreen warning
+              </span>
             </div>
           </div>
         </div>

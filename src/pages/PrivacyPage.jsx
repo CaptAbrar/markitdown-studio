@@ -75,8 +75,15 @@ export default function PrivacyPage() {
           </p>
         </section>
 
+        <section id="desktop-app">
+          <h2 className="text-headline-md font-bold mb-md uppercase">7. MarkItDown Windows Desktop App</h2>
+          <p>
+            The Windows desktop application (<strong>Markitdown desktop</strong>) converts your selected files locally on your Windows device using its bundled conversion, OCR, and media runtime. Raw source files never leave your computer. If you sign in through the official browser authentication handoff, conversion metadata and Markdown history are synced securely to your Supabase account using the same protections described above.
+          </p>
+        </section>
+
         <section id="changes-to-policy">
-          <h2 className="text-headline-md font-bold mb-md uppercase">7. Changes to This Policy</h2>
+          <h2 className="text-headline-md font-bold mb-md uppercase">8. Changes to This Policy</h2>
           <p>
             NeoSparkX Software Agency reserves the right to update this Privacy Policy from time to time. We will notify you of any changes by posting 
             the new Privacy Policy on this page.
@@ -84,7 +91,7 @@ export default function PrivacyPage() {
         </section>
 
         <section id="contact-us">
-          <h2 className="text-headline-md font-bold mb-md uppercase">8. Contact Us</h2>
+          <h2 className="text-headline-md font-bold mb-md uppercase">9. Contact Us</h2>
           <p>
             If you have any questions about this Privacy Policy, please contact us at support@neosparkx.com.
           </p>

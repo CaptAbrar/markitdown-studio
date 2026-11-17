@@ -17,7 +17,8 @@
         "zip-extension": "node scripts/package-extension.js",
         "dev:electron": "concurrently -k \"vite --host 127.0.0.1\" \"wait-on http://127.0.0.1:5173 && electron electron/main.cjs\"",
         "build:worker": "py -3.14 -m PyInstaller --noconfirm --onedir --name markitdown_worker --collect-data magika --collect-data markitdown --distpath runtime/worker --workpath .agents/pyinstaller-work --specpath .agents/pyinstaller-spec python/markitdown_worker.py",
-        "build:electron": "cmd /C \"set VITE_ELECTRON=1 && vite build\" && electron-builder"
+        "build:electron": "cmd /C \"set VITE_ELECTRON=1 && vite build\" && electron-builder",
+        "build:msix": "node scripts/build-msix.mjs"
     },
     "dependencies": {
         "@supabase/supabase-js": "^2.106.2",
@@ -62,10 +63,33 @@
     "build": {
         "appId": "com.markitdown.desktop",
         "productName": "MarkItDown",
+        "copyright": "Copyright © 2026 NeoSparkX. All rights reserved.",
         "asar": true,
         "disableAsarIntegrity": true,
         "directories": {
             "output": "release"
+        },
+        "protocols": [
+            {
+                "name": "MarkItDown",
+                "schemes": [
+                    "markitdown"
+                ]
+            }
+        ],
+        "appx": {
+            "applicationId": "MarkItDown",
+            "identityName": "NeoSparkX.Markitdowndesktop",
+            "publisher": "CN=DFBB08CE-EBCC-4045-96A4-05CEDB00F2BD",
+            "publisherDisplayName": "NeoSparkX",
+            "displayName": "Markitdown desktop",
+            "backgroundColor": "#F4F4F0",
+            "languages": [
+                "en-US"
+            ],
+            "minVersion": "10.0.17763.0",
+            "maxVersionTested": "10.0.26100.0",
+            "artifactName": "${productName}-${version}-${arch}.msix"
         },
         "files": [
             "dist/**/*",

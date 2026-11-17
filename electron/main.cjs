@@ -55,7 +55,9 @@ function handleProtocol(url) {
     // Ignore malformed protocol input.
   }
 }
-if (process.defaultApp && process.argv[1]) app.setAsDefaultProtocolClient(PROTOCOL, process.execPath, [path.resolve(process.argv[1])]); else app.setAsDefaultProtocolClient(PROTOCOL)
+if (!process.windowsStore) {
+  if (process.defaultApp && process.argv[1]) app.setAsDefaultProtocolClient(PROTOCOL, process.execPath, [path.resolve(process.argv[1])]); else app.setAsDefaultProtocolClient(PROTOCOL)
+}
 if (!app.requestSingleInstanceLock()) app.quit(); else { app.on('second-instance', (_event, commandLine) => handleProtocol(commandLine.find((arg) => arg.startsWith(`${PROTOCOL}://`)))); app.whenReady().then(() => { createWindow(); handleProtocol(process.argv.find((arg) => arg.startsWith(`${PROTOCOL}://`))) }) }
 app.on('open-url', (event, url) => { event.preventDefault(); handleProtocol(url) })
 ipcMain.handle('open-external', (_event, url) => {

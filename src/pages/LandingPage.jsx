@@ -4,6 +4,7 @@ import { gsap } from 'gsap';
 import mammoth from 'mammoth';
 import * as XLSX from 'xlsx';
 import { useSEO } from '../hooks/useSEO';
+import MicrosoftStoreBadge from '../components/MicrosoftStoreBadge';
 
 const WINDOWS_DOWNLOAD_URL = 'https://pub-743250f1de4e4e668d9799b3c3cb9334.r2.dev/MarkItDown%20Setup%201.0.0.exe';
 const desktopFormats = ['PDF', 'DOCX', 'PPTX', 'XLSX/XLS', 'CSV', 'JSON', 'XML', 'HTML', 'TXT/MD', 'EPUB', 'ZIP', 'Outlook MSG', 'Images', 'Audio'];
@@ -521,6 +522,13 @@ export default function LandingPage() {
                 </Link>
               </div>
 
+              <div className="flex flex-wrap items-center gap-4 pt-1">
+                <MicrosoftStoreBadge />
+                <span className="text-code-sm font-mono text-neutral-600">
+                  Official Microsoft Store release for Windows 10 &amp; 11
+                </span>
+              </div>
+
               <div className="border border-black bg-[#FDF4EB] p-4 max-w-2xl">
                 <div className="text-label-caps font-bold text-[#FF6B00] mb-2">NEW: WINDOWS DESKTOP APP</div>
                 <p className="text-body-md text-neutral-800 leading-relaxed">
@@ -911,6 +919,13 @@ export default function LandingPage() {
                 <span className="material-symbols-outlined text-base">menu_book</span>
                 READ DESKTOP GUIDE
               </Link>
+            </div>
+
+            <div className="desktop-feature-cta flex flex-wrap items-center gap-4 pt-1">
+              <MicrosoftStoreBadge />
+              <span className="text-code-sm font-mono text-neutral-700">
+                Install directly from the Microsoft Store
+              </span>
             </div>
           </div>
 
