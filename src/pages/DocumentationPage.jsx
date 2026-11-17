@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useSEO } from '../hooks/useSEO'
+import MicrosoftStoreBadge from '../components/MicrosoftStoreBadge'
 
 const NAV_ITEMS = [
   { id: 'getting-started', label: 'GETTING STARTED' },
@@ -300,7 +301,7 @@ function DesktopAppDocs() {
             <p className="text-body-md text-secondary">
               The web app stays best for fast browser-based conversions. The Windows app is there for the formats and local tools that do not fit cleanly inside a browser-only pipeline. It keeps the same product account and history, but runs a bundled local MarkItDown engine, Tesseract OCR, and FFmpeg tooling on your machine.
             </p>
-            <div className="flex flex-col sm:flex-row gap-md">
+            <div className="flex flex-wrap items-center gap-md">
               <Link
                 to="/download/windows"
                 className="inline-flex items-center justify-center gap-2 px-4 py-3 border border-primary bg-primary text-on-primary hover:bg-surface-container-lowest hover:text-primary transition-colors font-medium"
@@ -308,6 +309,7 @@ function DesktopAppDocs() {
                 <span className="material-symbols-outlined text-[18px]">download</span>
                 Download for Windows
               </Link>
+              <MicrosoftStoreBadge />
             </div>
           </div>
         </div>
