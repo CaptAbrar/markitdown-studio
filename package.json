@@ -1,7 +1,7 @@
 {
     "name": "markitdown",
     "private": true,
-    "version": "1.0.0",
+    "version": "1.1.0",
     "description": "MarkItDown desktop and web document-to-Markdown converter.",
     "author": "NeoSparkX",
     "homepage": "https://markitdown.neosparkx.com",
@@ -17,11 +17,12 @@
         "zip-extension": "node scripts/package-extension.js",
         "dev:electron": "concurrently -k \"vite --host 127.0.0.1\" \"wait-on http://127.0.0.1:5173 && electron electron/main.cjs\"",
         "build:worker": "py -3.14 -m PyInstaller --noconfirm --onedir --name markitdown_worker --collect-data magika --collect-data markitdown --distpath runtime/worker --workpath .agents/pyinstaller-work --specpath .agents/pyinstaller-spec python/markitdown_worker.py",
-        "build:electron": "cmd /C \"set VITE_ELECTRON=1 && vite build\" && electron-builder",
+        "build:electron": "cmd /C \"set VITE_ELECTRON=1&& vite build\" && electron-builder",
         "build:msix": "node scripts/build-msix.mjs"
     },
     "dependencies": {
-        "@supabase/supabase-js": "^2.106.2",
+        "@clerk/backend": "^3.32.0",
+        "@clerk/react": "^6.19.5",
         "@tailwindcss/forms": "^0.5.11",
         "@tailwindcss/vite": "^4.3.0",
         "autoprefixer": "^10.5.0",
@@ -63,6 +64,7 @@
     "build": {
         "appId": "com.markitdown.desktop",
         "productName": "MarkItDown",
+        "electronDist": "node_modules/electron/dist",
         "copyright": "Copyright © 2026 NeoSparkX. All rights reserved.",
         "asar": true,
         "disableAsarIntegrity": true,

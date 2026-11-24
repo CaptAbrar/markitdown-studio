@@ -1,81 +1,56 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
-import { closeDesktopHandoffWindow, redirectDesktopSession } from '../lib/desktopAuth'
+import { AuthenticateWithRedirectCallback } from '@clerk/react'
+import { useAuth } from '../hooks/useAuth'
+import { mintDesktopSession } from '../lib/api'
+import {
+  closeDesktopHandoffWindow,
+  getAuthCallbackUrl,
+  isDesktopHandoff,
+  redirectDesktopToken,
+  rememberDesktopHandoffFromUrl,
+} from '../lib/desktopAuth'
 
 export default function AuthCallback() {
   const navigate = useNavigate()
+  const { user, loading, getAuthToken } = useAuth()
   const [desktopComplete, setDesktopComplete] = useState(false)
   const [error, setError] = useState(null)
+  const handoffStartedRef = useRef(false)
 
   useEffect(() => {
-    let settled = false
+    rememberDesktopHandoffFromUrl()
+  }, [])
 
-    const finish = (session) => {
-      if (settled) return
-      settled = true
+  const hasOAuthParams =
+    window.location.search.includes('__clerk') ||
+    window.location.search.includes('code=') ||
+    window.location.hash.includes('__clerk')
 
-      if (!session) {
-        navigate('/', { replace: true })
-        return
-      }
+  const isDesktopFlow = isDesktopHandoff()
+  const redirectTarget = isDesktopFlow ? getAuthCallbackUrl() : '/'
 
-      // Desktop companion handoff
-      if (redirectDesktopSession(session, { closeWindow: false })) {
-        setDesktopComplete(true)
-        closeDesktopHandoffWindow()
-        return
-      }
+  useEffect(() => {
+    if (loading || !user || handoffStartedRef.current) return
 
-      // Password recovery link
-      const hash = window.location.hash
-      if (hash && hash.includes('type=recovery')) {
-        navigate('/reset-password', { replace: true })
-      } else {
-        navigate('/', { replace: true })
-      }
+    if (isDesktopHandoff()) {
+      handoffStartedRef.current = true
+      getAuthToken()
+        .then((clerkToken) => mintDesktopSession(clerkToken))
+        .then((res) => {
+          if (!res?.token) throw new Error('Desktop session token could not be created')
+          if (redirectDesktopToken(res.token, { closeWindow: false })) {
+            setDesktopComplete(true)
+            closeDesktopHandoffWindow()
+          }
+        })
+        .catch((err) => {
+          setError(err?.message || 'Could not hand off session to desktop app')
+        })
+    } else if (!hasOAuthParams) {
+      navigate('/', { replace: true })
     }
-
-    // With detectSessionInUrl: true + flowType: 'implicit', Supabase will
-    // automatically parse the #access_token hash and fire SIGNED_IN.
-    // We just listen for it.
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
-        finish(session)
-      } else if (event === 'SIGNED_OUT') {
-        if (!settled) {
-          settled = true
-          navigate('/login', { replace: true })
-        }
-      }
-    })
-
-    // Also check if session already exists (e.g. page refresh)
-    supabase.auth.getSession().then(({ data: { session }, error: err }) => {
-      if (err) {
-        if (!settled) {
-          settled = true
-          setError(err.message)
-          setTimeout(() => navigate('/login', { replace: true }), 2000)
-        }
-        return
-      }
-      if (session) finish(session)
-    })
-
-    // Safety timeout so page never stays blank
-    const timeout = setTimeout(() => {
-      if (!settled) {
-        settled = true
-        navigate('/', { replace: true })
-      }
-    }, 5000)
-
-    return () => {
-      subscription.unsubscribe()
-      clearTimeout(timeout)
-    }
-  }, [navigate])
+  }, [loading, user, getAuthToken, hasOAuthParams, navigate])
 
   if (desktopComplete) {
     return (
@@ -98,7 +73,12 @@ export default function AuthCallback() {
           <span className="material-symbols-outlined text-[36px] text-red-600 mb-sm block">error</span>
           <h1 className="text-headline-lg text-primary uppercase mb-sm">Authentication Error</h1>
           <p className="text-body-md text-secondary text-sm mb-md">{error}</p>
-          <p className="text-label-caps text-secondary">Redirecting to login...</p>
+          <button
+            onClick={() => navigate('/login', { replace: true })}
+            className="w-full text-label-caps text-on-primary bg-primary border border-primary px-md py-sm hover:bg-surface-container-lowest hover:text-primary transition-colors"
+          >
+            BACK TO LOGIN
+          </button>
         </div>
       </main>
     )
@@ -107,12 +87,22 @@ export default function AuthCallback() {
   return (
     <main className="flex-grow flex flex-col items-center justify-center px-md py-xl">
       <div className="border border-black bg-white p-8 max-w-sm w-full text-center shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-        <h1 className="text-headline-lg text-primary uppercase mb-sm">AUTHENTICATING</h1>
-        <div className="w-8 h-8 border-4 border-black border-t-transparent animate-spin mx-auto my-6"></div>
+        <span className="material-symbols-outlined text-[36px] text-primary mb-sm block animate-pulse">
+          sync
+        </span>
+        <h1 className="text-headline-lg text-primary uppercase mb-sm">Completing Sign In</h1>
         <p className="text-body-md text-secondary font-mono text-[11px] uppercase tracking-widest">
-          Verifying secure session...
+          Verifying your account...
         </p>
       </div>
+      {!user && (
+        <AuthenticateWithRedirectCallback
+          signInFallbackRedirectUrl={redirectTarget}
+          signUpFallbackRedirectUrl={redirectTarget}
+          signInForceRedirectUrl={redirectTarget}
+          signUpForceRedirectUrl={redirectTarget}
+        />
+      )}
     </main>
   )
 }

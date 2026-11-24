@@ -46,8 +46,8 @@ export default function PrivacyPage() {
         <section id="third-party-services">
           <h2 className="text-headline-md font-bold mb-md uppercase">4. Third-Party Services</h2>
           <p>
-            We use Supabase for authentication and database services. Your account data (such as email and conversion history logs) 
-            is stored securely by Supabase. Your actual document content is never stored by us or our third-party providers.
+            We use Clerk for authentication and Cloudflare R2 for synced conversion history storage. Your account data (such as email) 
+            is managed securely by Clerk, and recent conversion history is stored privately in Cloudflare R2 with automatic 7-day retention. Your raw source files are converted locally and never uploaded to external conversion servers.
           </p>
         </section>
 
@@ -78,7 +78,7 @@ export default function PrivacyPage() {
         <section id="desktop-app">
           <h2 className="text-headline-md font-bold mb-md uppercase">7. MarkItDown Windows Desktop App</h2>
           <p>
-            The Windows desktop application (<strong>Markitdown desktop</strong>) converts your selected files locally on your Windows device using its bundled conversion, OCR, and media runtime. Raw source files never leave your computer. If you sign in through the official browser authentication handoff, conversion metadata and Markdown history are synced securely to your Supabase account using the same protections described above.
+            The Windows desktop application (<strong>Markitdown desktop</strong>) converts your selected files locally on your Windows device using its bundled conversion, OCR, and media runtime. Raw source files never leave your computer. If you sign in through the official browser authentication handoff, conversion metadata and Markdown history are synced securely to your MarkItDown account in Cloudflare R2 using the same protections described above.
           </p>
         </section>
 

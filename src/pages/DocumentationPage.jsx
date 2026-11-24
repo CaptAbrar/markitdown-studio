@@ -12,8 +12,6 @@ const NAV_ITEMS = [
   { id: 'extensions', label: 'EXTENSIONS' },
 ]
 
-const WINDOWS_DOWNLOAD_URL = 'https://pub-743250f1de4e4e668d9799b3c3cb9334.r2.dev/MarkItDown%20Setup%201.0.0.exe'
-
 export default function DocumentationPage() {
   useSEO({
     title: 'Documentation',
@@ -252,7 +250,7 @@ const result = await convertFile(file)
 function DesktopAppDocs() {
   const formats = ['PDF', 'DOCX', 'PPTX', 'XLSX/XLS', 'CSV', 'JSON', 'XML', 'HTML', 'TXT/MD', 'EPUB', 'ZIP', 'Outlook MSG', 'Images: JPG/JPEG/PNG/GIF/BMP/TIFF/WEBP', 'Audio: MP3/WAV/M4A']
   const features = [
-    'Same Supabase account, auth, and synced history as the web app',
+    'Same MarkItDown account, auth, and synced R2 history as the web app',
     'Bundled Microsoft MarkItDown worker running locally on Windows',
     'Multi-file drag and drop with desktop file picker support',
     'Bundled local image OCR through Tesseract, no LLM API key required',

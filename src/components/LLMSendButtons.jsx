@@ -6,48 +6,63 @@ import { LLM_PROVIDERS, openLLMChat, sendToExtension, queueInjectionsToExtension
  * Also includes a "Save to Extension" button for the MarkItDown Companion.
  *
  * Props:
- *   results: Array<{ fileName, markdown, error?, fileSize?, ... }>
+ *   results: Array<{ fileName, markdown?, error?, fileSize?, id?, key?, ... }>
+ *   resolveMarkdown?: (item) => Promise<string>
  */
-export default function LLMSendButtons({ results }) {
+export default function LLMSendButtons({ results, resolveMarkdown }) {
   const [status, setStatus] = useState(null) // { type: 'success'|'fallback'|'error', message: string }
   const [extensionStatus, setExtensionStatus] = useState(null)
+  const [busy, setBusy] = useState(false)
 
   // Selection dialog trigger state
   const [activeProvider, setActiveProvider] = useState(null)
   const [selectedIndices, setSelectedIndices] = useState([])
   const [customPrompt, setCustomPrompt] = useState('')
 
-  const successfulResults = useMemo(() => results?.filter((r) => !r.error && r.markdown) || [], [results])
+  const successfulResults = useMemo(
+    () => results?.filter((r) => !r.error && (r.markdown || resolveMarkdown)) || [],
+    [results, resolveMarkdown]
+  )
+
+  const hydrateItems = useCallback(
+    async (items) => {
+      if (!resolveMarkdown) return items
+      return Promise.all(
+        items.map(async (item) => {
+          if (typeof item.markdown === 'string') return item
+          const markdown = await resolveMarkdown(item)
+          return { ...item, markdown }
+        })
+      )
+    },
+    [resolveMarkdown]
+  )
 
   const handleProviderButtonClick = (providerId) => {
     if (successfulResults.length === 0) return
     setActiveProvider(providerId)
-    // Select all successful results by default
     setSelectedIndices(successfulResults.map(() => true))
   }
 
   const handleConfirmSend = useCallback(async () => {
-    if (!activeProvider) return
+    if (!activeProvider || busy) return
 
-    const chosenFiles = successfulResults.filter((_, idx) => selectedIndices[idx])
-    if (chosenFiles.length === 0) {
+    const chosenRaw = successfulResults.filter((_, idx) => selectedIndices[idx])
+    if (chosenRaw.length === 0) {
       setStatus({ type: 'error', message: 'Please select at least one file.' })
       return
     }
 
     const providerId = activeProvider
     const providerName = LLM_PROVIDERS[providerId].name
-    setActiveProvider(null)
+    setBusy(true)
 
     try {
-      // 1. Queue separate files in the companion extension
+      const chosenFiles = await hydrateItems(chosenRaw)
+      setActiveProvider(null)
+
       queueInjectionsToExtension(providerId, chosenFiles, customPrompt)
-
-      // 2. Open standard window with payload fallback for ALL files
-      // If the extension is not installed, the user can manually paste this.
-      // If the extension IS installed, it will automatically process the queue instead.
       const payload = buildLLMPayload(chosenFiles, customPrompt)
-
       const result = await openLLMChat(providerId, payload)
 
       if (chosenFiles.length > 1) {
@@ -75,16 +90,30 @@ export default function LLMSendButtons({ results }) {
       setTimeout(() => setStatus(null), 10000)
     } catch (err) {
       console.error(err)
-      setStatus({ type: 'error', message: 'Failed to send. Please try again.' })
+      setActiveProvider(null)
+      setStatus({ type: 'error', message: 'Failed to load or send files. Please try again.' })
       setTimeout(() => setStatus(null), 5000)
+    } finally {
+      setBusy(false)
     }
-  }, [activeProvider, successfulResults, selectedIndices, customPrompt])
+  }, [activeProvider, busy, successfulResults, selectedIndices, customPrompt, hydrateItems])
 
-  const handleSaveToExtension = useCallback(() => {
-    const count = sendToExtension(results)
-    setExtensionStatus(`${count} file${count > 1 ? 's' : ''} sent to MarkItDown Companion extension.`)
-    setTimeout(() => setExtensionStatus(null), 5000)
-  }, [results])
+  const handleSaveToExtension = useCallback(async () => {
+    if (busy) return
+    setBusy(true)
+    try {
+      const hydrated = await hydrateItems(successfulResults)
+      const count = sendToExtension(hydrated)
+      setExtensionStatus(`${count} file${count > 1 ? 's' : ''} sent to MarkItDown Companion extension.`)
+      setTimeout(() => setExtensionStatus(null), 5000)
+    } catch (err) {
+      console.error(err)
+      setStatus({ type: 'error', message: 'Failed to load files for extension.' })
+      setTimeout(() => setStatus(null), 5000)
+    } finally {
+      setBusy(false)
+    }
+  }, [busy, hydrateItems, successfulResults])
 
   if (successfulResults.length === 0) return null
 
@@ -109,11 +138,12 @@ export default function LLMSendButtons({ results }) {
             <button
               key={provider.id}
               onClick={() => handleProviderButtonClick(provider.id)}
+              disabled={busy}
               id={`send-to-${provider.id}-btn`}
               className="group flex items-center justify-center gap-sm border-2 border-primary
                 bg-surface-container-lowest text-primary px-md py-sm
                 transition-all duration-200
-                hover:text-on-primary cursor-pointer flex-1"
+                hover:text-on-primary cursor-pointer flex-1 disabled:opacity-50"
               style={{
                 '--hover-bg': provider.hoverColor,
               }}
@@ -146,14 +176,15 @@ export default function LLMSendButtons({ results }) {
         {/* Save to Extension button */}
         <button
           onClick={handleSaveToExtension}
+          disabled={busy}
           id="save-to-extension-btn"
           className="w-full sm:w-auto flex items-center justify-center gap-sm border border-primary
             bg-transparent text-primary px-md py-sm
             hover:bg-primary hover:text-on-primary
-            transition-colors duration-200 cursor-pointer"
+            transition-colors duration-200 cursor-pointer disabled:opacity-50"
         >
           <span className="material-symbols-outlined text-[18px]">extension</span>
-          <span className="text-label-caps">SAVE TO EXTENSION</span>
+          <span className="text-label-caps">{busy ? 'LOADING...' : 'SAVE TO EXTENSION'}</span>
         </button>
       </div>
 
@@ -165,7 +196,7 @@ export default function LLMSendButtons({ results }) {
               <span className="material-symbols-outlined text-primary">filter_alt</span>
               SELECT DOCUMENTS
             </h3>
-            
+
             <p className="text-body-md text-primary mb-md">
               Select which document(s) you want to send to <strong className="font-bold">{LLM_PROVIDERS[activeProvider].name}</strong>:
             </p>
@@ -221,8 +252,8 @@ export default function LLMSendButtons({ results }) {
                       {item.fileName}
                     </span>
                     <span className="text-code-md text-secondary" style={{ fontSize: '11px' }}>
-                      {(item.fileSize || item.markdown?.length || 0) > 1024 
-                        ? `${((item.fileSize || item.markdown?.length || 0) / 1024).toFixed(1)} KB` 
+                      {(item.fileSize || item.markdown?.length || 0) > 1024
+                        ? `${((item.fileSize || item.markdown?.length || 0) / 1024).toFixed(1)} KB`
                         : `${item.fileSize || item.markdown?.length || 0} B`}
                     </span>
                   </label>
@@ -237,16 +268,17 @@ export default function LLMSendButtons({ results }) {
                   setActiveProvider(null)
                   setCustomPrompt('')
                 }}
-                className="flex-grow md:flex-grow-0 bg-transparent border border-primary text-primary text-label-caps px-md py-sm hover:bg-primary hover:text-on-primary transition-colors duration-75"
+                disabled={busy}
+                className="flex-grow md:flex-grow-0 bg-transparent border border-primary text-primary text-label-caps px-md py-sm hover:bg-primary hover:text-on-primary transition-colors duration-75 disabled:opacity-50"
               >
                 CANCEL
               </button>
               <button
                 onClick={handleConfirmSend}
-                disabled={!selectedIndices.some(Boolean)}
+                disabled={busy || !selectedIndices.some(Boolean)}
                 className="flex-grow md:flex-grow-0 bg-primary border border-primary text-on-primary text-label-caps px-md py-sm hover:bg-surface-container-lowest hover:text-primary transition-colors duration-75 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                SEND NOW
+                {busy ? 'LOADING...' : 'SEND NOW'}
               </button>
             </div>
           </div>

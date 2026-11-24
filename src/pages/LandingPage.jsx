@@ -6,12 +6,11 @@ import * as XLSX from 'xlsx';
 import { useSEO } from '../hooks/useSEO';
 import MicrosoftStoreBadge from '../components/MicrosoftStoreBadge';
 
-const WINDOWS_DOWNLOAD_URL = 'https://pub-743250f1de4e4e668d9799b3c3cb9334.r2.dev/MarkItDown%20Setup%201.0.0.exe';
 const desktopFormats = ['PDF', 'DOCX', 'PPTX', 'XLSX/XLS', 'CSV', 'JSON', 'XML', 'HTML', 'TXT/MD', 'EPUB', 'ZIP', 'Outlook MSG', 'Images', 'Audio'];
 const desktopFeatures = [
   'Bundled Microsoft MarkItDown engine',
   'Windows desktop file picker and drag-and-drop flow',
-  'Same Supabase account, auth, and synced history as web',
+  'Same MarkItDown account, auth, and synced R2 history as web',
   'Bundled free local Tesseract OCR for images',
   'Bundled FFmpeg/FFprobe for audio and media workflows',
 ];

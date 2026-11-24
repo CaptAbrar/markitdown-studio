@@ -1,114 +1,240 @@
-import { createContext, useContext, useState, useEffect } from 'react'
-import { supabase } from '../lib/supabase'
-import { getAuthRedirectUrl, redirectDesktopSession } from '../lib/desktopAuth'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { useAuth as useClerkAuth, useClerk, useUser } from '@clerk/react'
+import {
+  clearConversionContentCache,
+  setAuthTokenProvider,
+  verifyDesktopSessionToken,
+} from '../lib/api'
+import {
+  clearDesktopToken,
+  getDesktopToken,
+  isElectronApp,
+  rememberDesktopHandoffFromUrl,
+  setDesktopToken,
+} from '../lib/desktopAuth'
 
 const AuthContext = createContext(null)
 
-export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null)
-  const [loading, setLoading] = useState(true)
+function mapClerkUser(clerkUser) {
+  if (!clerkUser) return null
+  const email =
+    clerkUser.primaryEmailAddress?.emailAddress ||
+    clerkUser.emailAddresses?.[0]?.emailAddress ||
+    ''
+  const username =
+    clerkUser.unsafeMetadata?.username ||
+    clerkUser.username ||
+    [clerkUser.firstName, clerkUser.lastName].filter(Boolean).join(' ') ||
+    ''
+
+  return {
+    id: clerkUser.externalId || clerkUser.id,
+    clerkId: clerkUser.id,
+    externalId: clerkUser.externalId || null,
+    email,
+    created_at: clerkUser.createdAt
+      ? new Date(clerkUser.createdAt).toISOString()
+      : new Date().toISOString(),
+    hasPassword: Boolean(clerkUser.passwordEnabled),
+    user_metadata: {
+      ...(clerkUser.unsafeMetadata || {}),
+      username,
+    },
+    isDesktop: false,
+  }
+}
+
+function mapDesktopUser(rawUser) {
+  if (!rawUser) return null
+  return {
+    id: rawUser.id,
+    clerkId: rawUser.clerkId || rawUser.id,
+    email: rawUser.email || '',
+    created_at: rawUser.created_at || new Date().toISOString(),
+    hasPassword: false,
+    user_metadata: {
+      username: rawUser.username || '',
+    },
+    isDesktop: true,
+  }
+}
+
+function WebAuthProvider({ children }) {
+  const { isLoaded: authLoaded, isSignedIn, getToken } = useClerkAuth()
+  const { isLoaded: userLoaded, user: clerkUser } = useUser()
+  const clerk = useClerk()
+
+  const getTokenRef = useRef(getToken)
 
   useEffect(() => {
-    // Get initial session
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
-      if (!session) {
-        setUser(null)
-      } else {
-        const { data: { user: verifiedUser } } = await supabase.auth.getUser()
-        setUser(verifiedUser ?? null)
-        redirectDesktopSession(session)
-      }
-      setLoading(false)
-    }).catch(() => {
-      setUser(null)
-      setLoading(false)
-    })
+    getTokenRef.current = getToken
+  }, [getToken])
 
-    // Listen for auth state changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        setUser(session?.user ?? null)
-        redirectDesktopSession(session)
-      }
-    )
-
-    return () => subscription.unsubscribe()
+  useEffect(() => {
+    rememberDesktopHandoffFromUrl()
   }, [])
 
-  const signUp = async (email, password, username) => {
-    const { data, error } = await supabase.auth.signUp({ 
-      email, 
-      password,
-      options: {
-        data: {
-          username: username
+  useEffect(() => {
+    setAuthTokenProvider(async () => {
+      try {
+        return await getTokenRef.current()
+      } catch {
+        return null
+      }
+    })
+    return () => setAuthTokenProvider(null)
+  }, [])
+
+  const loading = !authLoaded || !userLoaded
+  const user = useMemo(() => (isSignedIn ? mapClerkUser(clerkUser) : null), [isSignedIn, clerkUser])
+
+  const getAuthToken = useCallback(async () => {
+    try {
+      return await getTokenRef.current()
+    } catch {
+      return null
+    }
+  }, [])
+
+  const signOut = useCallback(async () => {
+    clearConversionContentCache()
+    await clerk.signOut()
+  }, [clerk])
+
+  const updatePassword = useCallback(
+    async (newPassword, currentPassword) => {
+      if (!clerkUser) throw new Error('You must be signed in to update your password')
+      const params = { newPassword }
+      if (currentPassword) {
+        params.currentPassword = currentPassword
+      }
+      await clerkUser.updatePassword(params)
+    },
+    [clerkUser]
+  )
+
+  const updateProfile = useCallback(
+    async (updates) => {
+      if (!clerkUser) throw new Error('You must be signed in to update your profile')
+      await clerkUser.update({
+        unsafeMetadata: {
+          ...(clerkUser.unsafeMetadata || {}),
+          ...updates,
         },
-        emailRedirectTo: getAuthRedirectUrl(),
-      }
-    })
-    if (error) throw error
-    return data
-  }
+      })
+      await clerkUser.reload()
+    },
+    [clerkUser]
+  )
 
-  const signIn = async (email, password) => {
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password })
-    if (error) throw error
-    redirectDesktopSession(data.session)
-    return data
-  }
-
-  const signInWithGoogle = async () => {
-    const { data, error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo: getAuthRedirectUrl(),
-      }
-    })
-    if (error) throw error
-    if (window.markitdown?.isElectron && data?.url) await window.markitdown.openExternal(data.url)
-    return data
-  }
-
-  const signOut = async () => {
-    const { error } = await supabase.auth.signOut()
-    if (error) throw error
-  }
-
-  const resetPassword = async (email) => {
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: getAuthRedirectUrl(),
-    })
-    if (error) throw error
-  }
-
-  const updatePassword = async (newPassword) => {
-    const { error } = await supabase.auth.updateUser({ password: newPassword })
-    if (error) throw error
-  }
-
-  const updateProfile = async (updates) => {
-    const { error } = await supabase.auth.updateUser({ data: updates })
-    if (error) throw error
-    // Refresh user data
-    const { data: { user: refreshed } } = await supabase.auth.getUser()
-    setUser(refreshed)
-  }
-
-  return (
-    <AuthContext.Provider value={{
+  const value = useMemo(
+    () => ({
       user,
       loading,
-      signUp,
-      signIn,
-      signInWithGoogle,
+      isDesktop: false,
+      getAuthToken,
       signOut,
-      resetPassword,
       updatePassword,
       updateProfile,
-    }}>
-      {children}
-    </AuthContext.Provider>
+      completeDesktopSignIn: async () => {
+        throw new Error('Desktop sign-in is only supported in the desktop app')
+      },
+    }),
+    [user, loading, getAuthToken, signOut, updatePassword, updateProfile]
   )
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+}
+
+function DesktopAuthProvider({ children }) {
+  const [user, setUser] = useState(null)
+  const [loading, setLoading] = useState(() => Boolean(getDesktopToken()))
+
+  useEffect(() => {
+    setAuthTokenProvider(async () => getDesktopToken() || null)
+    return () => setAuthTokenProvider(null)
+  }, [])
+
+  useEffect(() => {
+    let active = true
+    const storedToken = getDesktopToken()
+    if (!storedToken) {
+      return () => {
+        active = false
+      }
+    }
+
+    verifyDesktopSessionToken(storedToken)
+      .then((res) => {
+        if (!active) return
+        if (res?.user?.id) {
+          setUser(mapDesktopUser(res.user))
+        } else {
+          clearDesktopToken()
+          setUser(null)
+        }
+      })
+      .catch(() => {
+        if (!active) return
+        clearDesktopToken()
+        setUser(null)
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const completeDesktopSignIn = useCallback(async (token) => {
+    if (!token) throw new Error('Missing desktop session token')
+    const res = await verifyDesktopSessionToken(token)
+    if (!res?.user?.id) {
+      throw new Error('The desktop session could not be verified')
+    }
+    setDesktopToken(token)
+    clearConversionContentCache()
+    const mapped = mapDesktopUser(res.user)
+    setUser(mapped)
+    return mapped
+  }, [])
+
+  const signOut = useCallback(async () => {
+    clearDesktopToken()
+    clearConversionContentCache()
+    setUser(null)
+  }, [])
+
+  const getAuthToken = useCallback(async () => getDesktopToken() || null, [])
+
+  const value = useMemo(
+    () => ({
+      user,
+      loading,
+      isDesktop: true,
+      getAuthToken,
+      signOut,
+      updatePassword: async () => {
+        throw new Error('Manage your password from the MarkItDown web profile.')
+      },
+      updateProfile: async () => {
+        throw new Error('Manage your profile from the MarkItDown web app.')
+      },
+      completeDesktopSignIn,
+    }),
+    [user, loading, getAuthToken, signOut, completeDesktopSignIn]
+  )
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+}
+
+export function AuthProvider({ children }) {
+  if (isElectronApp()) {
+    return <DesktopAuthProvider>{children}</DesktopAuthProvider>
+  }
+  return <WebAuthProvider>{children}</WebAuthProvider>
 }
 
 // eslint-disable-next-line react-refresh/only-export-components
@@ -119,7 +245,3 @@ export function useAuth() {
   }
   return context
 }
-
-
-
-

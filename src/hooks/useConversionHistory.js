@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import { supabase } from '../lib/supabase'
+import { deleteConversion, fetchConversionContent, fetchConversions } from '../lib/api'
 
 const PAGE_SIZE = 10
 
@@ -12,33 +12,14 @@ export function useConversionHistory() {
   const fetchHistory = useCallback(async (pageNum = 1) => {
     setLoading(true)
     try {
-      const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
-
-      // Get total count
-      const { count } = await supabase
-        .from('conversions')
-        .select('*', { count: 'exact', head: true })
-        .gt('created_at', sevenDaysAgo)
-
-      const total = count || 0
-      setTotalPages(Math.max(1, Math.ceil(total / PAGE_SIZE)))
-
-      // Get page data
-      const from = (pageNum - 1) * PAGE_SIZE
-      const to = from + PAGE_SIZE - 1
-
-      const { data, error } = await supabase
-        .from('conversions')
-        .select('id, file_name, file_size, file_type, created_at, status, markdown_output')
-        .gt('created_at', sevenDaysAgo)
-        .order('created_at', { ascending: false })
-        .range(from, to)
-
-      if (error) throw error
-      setConversions(data || [])
-      setPage(pageNum)
-    } catch {
+      const data = await fetchConversions(pageNum, PAGE_SIZE)
+      setConversions(data.conversions || [])
+      setTotalPages(Math.max(1, data.totalPages || 1))
+      setPage(data.page || pageNum)
+    } catch (err) {
+      console.error('Failed to fetch conversion history:', err)
       setConversions([])
+      setTotalPages(1)
     } finally {
       setLoading(false)
     }
@@ -65,27 +46,29 @@ export function useConversionHistory() {
     if (page > 1) fetchHistory(page - 1)
   }, [page, fetchHistory])
 
-  const deleteHistoryItem = useCallback(async (id) => {
-    try {
-      const { error } = await supabase
-        .from('conversions')
-        .delete()
-        .eq('id', id)
+  const getMarkdownContent = useCallback(async (item) => {
+    if (!item) return ''
+    if (typeof item.markdown_output === 'string') return item.markdown_output
+    return fetchConversionContent(item.id, item.key)
+  }, [])
 
-      if (error) throw error
-
-      // Refresh current page. If this was the last item on the page and page > 1, go back a page
-      if (conversions.length === 1 && page > 1) {
-        fetchHistory(page - 1)
-      } else {
-        fetchHistory(page)
+  const deleteHistoryItem = useCallback(
+    async (id, key) => {
+      try {
+        await deleteConversion(id, key)
+        if (conversions.length === 1 && page > 1) {
+          fetchHistory(page - 1)
+        } else {
+          fetchHistory(page)
+        }
+        return { success: true }
+      } catch (err) {
+        console.error('Failed to delete history item:', err)
+        return { success: false, error: err.message }
       }
-      return { success: true }
-    } catch (err) {
-      console.error('Failed to delete history item:', err)
-      return { success: false, error: err.message }
-    }
-  }, [page, conversions.length, fetchHistory])
+    },
+    [page, conversions.length, fetchHistory]
+  )
 
   return {
     conversions,
@@ -94,6 +77,7 @@ export function useConversionHistory() {
     totalPages,
     nextPage,
     prevPage,
+    getMarkdownContent,
     deleteHistoryItem,
     refresh: () => fetchHistory(page),
   }
