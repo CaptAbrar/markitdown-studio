@@ -5,7 +5,8 @@ import './index.css'
 import App from './App.jsx'
 import { isElectronApp } from './lib/desktopAuth'
 
-const publishableKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
+const DEFAULT_PROD_CLERK_KEY = ''
+const publishableKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY || DEFAULT_PROD_CLERK_KEY
 const isDesktop = isElectronApp()
 
 createRoot(document.getElementById('root')).render(
