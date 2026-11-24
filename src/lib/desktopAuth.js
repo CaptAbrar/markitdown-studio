@@ -1,43 +1,112 @@
 const DESKTOP_CALLBACK_URL = 'markitdown://auth/callback'
+const DESKTOP_TOKEN_KEY = 'markitdown.desktop.session-token'
+const DESKTOP_HANDOFF_STATE_KEY = 'markitdown.web.desktop-handoff'
 
 export function isElectronApp() {
   return Boolean(window.markitdown?.isElectron)
 }
 
+export function getApiBaseUrl() {
+  if (isElectronApp()) {
+    return (import.meta.env.VITE_API_BASE_URL || 'https://markitdown.neosparkx.com').replace(/\/$/, '')
+  }
+  return ''
+}
+
+export function getDesktopToken() {
+  try {
+    return localStorage.getItem(DESKTOP_TOKEN_KEY) || ''
+  } catch {
+    return ''
+  }
+}
+
+export function setDesktopToken(token) {
+  try {
+    if (token) localStorage.setItem(DESKTOP_TOKEN_KEY, token)
+    else localStorage.removeItem(DESKTOP_TOKEN_KEY)
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function clearDesktopToken() {
+  setDesktopToken('')
+}
+
+export function rememberDesktopHandoffFromUrl() {
+  if (isElectronApp()) return null
+  const params = new URLSearchParams(window.location.search)
+  if (params.get('desktop') === '1') {
+    const state = params.get('state') || ''
+    if (state) {
+      try {
+        sessionStorage.setItem(
+          DESKTOP_HANDOFF_STATE_KEY,
+          JSON.stringify({ desktop: true, state, savedAt: Date.now() })
+        )
+      } catch {
+        // Ignore sessionStorage errors
+      }
+      return { desktop: true, state }
+    }
+  }
+  return null
+}
+
+export function getDesktopHandoffContext() {
+  if (isElectronApp()) return null
+  const params = new URLSearchParams(window.location.search)
+  if (params.get('desktop') === '1') {
+    const state = params.get('state') || ''
+    if (state) return { desktop: true, state }
+  }
+  try {
+    const raw = sessionStorage.getItem(DESKTOP_HANDOFF_STATE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw)
+    if (parsed?.desktop && parsed?.state && Date.now() - parsed.savedAt < 10 * 60 * 1000) {
+      return { desktop: true, state: parsed.state }
+    }
+    sessionStorage.removeItem(DESKTOP_HANDOFF_STATE_KEY)
+  } catch {
+    // Ignore malformed sessionStorage
+  }
+  return null
+}
+
+export function clearDesktopHandoffContext() {
+  try {
+    sessionStorage.removeItem(DESKTOP_HANDOFF_STATE_KEY)
+  } catch {
+    // Ignore
+  }
+}
+
 export function isDesktopHandoff() {
-  return !isElectronApp() && new URLSearchParams(window.location.search).get('desktop') === '1'
+  return Boolean(getDesktopHandoffContext())
 }
 
 export function getDesktopState() {
-  return new URLSearchParams(window.location.search).get('state') || ''
+  return getDesktopHandoffContext()?.state || ''
 }
 
-export function getAuthRedirectUrl() {
-  if (isElectronApp()) return DESKTOP_CALLBACK_URL
-
-  if (isDesktopHandoff()) {
-    const state = getDesktopState()
-    const callback = new URL('/auth/callback', window.location.origin)
+export function getAuthCallbackUrl() {
+  const ctx = getDesktopHandoffContext()
+  const callback = new URL('/auth/callback', window.location.origin)
+  if (ctx?.desktop && ctx?.state) {
     callback.searchParams.set('desktop', '1')
-    if (state) callback.searchParams.set('state', state)
-    return callback.toString()
+    callback.searchParams.set('state', ctx.state)
   }
-
-  return `${window.location.origin}/auth/callback`
+  return callback.toString()
 }
 
-export function getDesktopSessionCallbackUrl(session) {
-  const state = getDesktopState()
-  if (!isDesktopHandoff() || !state || !session?.access_token || !session?.refresh_token) return ''
-
+export function buildDesktopTokenCallbackUrl(token, state) {
+  if (!state || !token) return ''
   const params = new URLSearchParams({
-    access_token: session.access_token,
-    refresh_token: session.refresh_token,
-    expires_in: String(session.expires_in || 3600),
-    token_type: session.token_type || 'bearer',
+    token,
     type: 'desktop',
   })
-
   return `${DESKTOP_CALLBACK_URL}?state=${encodeURIComponent(state)}#${params.toString()}`
 }
 
@@ -48,10 +117,12 @@ export function closeDesktopHandoffWindow() {
   }, 800)
 }
 
-export function redirectDesktopSession(session, options = {}) {
+export function redirectDesktopToken(token, options = {}) {
   const { closeWindow = true } = options
-  const callbackUrl = getDesktopSessionCallbackUrl(session)
+  const state = getDesktopState()
+  const callbackUrl = buildDesktopTokenCallbackUrl(token, state)
   if (!callbackUrl) return false
+  clearDesktopHandoffContext()
   window.location.href = callbackUrl
   if (closeWindow) closeDesktopHandoffWindow()
   return true

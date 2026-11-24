@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useCallback } from 'react'
 import { useConversionHistory } from '../hooks/useConversionHistory'
 import { formatFileSize, formatDate, downloadMarkdown } from '../lib/utils'
 import { useNavigate } from 'react-router-dom'
@@ -10,47 +10,95 @@ export default function HistoryPage() {
   useSEO({
     title: 'Conversion History',
     description: 'View and manage your recent document to markdown conversions.',
-    keywords: 'conversion history, saved files, clean markdown files'
+    keywords: 'conversion history, saved files, clean markdown files',
   })
-  const { conversions, loading, page, totalPages, nextPage, prevPage, deleteHistoryItem } = useConversionHistory()
+  const { conversions, loading, page, totalPages, nextPage, prevPage, getMarkdownContent, deleteHistoryItem } =
+    useConversionHistory()
   const navigate = useNavigate()
   const isDesktop = isDesktopEngine()
 
-  // Map historical conversions to standard results structure for LLMSendButtons
+  // Map historical conversions for LLMSendButtons (markdown resolved lazily from R2)
   const llmResults = useMemo(() => {
     return conversions.map((item) => ({
+      id: item.id,
+      key: item.key,
       fileName: item.file_name,
-      markdown: item.markdown_output,
       fileSize: item.file_size,
     }))
   }, [conversions])
 
+  const resolveHistoryMarkdown = useCallback(
+    (item) => getMarkdownContent({ id: item.id, key: item.key }),
+    [getMarkdownContent]
+  )
+
   // State for deletion flow
-  const [deleteTarget, setDeleteTarget] = useState(null) // { id, fileName }
+  const [deleteTarget, setDeleteTarget] = useState(null) // { id, key, fileName }
   const [deleting, setDeleting] = useState(false)
   const [toastMessage, setToastMessage] = useState(null)
 
-  // State for file preview viewer modal
+  // State for file preview viewer modal & per-item action loading
   const [viewTarget, setViewTarget] = useState(null) // { fileName, markdown }
+  const [busyItemId, setBusyItemId] = useState(null)
   const [wordWrap, setWordWrap] = useState(true)
 
-  const handleDeleteClick = (id, fileName) => {
-    setDeleteTarget({ id, fileName })
+  const showToast = (msg, duration = 2500) => {
+    setToastMessage(msg)
+    setTimeout(() => setToastMessage(null), duration)
+  }
+
+  const handleView = async (item) => {
+    setBusyItemId(item.id)
+    try {
+      const markdown = await getMarkdownContent(item)
+      setViewTarget({ fileName: item.file_name, markdown })
+    } catch {
+      showToast('FAILED TO LOAD FILE CONTENT.', 3500)
+    } finally {
+      setBusyItemId(null)
+    }
+  }
+
+  const handleCopy = async (item) => {
+    setBusyItemId(item.id)
+    try {
+      const markdown = await getMarkdownContent(item)
+      await navigator.clipboard.writeText(markdown || '')
+      showToast('COPIED TO CLIPBOARD.', 2000)
+    } catch {
+      showToast('FAILED TO COPY FILE.', 3500)
+    } finally {
+      setBusyItemId(null)
+    }
+  }
+
+  const handleDownload = async (item) => {
+    setBusyItemId(item.id)
+    try {
+      const markdown = await getMarkdownContent(item)
+      downloadMarkdown(markdown || '', item.file_name)
+    } catch {
+      showToast('FAILED TO DOWNLOAD FILE.', 3500)
+    } finally {
+      setBusyItemId(null)
+    }
+  }
+
+  const handleDeleteClick = (item) => {
+    setDeleteTarget({ id: item.id, key: item.key, fileName: item.file_name })
   }
 
   const confirmDelete = async () => {
     if (!deleteTarget) return
     setDeleting(true)
-    const result = await deleteHistoryItem(deleteTarget.id)
+    const result = await deleteHistoryItem(deleteTarget.id, deleteTarget.key)
     setDeleting(false)
     setDeleteTarget(null)
 
     if (result.success) {
-      setToastMessage('HISTORY RECORD REMOVED.')
-      setTimeout(() => setToastMessage(null), 3000)
+      showToast('HISTORY RECORD REMOVED.', 3000)
     } else {
-      setToastMessage('FAILED TO DELETE RECORD.')
-      setTimeout(() => setToastMessage(null), 4000)
+      showToast('FAILED TO DELETE RECORD.', 4000)
     }
   }
 
@@ -97,52 +145,55 @@ export default function HistoryPage() {
         {/* List Items */}
         {!loading && conversions.length > 0 && (
           <div className="flex flex-col">
-            {conversions.map((item) => (
-              <div
-                key={item.id}
-                className="grid grid-cols-12 gap-y-sm gap-x-unit border-b border-primary py-md md:items-center group hover:bg-surface transition-colors duration-75"
-              >
-                <div className="col-span-12 md:col-span-3 text-body-md text-primary truncate pr-unit">
-                  {item.file_name}
+            {conversions.map((item) => {
+              const isBusy = busyItemId === item.id
+              return (
+                <div
+                  key={item.id}
+                  className="grid grid-cols-12 gap-y-sm gap-x-unit border-b border-primary py-md md:items-center group hover:bg-surface transition-colors duration-75"
+                >
+                  <div className="col-span-12 md:col-span-3 text-body-md text-primary truncate pr-unit">
+                    {item.file_name}
+                  </div>
+                  <div className="col-span-2 hidden md:block text-code-md text-secondary">
+                    {formatDate(item.created_at)}
+                  </div>
+                  <div className="col-span-2 hidden md:block text-code-md text-secondary">
+                    {formatFileSize(item.file_size)}
+                  </div>
+                  <div className="col-span-12 md:col-span-5 flex justify-start md:justify-end gap-xs md:gap-sm flex-wrap">
+                    <button
+                      onClick={() => handleView(item)}
+                      disabled={isBusy}
+                      className="bg-transparent border border-primary text-primary text-label-caps px-sm py-xs hover:bg-primary hover:text-on-primary transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      {isBusy ? '...' : 'VIEW'}
+                    </button>
+                    <button
+                      onClick={() => handleCopy(item)}
+                      disabled={isBusy}
+                      className="bg-transparent border border-primary text-primary text-label-caps px-sm py-xs hover:bg-primary hover:text-on-primary transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      COPY
+                    </button>
+                    <button
+                      onClick={() => handleDownload(item)}
+                      disabled={isBusy}
+                      className="bg-transparent border border-primary text-primary text-label-caps px-sm py-xs hover:bg-primary hover:text-on-primary transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      DOWNLOAD
+                    </button>
+                    <button
+                      onClick={() => handleDeleteClick(item)}
+                      disabled={isBusy}
+                      className="bg-transparent border border-error text-error text-label-caps px-sm py-xs hover:bg-error hover:text-on-error transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      DELETE
+                    </button>
+                  </div>
                 </div>
-                <div className="col-span-2 hidden md:block text-code-md text-secondary">
-                  {formatDate(item.created_at)}
-                </div>
-                <div className="col-span-2 hidden md:block text-code-md text-secondary">
-                  {formatFileSize(item.file_size)}
-                </div>
-                <div className="col-span-12 md:col-span-5 flex justify-start md:justify-end gap-xs md:gap-sm flex-wrap">
-                  <button
-                    onClick={() => setViewTarget({ fileName: item.file_name, markdown: item.markdown_output })}
-                    className="bg-transparent border border-primary text-primary text-label-caps px-sm py-xs hover:bg-primary hover:text-on-primary transition-colors cursor-pointer"
-                  >
-                    VIEW
-                  </button>
-                  <button
-                    onClick={() => {
-                      navigator.clipboard.writeText(item.markdown_output || '')
-                      setToastMessage('COPIED TO CLIPBOARD.')
-                      setTimeout(() => setToastMessage(null), 2000)
-                    }}
-                    className="bg-transparent border border-primary text-primary text-label-caps px-sm py-xs hover:bg-primary hover:text-on-primary transition-colors cursor-pointer"
-                  >
-                    COPY
-                  </button>
-                  <button
-                    onClick={() => downloadMarkdown(item.markdown_output || '', item.file_name)}
-                    className="bg-transparent border border-primary text-primary text-label-caps px-sm py-xs hover:bg-primary hover:text-on-primary transition-colors cursor-pointer"
-                  >
-                    DOWNLOAD
-                  </button>
-                  <button
-                    onClick={() => handleDeleteClick(item.id, item.file_name)}
-                    className="bg-transparent border border-error text-error text-label-caps px-sm py-xs hover:bg-error hover:text-on-error transition-colors cursor-pointer"
-                  >
-                    DELETE
-                  </button>
-                </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         )}
       </div>
@@ -177,7 +228,7 @@ export default function HistoryPage() {
       {/* Branded Send to LLM buttons */}
       {!isDesktop && !loading && conversions.length > 0 && (
         <div className="mt-md">
-          <LLMSendButtons results={llmResults} />
+          <LLMSendButtons results={llmResults} resolveMarkdown={resolveHistoryMarkdown} />
         </div>
       )}
 
@@ -189,11 +240,12 @@ export default function HistoryPage() {
               <span className="material-symbols-outlined text-error">warning</span>
               DELETE RECORD
             </h3>
-            
+
             <p className="text-body-md text-primary mb-lg">
-              Are you sure you want to permanently delete the history record for <strong className="break-all font-bold">"{deleteTarget.fileName}"</strong>? This action cannot be undone.
+              Are you sure you want to permanently delete the history record for{' '}
+              <strong className="break-all font-bold">&quot;{deleteTarget.fileName}&quot;</strong>? This action cannot be undone.
             </p>
-            
+
             <div className="flex gap-md justify-end">
               <button
                 onClick={() => setDeleteTarget(null)}
@@ -218,7 +270,6 @@ export default function HistoryPage() {
       {viewTarget && (
         <div className="fixed inset-0 bg-primary/20 backdrop-blur-[1px] flex items-center justify-center z-50 p-md animate-fade-in">
           <div className="bg-canvas border-[2px] border-primary max-w-[800px] w-full p-lg shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] relative flex flex-col max-h-[85vh]">
-            {/* Modal Header */}
             <h3 className="text-headline-md text-primary uppercase border-b border-primary pb-sm mb-md flex items-center justify-between">
               <span className="truncate pr-md font-bold text-left" title={viewTarget.fileName}>
                 📄 {viewTarget.fileName}
@@ -231,14 +282,12 @@ export default function HistoryPage() {
               </button>
             </h3>
 
-            {/* Viewer Control Bar */}
             <div className="flex justify-between items-center mb-sm bg-surface-container-low p-sm border border-primary text-code-md text-secondary">
               <div className="flex gap-sm">
                 <button
                   onClick={() => {
                     navigator.clipboard.writeText(viewTarget.markdown || '')
-                    setToastMessage('COPIED TO CLIPBOARD.')
-                    setTimeout(() => setToastMessage(null), 2000)
+                    showToast('COPIED TO CLIPBOARD.', 2000)
                   }}
                   className="px-sm py-xs bg-canvas border border-primary hover:bg-primary hover:text-on-primary transition-colors text-[10px] text-label-caps font-bold cursor-pointer"
                 >
@@ -252,7 +301,6 @@ export default function HistoryPage() {
                 </button>
               </div>
 
-              {/* Word Wrap Toggle */}
               <label className="flex items-center gap-xs cursor-pointer select-none text-[10px] text-label-caps font-bold pr-xs">
                 <input
                   type="checkbox"
@@ -264,7 +312,6 @@ export default function HistoryPage() {
               </label>
             </div>
 
-            {/* Code Content Container */}
             <div className="flex-grow overflow-auto border border-primary bg-surface-container-lowest p-md custom-scrollbar mb-lg">
               <pre
                 style={{
@@ -277,7 +324,6 @@ export default function HistoryPage() {
               </pre>
             </div>
 
-            {/* Footer Close Button */}
             <div className="flex justify-end">
               <button
                 onClick={() => setViewTarget(null)}

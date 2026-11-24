@@ -8,6 +8,11 @@ export default defineConfig([
   globalIgnores([
     'dist',
     'dist-extension',
+    'release',
+    'runtime',
+    '.agents',
+    '.clerk',
+    '.wrangler',
     '**/*.min.js',
     'MarkItDown Companion Extension/lib/*.min.js',
     'MarkItDown Companion Extension/lib/o200k_base.js',
@@ -54,7 +59,7 @@ export default defineConfig([
   },
   {
     files: [
-      'scripts/**/*.js',
+      'scripts/**/*.{js,mjs}',
       'electron/**/*.{js,cjs}',
       'MarkItDown Companion Extension/icons/**/*.js',
       '*.{js,cjs}'
@@ -63,6 +68,18 @@ export default defineConfig([
     languageOptions: {
       globals: {
         ...globals.node,
+      },
+    },
+    rules: {
+      'no-unused-vars': ['warn', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
+    },
+  },
+  {
+    files: ['worker/**/*.js'],
+    extends: [js.configs.recommended],
+    languageOptions: {
+      globals: {
+        ...globals.worker,
       },
     },
     rules: {

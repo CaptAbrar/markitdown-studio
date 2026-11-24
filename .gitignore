@@ -43,3 +43,4 @@ release-*/
 # Local runtimes and build work dirs
 runtime/
 .agents/
+.clerk/

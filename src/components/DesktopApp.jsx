@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
-import { supabase } from '../lib/supabase'
 import ConverterPage from '../pages/ConverterPage'
 import HistoryPage from '../pages/HistoryPage'
 import ProfilePage from '../pages/ProfilePage'
@@ -32,10 +31,9 @@ function readCallback(url) {
   const errorDescription = params.get('error_description') || params.get('error')
   if (errorDescription) throw new Error(errorDescription)
 
-  const accessToken = params.get('access_token')
-  const refreshToken = params.get('refresh_token')
-  if (!accessToken || !refreshToken) throw new Error('The browser did not return a valid session')
-  return { accessToken, refreshToken }
+  const token = params.get('token')
+  if (!token) throw new Error('The browser did not return a valid session token')
+  return { token }
 }
 
 function DesktopCopyright({ inverted = false }) {
@@ -47,6 +45,7 @@ function DesktopCopyright({ inverted = false }) {
 }
 
 function DesktopLogin() {
+  const { completeDesktopSignIn, signOut } = useAuth()
   const [status, setStatus] = useState('idle')
   const [error, setError] = useState('')
 
@@ -55,25 +54,19 @@ function DesktopLogin() {
       setStatus('checking')
       setError('')
       try {
-        const { accessToken, refreshToken } = readCallback(callbackUrl)
-        const { error: sessionError } = await supabase.auth.setSession({
-          access_token: accessToken,
-          refresh_token: refreshToken,
-        })
-        if (sessionError) throw sessionError
-        const { data, error: userError } = await supabase.auth.getUser()
-        if (userError || !data.user) throw userError || new Error('The session could not be verified')
+        const { token } = readCallback(callbackUrl)
+        await completeDesktopSignIn(token)
         sessionStorage.removeItem(AUTH_STATE_KEY)
         setStatus('success')
       } catch (callbackError) {
         sessionStorage.removeItem(AUTH_STATE_KEY)
-        await supabase.auth.signOut().catch(() => {})
+        await signOut().catch(() => {})
         setStatus('error')
         setError(callbackError.message || 'Sign-in could not be verified')
       }
     })
     return removeListener
-  }, [])
+  }, [completeDesktopSignIn, signOut])
 
   const startLogin = async () => {
     try {
@@ -93,10 +86,16 @@ function DesktopLogin() {
       <section className="hidden lg:flex lg:w-[46%] p-xxl flex-col justify-between border-r border-[#454545]">
         <div>
           <div className="text-label-caps text-[#9B9B94] mb-xl">MARKITDOWN / DESKTOP</div>
-          <h1 className="text-[clamp(42px,5vw,78px)] leading-[0.92] tracking-[-0.06em] font-bold max-w-lg">MARKITDOWN NOW ON<br />YOUR MACHINE .</h1>
+          <h1 className="text-[clamp(42px,5vw,78px)] leading-[0.92] tracking-[-0.06em] font-bold max-w-lg">
+            MARKITDOWN NOW ON
+            <br />
+            YOUR MACHINE .
+          </h1>
         </div>
         <div className="space-y-lg">
-          <p className="text-body-md text-[#B9B9B2] max-w-sm">A focused workspace for turning files into clean Markdown with the Microsoft MarkItDown engine.</p>
+          <p className="text-body-md text-[#B9B9B2] max-w-sm">
+            A focused workspace for turning files into clean Markdown with the Microsoft MarkItDown engine.
+          </p>
           <DesktopCopyright inverted />
         </div>
       </section>
@@ -105,18 +104,31 @@ function DesktopLogin() {
           <div className="text-label-caps text-secondary mb-md">DESKTOP WORKSPACE</div>
           <h2 className="text-display-lg-mobile md:text-display-lg mb-md">SIGN IN IN YOUR BROWSER</h2>
           <div className="border-t border-primary pt-lg">
-            <p className="text-body-md text-secondary mb-lg">We’ll open the official MarkItDown login page in your system browser. Your password and Google sign-in never enter this desktop app.</p>
-            {error && <div className="border-2 border-primary bg-primary text-on-primary p-md mb-lg text-body-md">{error}</div>}
+            <p className="text-body-md text-secondary mb-lg">
+              We’ll open the official MarkItDown login page in your system browser. Your password and Google sign-in never enter this desktop app.
+            </p>
+            {error && (
+              <div className="border-2 border-primary bg-primary text-on-primary p-md mb-lg text-body-md">
+                {error}
+              </div>
+            )}
             {status === 'checking' ? (
               <div className="border border-primary p-md text-label-caps animate-pulse">VERIFYING SESSION...</div>
             ) : status === 'success' ? (
-              <div className="border border-primary p-md text-label-caps">LOGIN CONFIRMED. OPENING WORKSPACE...</div>
+              <div className="border border-primary p-md text-label-caps">
+                LOGIN CONFIRMED. OPENING WORKSPACE...
+              </div>
             ) : (
-              <button onClick={startLogin} className="w-full bg-primary text-on-primary border-2 border-primary px-lg py-md text-label-caps hover:bg-transparent hover:text-primary transition-colors">
+              <button
+                onClick={startLogin}
+                className="w-full bg-primary text-on-primary border-2 border-primary px-lg py-md text-label-caps hover:bg-transparent hover:text-primary transition-colors"
+              >
                 {status === 'waiting' ? 'WAITING FOR BROWSER...' : 'CONTINUE IN BROWSER'}
               </button>
             )}
-            <p className="text-code-sm text-secondary mt-lg">SECURE HANDOFF · STATE VALIDATED · SESSION SECURITY VERIFIED.</p>
+            <p className="text-code-sm text-secondary mt-lg">
+              SECURE HANDOFF · STATE VALIDATED · SESSION SECURITY VERIFIED.
+            </p>
           </div>
         </div>
         <div className="absolute bottom-lg left-lg md:bottom-xxl md:left-xxl lg:hidden">
@@ -131,10 +143,23 @@ function DesktopShell({ children }) {
   const { user, signOut } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  const title = useMemo(() => location.pathname === '/history' ? 'CONVERSION HISTORY' : location.pathname === '/profile' ? 'ACCOUNT' : 'CONVERTER', [location.pathname])
-  const logout = async () => { await signOut(); navigate('/') }
-  const navLinkClass = ({ isActive }) => `px-sm py-sm text-label-caps transition-colors ${isActive ? 'bg-[#F4F4F0] text-primary' : 'text-[#B9B9B2] hover:text-white'}`
-  const mobileNavLinkClass = ({ isActive }) => `px-sm py-xs text-label-caps border border-primary transition-colors ${isActive ? 'bg-primary text-on-primary' : 'text-primary bg-transparent'}`
+  const title = useMemo(
+    () =>
+      location.pathname === '/history'
+        ? 'CONVERSION HISTORY'
+        : location.pathname === '/profile'
+          ? 'ACCOUNT'
+          : 'CONVERTER',
+    [location.pathname]
+  )
+  const logout = async () => {
+    await signOut()
+    navigate('/')
+  }
+  const navLinkClass = ({ isActive }) =>
+    `px-sm py-sm text-label-caps transition-colors ${isActive ? 'bg-[#F4F4F0] text-primary' : 'text-[#B9B9B2] hover:text-white'}`
+  const mobileNavLinkClass = ({ isActive }) =>
+    `px-sm py-xs text-label-caps border border-primary transition-colors ${isActive ? 'bg-primary text-on-primary' : 'text-primary bg-transparent'}`
 
   return (
     <div className="h-screen overflow-hidden bg-[#E9E9E3] text-primary flex">
@@ -147,13 +172,26 @@ function DesktopShell({ children }) {
           </p>
         </div>
         <nav className="py-lg flex flex-col gap-xs">
-          <NavLink to="/" end className={navLinkClass}>NEW CONVERSION</NavLink>
-          <NavLink to="/history" className={navLinkClass}>HISTORY</NavLink>
-          <NavLink to="/profile" className={navLinkClass}>ACCOUNT</NavLink>
+          <NavLink to="/" end className={navLinkClass}>
+            NEW CONVERSION
+          </NavLink>
+          <NavLink to="/history" className={navLinkClass}>
+            HISTORY
+          </NavLink>
+          <NavLink to="/profile" className={navLinkClass}>
+            ACCOUNT
+          </NavLink>
         </nav>
         <div className="mt-auto border-t border-[#3B3B3B] pt-md">
-          <div className="text-code-sm text-[#B9B9B2] truncate mb-sm" title={user.email}>{user.user_metadata?.username || user.email}</div>
-          <button onClick={logout} className="w-full border border-[#777] px-sm py-sm text-label-caps text-left hover:bg-[#F4F4F0] hover:text-primary">SIGN OUT</button>
+          <div className="text-code-sm text-[#B9B9B2] truncate mb-sm" title={user.email}>
+            {user.user_metadata?.username || user.email}
+          </div>
+          <button
+            onClick={logout}
+            className="w-full border border-[#777] px-sm py-sm text-label-caps text-left hover:bg-[#F4F4F0] hover:text-primary"
+          >
+            SIGN OUT
+          </button>
         </div>
       </aside>
       <div className="flex-1 min-w-0 h-screen overflow-hidden flex flex-col">
@@ -162,9 +200,15 @@ function DesktopShell({ children }) {
             <div className="min-w-0">
               <div className="text-label-caps text-secondary truncate">WORKSPACE / {title}</div>
               <nav className="md:hidden flex flex-wrap gap-xs mt-sm">
-                <NavLink to="/" end className={mobileNavLinkClass}>NEW</NavLink>
-                <NavLink to="/history" className={mobileNavLinkClass}>HISTORY</NavLink>
-                <NavLink to="/profile" className={mobileNavLinkClass}>ACCOUNT</NavLink>
+                <NavLink to="/" end className={mobileNavLinkClass}>
+                  NEW
+                </NavLink>
+                <NavLink to="/history" className={mobileNavLinkClass}>
+                  HISTORY
+                </NavLink>
+                <NavLink to="/profile" className={mobileNavLinkClass}>
+                  ACCOUNT
+                </NavLink>
               </nav>
             </div>
             <div className="hidden sm:block text-code-sm text-secondary text-right shrink-0">LOCAL ENGINE</div>
@@ -181,7 +225,22 @@ function DesktopShell({ children }) {
 
 export default function DesktopApp() {
   const { user, loading } = useAuth()
-  if (loading) return <main className="min-h-screen bg-[#101010] text-[#F4F4F0] flex items-center justify-center text-label-caps animate-pulse">CHECKING SESSION...</main>
+  if (loading) {
+    return (
+      <main className="min-h-screen bg-[#101010] text-[#F4F4F0] flex items-center justify-center text-label-caps animate-pulse">
+        CHECKING SESSION...
+      </main>
+    )
+  }
   if (!user) return <DesktopLogin />
-  return <DesktopShell><Routes><Route path="/" element={<ConverterPage />} /><Route path="/history" element={<HistoryPage />} /><Route path="/profile" element={<ProfilePage />} /><Route path="*" element={<ConverterPage />} /></Routes></DesktopShell>
+  return (
+    <DesktopShell>
+      <Routes>
+        <Route path="/" element={<ConverterPage />} />
+        <Route path="/history" element={<HistoryPage />} />
+        <Route path="/profile" element={<ProfilePage />} />
+        <Route path="*" element={<ConverterPage />} />
+      </Routes>
+    </DesktopShell>
+  )
 }

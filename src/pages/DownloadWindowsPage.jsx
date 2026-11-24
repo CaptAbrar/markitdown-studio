@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useSEO } from '../hooks/useSEO'
 import MicrosoftStoreBadge from '../components/MicrosoftStoreBadge'
 
-const DOWNLOAD_URL = 'https://pub-743250f1de4e4e668d9799b3c3cb9334.r2.dev/MarkItDown%20Setup%201.0.0.exe'
+const DOWNLOAD_URL = 'https://pub-743250f1de4e4e668d9799b3c3cb9334.r2.dev/MarkItDown%20Setup%201.1.0.exe'
 
 export default function DownloadWindowsPage() {
   const [downloadTriggered, setDownloadTriggered] = useState(false)
@@ -18,7 +18,7 @@ export default function DownloadWindowsPage() {
   const triggerDownload = () => {
     const link = document.createElement('a')
     link.href = DOWNLOAD_URL
-    link.setAttribute('download', 'MarkItDown Setup 1.0.0.exe')
+    link.setAttribute('download', 'MarkItDown Setup 1.1.0.exe')
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)
@@ -72,9 +72,9 @@ export default function DownloadWindowsPage() {
                   {downloadTriggered ? 'DOWNLOAD INITIATED' : `STARTING IN ${countdown}S...`}
                 </span>
                 <span>·</span>
-                <span>MarkItDown Setup 1.0.0.exe</span>
+                <span>MarkItDown Setup 1.1.0.exe</span>
                 <span>·</span>
-                <span>Windows x64 (346.6 MB)</span>
+                <span>Windows x64 (352.2 MB)</span>
               </div>
 
               <h1 className="text-display-lg-mobile md:text-display-lg text-primary mb-xs">
