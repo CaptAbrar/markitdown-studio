@@ -1,9 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { gsap } from 'gsap';
-import mammoth from 'mammoth';
-import * as XLSX from 'xlsx';
+import { convertFile } from '../lib/converter';
 import { useSEO } from '../hooks/useSEO';
+import { FORMAT_PAGE_LIST, HOME_FAQS } from '../lib/seoConfig';
 import MicrosoftStoreBadge from '../components/MicrosoftStoreBadge';
 
 const desktopFormats = ['PDF', 'DOCX', 'PPTX', 'XLSX/XLS', 'CSV', 'JSON', 'XML', 'HTML', 'TXT/MD', 'EPUB', 'ZIP', 'Outlook MSG', 'Images', 'Audio'];
@@ -16,11 +16,7 @@ const desktopFeatures = [
 ];
 
 export default function LandingPage() {
-  useSEO({
-    title: 'Document to Markdown Converter — PDF, DOCX, XLSX & More',
-    description: 'Convert PDF, Word (DOCX), Excel (XLSX), PowerPoint (PPTX), CSV, JSON, and other files to clean Markdown instantly. 100% local in your browser for privacy.',
-    keywords: 'document converter, markdown, PDF to markdown, Word to markdown, Excel to markdown, PPTX to markdown'
-  });
+  useSEO();
   const [activeTab, setActiveTab] = useState(0);
   const stageContainerRef = useRef(null);
   const activeTimelineRef = useRef(null);
@@ -361,80 +357,26 @@ export default function LandingPage() {
       ease: 'power2.inOut',
       onUpdate: () => setAuditProgress(Math.floor(progressObj.val)),
       onComplete: async () => {
-        let cleanMd = '';
-        const ext = file.name.split('.').pop().toLowerCase();
-
         try {
-          if (ext === 'docx') {
-            const reader = new FileReader();
-            reader.onload = async (e) => {
-              try {
-                const arrayBuffer = e.target.result;
-                const result = await mammoth.convertToMarkdown({ arrayBuffer });
-                cleanMd = result.value || '// No readable text structures found.';
-                displaySandboxResults(file, cleanMd);
-              } catch (err) {
-                displaySandboxResults(file, `// Conversion Failed: Failed to extract Word file text.\n// Detail: ${err.message}`);
-              }
-            };
-            reader.readAsArrayBuffer(file);
-          } else if (ext === 'xlsx' || ext === 'xls') {
-            const reader = new FileReader();
-            reader.onload = (e) => {
-              try {
-                const data = new Uint8Array(e.target.result);
-                const workbook = XLSX.read(data, { type: 'array' });
-                let markdownTable = '';
-                
-                workbook.SheetNames.forEach((name) => {
-                  const worksheet = workbook.Sheets[name];
-                  const csv = XLSX.utils.sheet_to_csv(worksheet);
-                  const rows = csv.split('\n');
-                  if (rows.length > 0 && rows[0].trim()) {
-                    markdownTable += `### Sheet: ${name}\n\n`;
-                    rows.slice(0, 50).forEach((row, rIdx) => {
-                      const cols = row.split(',');
-                      markdownTable += `| ${cols.join(' | ')} |\n`;
-                      if (rIdx === 0) {
-                        markdownTable += `| ${cols.map(() => '---').join(' | ')} |\n`;
-                      }
-                    });
-                    markdownTable += '\n';
-                  }
-                });
-                cleanMd = markdownTable || '// Empty spreadsheet pages detected';
-                displaySandboxResults(file, cleanMd);
-              } catch (err) {
-                displaySandboxResults(file, `// Conversion Failed: Failed to extract Excel rows.\n// Detail: ${err.message}`);
-              }
-            };
-            reader.readAsArrayBuffer(file);
-          } else if (['txt', 'md', 'csv', 'json', 'xml', 'html', 'js', 'css'].includes(ext)) {
-            const reader = new FileReader();
-            reader.onload = (e) => {
-              cleanMd = e.target.result || '// Blank file';
-              displaySandboxResults(file, cleanMd);
-            };
-            reader.readAsText(file);
+          if (file instanceof File) {
+            const converted = await convertFile(file);
+            displaySandboxResults(file, converted.markdown || '// No readable text structures found.');
           } else {
-            // Simulated extraction for PDFs or other formats
-            const mockExtracted = `
-# Clean Extracted Content: ${file.name}
-[Privacy Checked: Processed 100% inside your browser session]
-
-## Document Sections Restructured:
-- Hidden style sheets omitted: -${Math.round(file.size * 0.82)} bytes of clutter removed.
-- Complex tables translated into clean copyable layouts:
-
-| Section Name | Content Audit | Status |
-|---|---|---|
-| Main Text Elements | Fully Extracted | Active |
-| Binary Code Blocks | Removed | Clean |
-| Nested Table Grids | Markdown Structured | Ok |
-
-- Clean text ready to copy-paste.
-            `.trim();
-            displaySandboxResults(file, mockExtracted);
+            const sampleExtracted = [
+              `# Clean Extracted Content: ${file.name}`,
+              '[Privacy Checked: Processed 100% inside your browser session]',
+              '',
+              '## Document Sections Restructured:',
+              `- Hidden OOXML styling omitted: -${Math.round(file.size * 0.82)} bytes of clutter removed.`,
+              '- Complex tables translated into clean copyable GitHub Flavored Markdown:',
+              '',
+              '| Section Name | Content Audit | Status |',
+              '| --- | --- | --- |',
+              '| Headings & Paragraphs | Preserved (H1-H6) | Active |',
+              '| Hidden XML Styles | Stripped (-93%) | Clean |',
+              '| Nested Table Grids | GFM Structured | Ready |',
+            ].join('\n');
+            displaySandboxResults(file, sampleExtracted);
           }
         } catch (err) {
           displaySandboxResults(file, `// Extraction exception:\n${err.message}`);
@@ -496,7 +438,7 @@ export default function LandingPage() {
               </h1>
               
               <h2 className="text-headline-lg text-neutral-600 text-left leading-tight">
-                Make your files AI-Ready.
+                Free Local Document to Markdown Converter — Make Your Files AI-Ready.
               </h2>
               
               <p className="text-body-lg text-left leading-relaxed text-neutral-800">
@@ -507,17 +449,18 @@ export default function LandingPage() {
               <div className="flex flex-col sm:flex-row gap-4 pt-2">
                 <Link
                   to="/download/windows"
+                  state={{ autoDownload: true }}
                   className="inline-flex items-center justify-center gap-3 border border-black bg-black text-white px-5 py-3 font-bold text-label-caps shadow-[4px_4px_0px_0px_#FF6B00] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[2px_2px_0px_0px_#FF6B00] transition-all duration-150"
                 >
                   <span className="material-symbols-outlined text-base">download</span>
                   DOWNLOAD FOR WINDOWS
                 </Link>
                 <Link
-                  to="/login"
+                  to="/pdf-to-markdown"
                   className="inline-flex items-center justify-center gap-3 border border-black bg-[#F4F4F0] text-black px-5 py-3 font-bold text-label-caps hover:bg-black hover:text-white transition-colors duration-150"
                 >
                   <span className="material-symbols-outlined text-base">computer</span>
-                  USE WEB FEATURES
+                  OPEN FREE CONVERTERS
                 </Link>
               </div>
 
@@ -633,7 +576,7 @@ export default function LandingPage() {
                         <input
                           type="file"
                           onChange={handleFileChange}
-                          accept=".docx,.xlsx,.xls,.txt,.md,.csv,.json,.xml,.html,.pdf"
+                          accept=".pdf,.docx,.pptx,.xlsx,.xls,.csv,.json,.xml,.html,.htm,.txt,.md,.epub"
                           className="hidden"
                         />
                       </label>
@@ -850,6 +793,12 @@ export default function LandingPage() {
                 </div>
               </a>
 
+              <Link
+                to="/ai-chat-export"
+                className="inline-flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider underline text-black hover:text-[#FF6B00]"
+              >
+                Explore all AI Chat Export &amp; Live Token Tracker features →
+              </Link>
             </div>
           </div>
           <div className="md:w-1/2 flex justify-center relative extension-graphics">
@@ -860,9 +809,9 @@ export default function LandingPage() {
                   <div className="w-3 h-3 border-2 border-black rounded-full bg-white"></div>
                </div>
                <span className="material-symbols-outlined text-8xl md:text-9xl text-[#FF6B00]">extension</span>
-               <img src="/chrome.svg" className="absolute -top-8 -left-8 w-16 h-16 md:w-20 md:h-20 floating-icon-1 shadow-[4px_4px_0px_0px_#000] border-[3px] border-black bg-white rounded-full p-2 md:p-3" />
-               <img src="/firefox.svg" className="absolute -bottom-6 -right-6 w-16 h-16 md:w-20 md:h-20 floating-icon-2 shadow-[4px_4px_0px_0px_#000] border-[3px] border-black bg-white rounded-full p-2 md:p-3" />
-               <img src="/edge.svg" className="absolute -top-4 -right-10 w-12 h-12 md:w-16 md:h-16 floating-icon-3 shadow-[4px_4px_0px_0px_#000] border-[3px] border-black bg-white rounded-full p-2 md:p-2.5" />
+               <img src="/chrome.svg" alt="Google Chrome extension icon" width="80" height="80" loading="lazy" className="absolute -top-8 -left-8 w-16 h-16 md:w-20 md:h-20 floating-icon-1 shadow-[4px_4px_0px_0px_#000] border-[3px] border-black bg-white rounded-full p-2 md:p-3" />
+               <img src="/firefox.svg" alt="Mozilla Firefox add-on icon" width="80" height="80" loading="lazy" className="absolute -bottom-6 -right-6 w-16 h-16 md:w-20 md:h-20 floating-icon-2 shadow-[4px_4px_0px_0px_#000] border-[3px] border-black bg-white rounded-full p-2 md:p-3" />
+               <img src="/edge.svg" alt="Microsoft Edge add-on icon" width="64" height="64" loading="lazy" className="absolute -top-4 -right-10 w-12 h-12 md:w-16 md:h-16 floating-icon-3 shadow-[4px_4px_0px_0px_#000] border-[3px] border-black bg-white rounded-full p-2 md:p-2.5" />
             </div>
           </div>
         </div>
@@ -906,13 +855,14 @@ export default function LandingPage() {
             <div className="flex flex-col sm:flex-row gap-4">
               <Link
                 to="/download/windows"
+                state={{ autoDownload: true }}
                 className="desktop-feature-cta inline-flex items-center justify-center gap-3 border border-black bg-black text-white px-5 py-3 font-bold text-label-caps shadow-[4px_4px_0px_0px_#0A66FF] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[2px_2px_0px_0px_#0A66FF] transition-all duration-150"
               >
                 <span className="material-symbols-outlined text-base">download</span>
                 DOWNLOAD FOR WINDOWS
               </Link>
               <Link
-                to="/docs"
+                to="/docs/windows-app"
                 className="desktop-feature-cta inline-flex items-center justify-center gap-3 border border-black bg-white text-black px-5 py-3 font-bold text-label-caps hover:bg-black hover:text-white transition-colors duration-150"
               >
                 <span className="material-symbols-outlined text-base">menu_book</span>
@@ -932,7 +882,7 @@ export default function LandingPage() {
             <div className="desktop-mock relative w-full max-w-[520px] border-4 border-black bg-white shadow-[12px_12px_0px_0px_#000] overflow-hidden">
               <div className="border-b-4 border-black bg-[#F4F4F0] px-5 py-3 flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <img src="/markitdown.png" alt="MarkItDown logo" className="w-8 h-8 border border-black bg-white p-1" />
+                  <img src="/favicon-96x96.png" alt="MarkItDown logo" width="32" height="32" loading="lazy" className="w-8 h-8 border border-black bg-white p-1" />
                   <div>
                     <div className="text-[10px] font-mono font-bold tracking-[0.18em] text-neutral-500">WINDOWS_DESKTOP</div>
                     <div className="text-headline-md font-bold leading-none">MarkItDown Local Engine</div>
@@ -1432,6 +1382,70 @@ Clean Tokens  :  3,100
         </div>
       </section>
       
+      {/* Dedicated Local Format Converters Hub */}
+      <section className="px-6 py-20 border-b border-black bg-white">
+        <div className="max-w-6xl mx-auto">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+            <div className="space-y-3">
+              <div className="text-label-caps inline-block border border-black px-3 py-1 bg-[#F4F4F0]">
+                [ ZERO-LOGIN BROWSER TOOLS ]
+              </div>
+              <h2 className="text-display-lg font-bold text-black">
+                Dedicated Converters by Format
+              </h2>
+            </div>
+            <Link
+              to="/docs/supported-formats"
+              className="text-label-caps border border-black px-4 py-2 bg-[#F4F4F0] hover:bg-black hover:text-white transition-colors self-start"
+            >
+              FULL FORMAT MATRIX →
+            </Link>
+          </div>
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {FORMAT_PAGE_LIST.map((item) => (
+              <Link
+                key={item.slug}
+                to={item.slug}
+                className="group border-2 border-black bg-[#F4F4F0] p-6 shadow-[4px_4px_0px_0px_#000] hover:bg-white hover:-translate-y-0.5 transition-all flex flex-col justify-between"
+              >
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-label-caps text-[#FF6B00]">{item.formatName}</span>
+                    <span className="font-mono text-xs text-neutral-500">{item.accept.replace(/,/g, ' ')}</span>
+                  </div>
+                  <h3 className="text-headline-md font-bold text-black mb-2">{item.shortLabel}</h3>
+                  <p className="text-sm text-neutral-700 leading-relaxed mb-4">{item.subtitle}</p>
+                </div>
+                <span className="text-label-caps text-black group-hover:text-[#FF6B00] transition-colors">
+                  CONVERT NOW →
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Frequently Asked Questions */}
+      <section className="px-6 py-20 border-b border-black bg-[#F4F4F0]">
+        <div className="max-w-4xl mx-auto">
+          <div className="text-label-caps inline-block border border-black px-3 py-1 bg-white mb-4">
+            [ FAQ ]
+          </div>
+          <h2 className="text-display-lg font-bold text-black mb-10">
+            Frequently Asked Questions
+          </h2>
+          <div className="space-y-4">
+            {HOME_FAQS.map((faq) => (
+              <div key={faq.q} className="border border-black bg-white p-6 shadow-[3px_3px_0px_0px_#000]">
+                <h3 className="text-headline-md font-bold text-black mb-2">{faq.q}</h3>
+                <p className="text-body-md text-neutral-700 leading-relaxed">{faq.a}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* Final CTA */}
       <section className="px-6 py-32 border-t border-black text-center bg-black text-white">
         <h2 className="text-display-lg mb-8">

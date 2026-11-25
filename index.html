@@ -3,64 +3,65 @@
 
 <head>
   <meta charset="UTF-8" />
-  <link rel="icon" type="image/png" href="/markitdown.png" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#000000" />
+
+  <!-- Icons & Manifest -->
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+  <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/manifest.webmanifest" />
 
   <!-- Primary SEO -->
-  <title>MarkItDown | Document to Markdown Converter — PDF, DOCX, PPTX & More</title>
+  <title>MarkItDown | Document to Markdown Converter — PDF, DOCX, PPTX, XLSX &amp; More</title>
   <meta name="description"
-    content="MarkItDown converts PDF, DOCX, PPTX, XLSX, CSV, JSON, XML, HTML, TXT, and EPUB files to clean, structured Markdown instantly — 100% in your browser. No uploads, no servers, maximum privacy." />
+    content="Convert PDF, Word (DOCX), PowerPoint (PPTX), Excel (XLSX), CSV, EPUB, and HTML files to clean LLM-ready Markdown 100% locally in your browser. Zero uploads, plus Windows Desktop OCR app and Chrome/Firefox/Edge extension." />
   <meta name="keywords"
-    content="markdown converter, PDF to markdown, DOCX to markdown, document converter, PPTX to markdown, LLM markdown, AI markdown, browser converter, MarkItDown" />
+    content="markdown converter, PDF to markdown, DOCX to markdown, PPTX to markdown, XLSX to markdown, Microsoft MarkItDown online, LLM markdown converter, private browser converter, MarkItDown" />
   <meta name="author" content="NeoSparkX Software Agency" />
-  <meta name="robots" content="index, follow" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
   <link rel="canonical" href="https://markitdown.neosparkx.com/" />
 
   <!-- Open Graph / Social -->
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://markitdown.neosparkx.com/" />
-  <meta property="og:title" content="MarkItDown | Document to Markdown Converter" />
+  <meta property="og:title" content="MarkItDown | Document to Markdown Converter — PDF, DOCX, PPTX, XLSX &amp; More" />
   <meta property="og:description"
-    content="Convert PDF, DOCX, PPTX, XLSX, CSV, and more to clean Markdown. 100% client-side — your files never leave your browser." />
-  <meta property="og:image" content="https://markitdown.neosparkx.com/markitdown.png" />
+    content="Convert PDF, Word (DOCX), PowerPoint (PPTX), Excel (XLSX), CSV, EPUB, and HTML files to clean LLM-ready Markdown 100% locally in your browser. Zero uploads." />
+  <meta property="og:image" content="https://markitdown.neosparkx.com/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:alt" content="MarkItDown — Privacy-first document to Markdown converter for PDF, DOCX, PPTX, XLSX, EPUB, OCR, and AI chats" />
   <meta property="og:site_name" content="MarkItDown" />
   <meta property="og:locale" content="en_US" />
 
   <!-- Twitter / X Card -->
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="MarkItDown | Document to Markdown Converter" />
+  <meta name="twitter:title" content="MarkItDown | Document to Markdown Converter — PDF, DOCX, PPTX, XLSX &amp; More" />
   <meta name="twitter:description"
-    content="Convert PDF, DOCX, PPTX, XLSX, CSV, and more to clean Markdown. 100% client-side — your files never leave your browser." />
-  <meta name="twitter:image" content="https://markitdown.neosparkx.com/markitdown.png" />
+    content="Convert PDF, Word (DOCX), PowerPoint (PPTX), Excel (XLSX), CSV, EPUB, and HTML files to clean LLM-ready Markdown 100% locally in your browser. Zero uploads." />
+  <meta name="twitter:image" content="https://markitdown.neosparkx.com/og-image.png" />
+  <meta name="twitter:image:alt" content="MarkItDown — Privacy-first document to Markdown converter for PDF, DOCX, PPTX, XLSX, EPUB, OCR, and AI chats" />
 
-  <!-- Structured Data: WebApplication -->
-  <script type="application/ld+json">
+  <!-- Structured Data (Managed per route by Cloudflare Worker & useSEO) -->
+  <!-- SEO_JSONLD_START -->
+  <script type="application/ld+json" data-seo-managed="true">
   {
     "@context": "https://schema.org",
     "@type": "WebApplication",
-    "name": "MarkItDown",
+    "name": "MarkItDown Web Converter",
     "url": "https://markitdown.neosparkx.com/",
-    "description": "MarkItDown converts PDF, DOCX, PPTX, XLSX, CSV, JSON, XML, HTML, TXT, and EPUB files to clean, structured Markdown entirely in your browser. No uploads, no servers.",
+    "description": "Convert PDF, DOCX, PPTX, XLSX, CSV, JSON, XML, HTML, TXT, and EPUB files to clean LLM-ready Markdown 100% locally in your browser with zero file uploads.",
     "applicationCategory": "UtilitiesApplication",
     "operatingSystem": "Any",
+    "isAccessibleForFree": true,
     "offers": {
       "@type": "Offer",
       "price": "0",
       "priceCurrency": "USD"
     },
-    "featureList": [
-      "PDF to Markdown",
-      "DOCX to Markdown",
-      "PPTX to Markdown",
-      "XLSX to Markdown",
-      "CSV to Markdown",
-      "JSON to Markdown",
-      "XML to Markdown",
-      "HTML to Markdown",
-      "EPUB to Markdown",
-      "100% client-side processing",
-      "Browser extension for AI chat export"
-    ],
     "author": {
       "@type": "Organization",
       "name": "NeoSparkX Software Agency",
@@ -68,40 +69,7 @@
     }
   }
   </script>
-
-  <!-- Structured Data: BreadcrumbList -->
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    "itemListElement": [
-      {
-        "@type": "ListItem",
-        "position": 1,
-        "name": "Home",
-        "item": "https://markitdown.neosparkx.com/"
-      },
-      {
-        "@type": "ListItem",
-        "position": 2,
-        "name": "Documentation",
-        "item": "https://markitdown.neosparkx.com/docs"
-      },
-      {
-        "@type": "ListItem",
-        "position": 3,
-        "name": "Privacy Policy",
-        "item": "https://markitdown.neosparkx.com/privacy"
-      },
-      {
-        "@type": "ListItem",
-        "position": 4,
-        "name": "Terms of Service",
-        "item": "https://markitdown.neosparkx.com/terms"
-      }
-    ]
-  }
-  </script>
+  <!-- SEO_JSONLD_END -->
 
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />

@@ -13,6 +13,7 @@ export default function ForgotPasswordPage() {
     title: 'Forgot Password',
     description: 'Recover or reset your MarkItDown account password.',
     keywords: 'forgot password, password recovery, account reset',
+    robots: 'noindex, nofollow',
   })
 
   const { isLoaded, signIn, setActive } = useSignIn()

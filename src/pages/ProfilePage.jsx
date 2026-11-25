@@ -10,6 +10,7 @@ export default function ProfilePage() {
     title: 'Profile Settings',
     description: 'Manage your MarkItDown user profile and account preferences.',
     keywords: 'profile, account settings, user preferences',
+    robots: 'noindex, nofollow',
   })
   const { user, updatePassword, signOut } = useAuth()
   const isDesktop = isElectronApp()

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AuthenticateWithRedirectCallback } from '@clerk/react'
 import { useAuth } from '../hooks/useAuth'
+import { useSEO } from '../hooks/useSEO'
 import { mintDesktopSession } from '../lib/api'
 import {
   closeDesktopHandoffWindow,
@@ -12,6 +13,11 @@ import {
 } from '../lib/desktopAuth'
 
 export default function AuthCallback() {
+  useSEO({
+    title: 'Completing Sign In',
+    description: 'Verifying your MarkItDown authentication session.',
+    robots: 'noindex, nofollow',
+  })
   const navigate = useNavigate()
   const { user, loading, getAuthToken } = useAuth()
   const [desktopComplete, setDesktopComplete] = useState(false)

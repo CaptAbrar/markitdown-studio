@@ -12,9 +12,16 @@ export default function Navbar() {
     navigate('/login')
   }
 
+  const linkClass = ({ isActive }) =>
+    `text-label-caps transition-colors duration-200 px-sm py-xs ${
+      isActive
+        ? 'text-primary border-b-2 border-primary pb-1'
+        : 'text-secondary hover:text-primary'
+    }`
+
   return (
     <header className="bg-[#F4F4F0] w-full border-b border-primary z-50 sticky top-0">
-      <div className="max-w-[1024px] mx-auto flex justify-between items-center py-md px-md w-full h-[64px]">
+      <div className="max-w-[1120px] mx-auto flex justify-between items-center py-md px-md w-full h-[64px]">
         {/* Logo */}
         <NavLink
           to="/"
@@ -25,55 +32,47 @@ export default function Navbar() {
         </NavLink>
 
         {/* Desktop Nav */}
-        {user && (
-          <nav className="hidden md:flex gap-lg items-center">
-            <NavLink
-              to="/"
-              end
-              className={({ isActive }) =>
-                `text-label-caps transition-colors duration-200 px-sm py-xs ${
-                  isActive
-                    ? 'text-primary border-b-2 border-primary pb-1'
-                    : 'text-secondary hover:text-primary'
-                }`
-              }
-            >
-              CONVERTER
-            </NavLink>
-            <NavLink
-              to="/history"
-              className={({ isActive }) =>
-                `text-label-caps transition-colors duration-200 px-sm py-xs ${
-                  isActive
-                    ? 'text-primary border-b-2 border-primary pb-1'
-                    : 'text-secondary hover:text-primary'
-                }`
-              }
-            >
-              HISTORY
-            </NavLink>
-            <NavLink
-              to="/docs"
-              className={({ isActive }) =>
-                `text-label-caps transition-colors duration-200 px-sm py-xs ${
-                  isActive
-                    ? 'text-primary border-b-2 border-primary pb-1'
-                    : 'text-secondary hover:text-primary'
-                }`
-              }
-            >
-              DOCUMENTATION
-            </NavLink>
-          </nav>
-        )}
+        <nav aria-label="Main navigation" className="hidden md:flex gap-md items-center">
+          {user ? (
+            <>
+              <NavLink to="/" end className={linkClass}>
+                CONVERTER
+              </NavLink>
+              <NavLink to="/history" className={linkClass}>
+                HISTORY
+              </NavLink>
+              <NavLink to="/download/windows" className={linkClass}>
+                WINDOWS APP
+              </NavLink>
+              <NavLink to="/docs" className={linkClass}>
+                DOCS
+              </NavLink>
+            </>
+          ) : (
+            <>
+              <NavLink to="/pdf-to-markdown" className={linkClass}>
+                CONVERTERS
+              </NavLink>
+              <NavLink to="/ai-chat-export" className={linkClass}>
+                EXTENSION
+              </NavLink>
+              <NavLink to="/download/windows" className={linkClass}>
+                WINDOWS APP
+              </NavLink>
+              <NavLink to="/docs" className={linkClass}>
+                DOCS
+              </NavLink>
+            </>
+          )}
+        </nav>
 
         {/* Desktop Auth Area */}
         <div className="hidden md:flex items-center gap-md">
           {user ? (
             <>
-              <NavLink 
+              <NavLink
                 to="/profile"
-                className="text-code-md text-secondary hover:text-primary transition-colors truncate max-w-[160px]" 
+                className="text-code-md text-secondary hover:text-primary transition-colors truncate max-w-[160px]"
                 title={user.email}
               >
                 {user.user_metadata?.username || user.email}
@@ -86,26 +85,12 @@ export default function Navbar() {
               </button>
             </>
           ) : (
-            <>
-              <NavLink
-                to="/docs"
-                className={({ isActive }) =>
-                  `text-label-caps transition-colors duration-200 px-sm py-xs ${
-                    isActive
-                      ? 'text-primary border-b-2 border-primary pb-1'
-                      : 'text-secondary hover:text-primary'
-                  }`
-                }
-              >
-                DOCUMENTATION
-              </NavLink>
-              <NavLink
-                to="/login"
-                className="text-label-caps text-on-primary bg-primary border border-primary px-md py-sm hover:bg-surface-container-lowest hover:text-primary transition-colors duration-200"
-              >
-                LOGIN / SIGNUP
-              </NavLink>
-            </>
+            <NavLink
+              to="/login"
+              className="text-label-caps text-on-primary bg-primary border border-primary px-md py-sm hover:bg-surface-container-lowest hover:text-primary transition-colors duration-200"
+            >
+              LOGIN / SIGNUP
+            </NavLink>
           )}
         </div>
 
@@ -125,50 +110,69 @@ export default function Navbar() {
       {/* Mobile Menu */}
       {mobileOpen && (
         <div className="md:hidden border-t border-primary bg-[#F4F4F0]">
-          <nav className="flex flex-col px-md py-md gap-md">
-            {user && (
+          <nav aria-label="Mobile navigation" className="flex flex-col px-md py-md gap-sm">
+            {user ? (
               <>
                 <NavLink
                   to="/"
                   end
                   onClick={() => setMobileOpen(false)}
-                  className={({ isActive }) =>
-                    `text-label-caps py-sm border-b border-outline-variant ${
-                      isActive ? 'text-primary' : 'text-secondary'
-                    }`
-                  }
+                  className="text-label-caps py-sm border-b border-outline-variant text-primary"
                 >
                   CONVERTER
                 </NavLink>
                 <NavLink
                   to="/history"
                   onClick={() => setMobileOpen(false)}
-                  className={({ isActive }) =>
-                    `text-label-caps py-sm border-b border-outline-variant ${
-                      isActive ? 'text-primary' : 'text-secondary'
-                    }`
-                  }
+                  className="text-label-caps py-sm border-b border-outline-variant text-secondary"
                 >
                   HISTORY
                 </NavLink>
+              </>
+            ) : (
+              <>
                 <NavLink
-                  to="/docs"
+                  to="/pdf-to-markdown"
                   onClick={() => setMobileOpen(false)}
-                  className={({ isActive }) =>
-                    `text-label-caps py-sm border-b border-outline-variant ${
-                      isActive ? 'text-primary' : 'text-secondary'
-                    }`
-                  }
+                  className="text-label-caps py-sm border-b border-outline-variant text-secondary"
                 >
-                  DOCUMENTATION
+                  PDF TO MARKDOWN
+                </NavLink>
+                <NavLink
+                  to="/docx-to-markdown"
+                  onClick={() => setMobileOpen(false)}
+                  className="text-label-caps py-sm border-b border-outline-variant text-secondary"
+                >
+                  DOCX TO MARKDOWN
+                </NavLink>
+                <NavLink
+                  to="/ai-chat-export"
+                  onClick={() => setMobileOpen(false)}
+                  className="text-label-caps py-sm border-b border-outline-variant text-secondary"
+                >
+                  BROWSER EXTENSION
                 </NavLink>
               </>
             )}
 
-            {/* Mobile Auth */}
+            <NavLink
+              to="/download/windows"
+              onClick={() => setMobileOpen(false)}
+              className="text-label-caps py-sm border-b border-outline-variant text-secondary"
+            >
+              WINDOWS DESKTOP APP
+            </NavLink>
+            <NavLink
+              to="/docs"
+              onClick={() => setMobileOpen(false)}
+              className="text-label-caps py-sm border-b border-outline-variant text-secondary"
+            >
+              DOCUMENTATION
+            </NavLink>
+
             {user ? (
-              <div className="border-t border-primary pt-md mt-sm">
-                <NavLink 
+              <div className="pt-md mt-sm">
+                <NavLink
                   to="/profile"
                   onClick={() => setMobileOpen(false)}
                   className="block text-code-md text-secondary hover:text-primary transition-colors truncate mb-sm"
@@ -176,25 +180,21 @@ export default function Navbar() {
                   {user.user_metadata?.username || user.email}
                 </NavLink>
                 <button
-                  onClick={() => { handleSignOut(); setMobileOpen(false) }}
+                  onClick={() => {
+                    handleSignOut()
+                    setMobileOpen(false)
+                  }}
                   className="w-full text-label-caps text-center text-primary border border-primary py-sm hover:bg-primary hover:text-on-primary transition-colors"
                 >
                   LOGOUT
                 </button>
               </div>
             ) : (
-              <div className="flex flex-col gap-sm mt-sm">
-                <NavLink
-                  to="/docs"
-                  onClick={() => setMobileOpen(false)}
-                  className="text-label-caps text-center text-primary border border-primary py-sm hover:bg-primary hover:text-on-primary transition-colors"
-                >
-                  DOCUMENTATION
-                </NavLink>
+              <div className="mt-sm">
                 <NavLink
                   to="/login"
                   onClick={() => setMobileOpen(false)}
-                  className="text-label-caps text-center text-on-primary bg-primary py-sm"
+                  className="block text-label-caps text-center text-on-primary bg-primary py-sm"
                 >
                   LOGIN / SIGNUP
                 </NavLink>

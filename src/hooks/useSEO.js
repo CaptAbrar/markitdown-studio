@@ -1,63 +1,96 @@
-import { useEffect } from 'react';
+import { useEffect } from 'react'
+import {
+  DEFAULT_OG_IMAGE,
+  DEFAULT_OG_IMAGE_ALT,
+  INDEX_ROBOTS,
+  SITE_NAME,
+  SITE_URL,
+  getRouteSEO,
+} from '../lib/seoConfig'
 
-export function useSEO({ title, description, keywords, canonical } = {}) {
+export function useSEO({
+  title,
+  description,
+  keywords,
+  canonical,
+  robots,
+  ogType,
+  ogImage,
+  ogImageAlt,
+  schemas,
+} = {}) {
+  const schemasJson = schemas ? JSON.stringify(schemas) : ''
+
   useEffect(() => {
-    // 1. Update title
-    document.title = title
-      ? `${title} | MarkItDown`
-      : 'MarkItDown | Document to Markdown Converter — PDF, DOCX, PPTX & More';
+    const routeDefaults = getRouteSEO(window.location.pathname)
+    const resolvedTitle = title ? `${title} | ${SITE_NAME}` : routeDefaults.fullTitle
+    const resolvedDesc = description || routeDefaults.description
+    const resolvedKeywords = keywords ?? routeDefaults.keywords
+    const resolvedCanonical =
+      canonical || routeDefaults.canonical || `${SITE_URL}${window.location.pathname}`
+    const resolvedRobots = robots || routeDefaults.robots || INDEX_ROBOTS
+    const resolvedOgType = ogType || routeDefaults.ogType || 'website'
+    const resolvedOgImage = ogImage || routeDefaults.ogImage || DEFAULT_OG_IMAGE
+    const resolvedOgImageAlt = ogImageAlt || routeDefaults.ogImageAlt || DEFAULT_OG_IMAGE_ALT
+    const resolvedSchemas = schemasJson ? JSON.parse(schemasJson) : routeDefaults.schemas || []
 
-    // Helper to set or create meta tag
-    const setMetaTag = (name, content) => {
-      if (content === undefined) return;
-      let element = document.querySelector(`meta[name="${name}"]`) || document.querySelector(`meta[property="${name}"]`);
+    document.title = resolvedTitle
+
+    const setMetaTag = (name, content, isProperty = false) => {
+      if (content === undefined || content === null) return
+      const attr = isProperty ? 'property' : 'name'
+      let element = document.querySelector(`meta[${attr}="${name}"]`)
       if (element) {
-        element.setAttribute('content', content);
+        element.setAttribute('content', content)
       } else {
-        element = document.createElement('meta');
-        if (name.startsWith('og:')) {
-          element.setAttribute('property', name);
-        } else {
-          element.setAttribute('name', name);
-        }
-        element.setAttribute('content', content);
-        document.head.appendChild(element);
+        element = document.createElement('meta')
+        element.setAttribute(attr, name)
+        element.setAttribute('content', content)
+        document.head.appendChild(element)
       }
-    };
+    }
 
-    // Helper to set or create link tag
     const setLinkTag = (rel, href) => {
-      if (href === undefined) return;
-      let element = document.querySelector(`link[rel="${rel}"]`);
+      if (!href) return
+      let element = document.querySelector(`link[rel="${rel}"]`)
       if (element) {
-        element.setAttribute('href', href);
+        element.setAttribute('href', href)
       } else {
-        element = document.createElement('link');
-        element.setAttribute('rel', rel);
-        element.setAttribute('href', href);
-        document.head.appendChild(element);
+        element = document.createElement('link')
+        element.setAttribute('rel', rel)
+        element.setAttribute('href', href)
+        document.head.appendChild(element)
       }
-    };
+    }
 
-    // 2. Update description
-    const descContent = description || "MarkItDown converts PDF, DOCX, PPTX, XLSX, CSV, JSON, XML, HTML, TXT, and EPUB files to clean, structured Markdown instantly — 100% in your browser. No uploads, no servers, maximum privacy.";
-    setMetaTag('description', descContent);
-    setMetaTag('og:description', descContent);
-    setMetaTag('twitter:description', descContent);
+    setMetaTag('description', resolvedDesc)
+    setMetaTag('keywords', resolvedKeywords)
+    setMetaTag('robots', resolvedRobots)
 
-    // 3. Update keywords
-    const keywordsContent = keywords || "markdown converter, PDF to markdown, DOCX to markdown, document converter, PPTX to markdown, LLM markdown, AI markdown, browser converter, MarkItDown";
-    setMetaTag('keywords', keywordsContent);
+    setLinkTag('canonical', resolvedCanonical)
 
-    // 4. Update canonical
-    const canonicalUrl = canonical || `https://markitdown.neosparkx.com${window.location.pathname}`;
-    setLinkTag('canonical', canonicalUrl);
-    setMetaTag('og:url', canonicalUrl);
+    setMetaTag('og:type', resolvedOgType, true)
+    setMetaTag('og:url', resolvedCanonical, true)
+    setMetaTag('og:title', resolvedTitle, true)
+    setMetaTag('og:description', resolvedDesc, true)
+    setMetaTag('og:image', resolvedOgImage, true)
+    setMetaTag('og:image:alt', resolvedOgImageAlt, true)
 
-    // 5. Update OG / Twitter titles
-    const titleContent = title ? `${title} | MarkItDown` : 'MarkItDown | Document to Markdown Converter';
-    setMetaTag('og:title', titleContent);
-    setMetaTag('twitter:title', titleContent);
+    setMetaTag('twitter:title', resolvedTitle)
+    setMetaTag('twitter:description', resolvedDesc)
+    setMetaTag('twitter:image', resolvedOgImage)
+    setMetaTag('twitter:image:alt', resolvedOgImageAlt)
 
-  }, [title, description, keywords, canonical]);
+    // Keep JSON-LD structured data synced on client-side SPA navigation
+    const existingManaged = document.querySelectorAll('script[type="application/ld+json"][data-seo-managed="true"]')
+    existingManaged.forEach((node) => node.remove())
+
+    for (const schema of resolvedSchemas) {
+      const script = document.createElement('script')
+      script.type = 'application/ld+json'
+      script.setAttribute('data-seo-managed', 'true')
+      script.textContent = JSON.stringify(schema)
+      document.head.appendChild(script)
+    }
+  }, [title, description, keywords, canonical, robots, ogType, ogImage, ogImageAlt, schemasJson])
 }

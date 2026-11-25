@@ -30,6 +30,7 @@ export default function AuthPage() {
     description:
       'Sign up or login to MarkItDown to keep track of your conversion history, sync with the browser extension, and unlock more features.',
     keywords: 'login, signup, user account, history sync',
+    robots: 'noindex, nofollow',
   })
 
   const [email, setEmail] = useState('')

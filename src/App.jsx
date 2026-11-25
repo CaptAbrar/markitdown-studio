@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider, useAuth } from './hooks/useAuth'
 import ProtectedRoute from './components/ProtectedRoute'
 import Navbar from './components/Navbar'
@@ -16,23 +16,17 @@ import TermsPage from './pages/TermsPage'
 import LandingPage from './pages/LandingPage'
 import DownloadWindowsPage from './pages/DownloadWindowsPage'
 import ThankYouPage from './pages/ThankYouPage'
+import FormatConverterPage from './pages/FormatConverterPage'
+import AiChatExportPage from './pages/AiChatExportPage'
+import NotFoundPage from './pages/NotFoundPage'
 import DesktopApp from './components/DesktopApp'
 
 const isDesktop = Boolean(window.markitdown?.isElectron)
 
 function RootRoute() {
-  const { user, loading } = useAuth()
-
-  if (loading) {
-    return (
-      <main className="flex-grow flex items-center justify-center">
-        <div className="text-label-caps text-secondary animate-pulse">
-          LOADING...
-        </div>
-      </main>
-    )
-  }
-
+  const { user } = useAuth()
+  // Render LandingPage immediately while Clerk checks session so crawlers and
+  // first-time visitors never hit a blank LOADING... placeholder.
   return user ? <ConverterPage /> : <LandingPage />
 }
 
@@ -58,15 +52,25 @@ export default function App() {
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
             <Route path="/" element={<RootRoute />} />
-            <Route path="/download" element={<DownloadWindowsPage />} />
+            <Route path="/pdf-to-markdown" element={<FormatConverterPage />} />
+            <Route path="/docx-to-markdown" element={<FormatConverterPage />} />
+            <Route path="/pptx-to-markdown" element={<FormatConverterPage />} />
+            <Route path="/xlsx-to-markdown" element={<FormatConverterPage />} />
+            <Route path="/epub-to-markdown" element={<FormatConverterPage />} />
+            <Route path="/html-to-markdown" element={<FormatConverterPage />} />
+            <Route path="/ai-chat-export" element={<AiChatExportPage />} />
+            <Route path="/download" element={<Navigate to="/download/windows" replace />} />
             <Route path="/download/windows" element={<DownloadWindowsPage />} />
             <Route path="/thank-you" element={<ThankYouPage />} />
             <Route path="/uninstall" element={<ThankYouPage />} />
             <Route path="/history" element={<ProtectedRoute><HistoryPage /></ProtectedRoute>} />
             <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
             <Route path="/docs" element={<DocumentationPage />} />
+            <Route path="/docs/getting-started" element={<Navigate to="/docs" replace />} />
+            <Route path="/docs/:section" element={<DocumentationPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/terms" element={<TermsPage />} />
+            <Route path="*" element={<NotFoundPage />} />
           </Routes>
           <Footer />
         </div>

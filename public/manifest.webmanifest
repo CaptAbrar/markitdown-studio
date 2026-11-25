@@ -1,0 +1,27 @@
+{
+  "name": "MarkItDown — Private Document to Markdown Converter",
+  "short_name": "MarkItDown",
+  "description": "Convert PDF, DOCX, PPTX, XLSX, CSV, JSON, XML, HTML, and EPUB files to clean LLM-ready Markdown 100% locally in your browser.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F4F4F0",
+  "theme_color": "#000000",
+  "icons": [
+    {
+      "src": "/favicon-96x96.png",
+      "sizes": "96x96",
+      "type": "image/png"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -22,7 +22,8 @@ export default function ThankYouPage() {
   useSEO({
     title: 'Thank You for Trying MarkItDown Companion',
     description: 'We are sorry to see you go. Help us improve MarkItDown with quick 1-click feedback.',
-    keywords: 'markitdown uninstall, extension feedback, markitdown companion thank you'
+    keywords: 'markitdown uninstall, extension feedback, markitdown companion thank you',
+    robots: 'noindex, nofollow',
   })
 
   const toggleReason = (id) => {
@@ -230,7 +231,7 @@ export default function ThankYouPage() {
           </Link>
 
           <Link
-            to="/download"
+            to="/download/windows"
             className="group block border-2 border-black bg-white p-md shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:border-[#10b981] hover:shadow-[4px_4px_0px_0px_#10b981] transition-all"
           >
             <div className="flex items-center justify-between mb-xs">

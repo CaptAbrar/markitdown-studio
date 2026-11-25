@@ -11,6 +11,7 @@ export default function HistoryPage() {
     title: 'Conversion History',
     description: 'View and manage your recent document to markdown conversions.',
     keywords: 'conversion history, saved files, clean markdown files',
+    robots: 'noindex, nofollow',
   })
   const { conversions, loading, page, totalPages, nextPage, prevPage, getMarkdownContent, deleteHistoryItem } =
     useConversionHistory()

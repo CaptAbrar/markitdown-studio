@@ -1,0 +1,36 @@
+# MarkItDown by NeoSparkX
+
+> Privacy-first document-to-Markdown converter suite (Web App, Windows Desktop App, and Chrome/Firefox/Edge Companion Extension) built to turn office documents, PDFs, ebooks, and AI chat logs into clean, token-efficient Markdown for ChatGPT, Claude, Gemini, DeepSeek, Grok, and RAG pipelines.
+
+## Core Privacy Model
+- Web App: 100% client-side conversion inside the browser (`pdfjs-dist`, `mammoth`, `xlsx`, `jszip`). Raw source files never leave your device.
+- Windows Desktop App: 100% local offline processing on Windows 10 & 11 with bundled Microsoft MarkItDown Python engine, free local Tesseract OCR, and bundled FFmpeg/FFprobe. Zero Python or pip setup required.
+- Companion Extension: Manifest V3 local DOM extraction and `o200k_base` live token counting on Chrome, Firefox, and Edge.
+- Optional Account Sync: Signed-in users can optionally sync conversion metadata and Markdown history privately to Cloudflare R2 (7-day retention, authenticated via Clerk).
+
+## Free Online Converters (Zero Login Required)
+- [MarkItDown Home](https://markitdown.neosparkx.com/): Overview, live document cleaner sandbox, extension, and Windows desktop companion.
+- [PDF to Markdown Converter](https://markitdown.neosparkx.com/pdf-to-markdown): Browser-local PDF extraction with coordinate-based table reconstruction and partial-numbering cleanup.
+- [DOCX to Markdown Converter](https://markitdown.neosparkx.com/docx-to-markdown): Word document conversion with style-mapped headings, lists, and clean tables via Mammoth.js.
+- [PPTX to Markdown Converter](https://markitdown.neosparkx.com/pptx-to-markdown): Slide-by-slide PowerPoint extraction preserving slide titles, body paragraphs, and DrawingML tables.
+- [XLSX & CSV to Markdown Converter](https://markitdown.neosparkx.com/xlsx-to-markdown): Multi-sheet Excel and delimiter-auto-detected CSV conversion to GitHub Flavored Markdown tables.
+- [EPUB to Markdown Converter](https://markitdown.neosparkx.com/epub-to-markdown): Spine-ordered EPUB ebook chapter extraction to structured Markdown.
+- [HTML, JSON & XML to Markdown Converter](https://markitdown.neosparkx.com/html-to-markdown): Strips HTML scripts/styles and structures JSON/XML payloads for LLM context windows.
+
+## Companion Products
+- [Download MarkItDown for Windows](https://markitdown.neosparkx.com/download/windows): Official Microsoft Store (`9MZ9NJWT1H7F`) and direct Windows x64 installer with bundled Microsoft MarkItDown engine, local Tesseract OCR (JPG/PNG/WEBP/TIFF/BMP/GIF), FFmpeg audio support (MP3/WAV/M4A), ZIP archives, and Outlook `.msg` files.
+- [MarkItDown Companion Browser Extension](https://markitdown.neosparkx.com/ai-chat-export): Live token tracking and 1-click Markdown/PDF chat export for Claude, ChatGPT, Gemini, DeepSeek, and Grok on Chrome Web Store, Firefox Add-ons, and Microsoft Edge Add-ons.
+
+## Documentation
+- [Getting Started](https://markitdown.neosparkx.com/docs)
+- [Supported Formats](https://markitdown.neosparkx.com/docs/supported-formats)
+- [Windows Desktop App Guide](https://markitdown.neosparkx.com/docs/windows-app)
+- [Client-Side API Reference](https://markitdown.neosparkx.com/docs/api-reference)
+- [Security & Privacy Architecture](https://markitdown.neosparkx.com/docs/security)
+- [Browser Extensions](https://markitdown.neosparkx.com/docs/extensions)
+
+## Legal & Publisher
+- Publisher: NeoSparkX Software Agency (https://neosparkx.com)
+- Contact: support@neosparkx.com
+- [Privacy Policy](https://markitdown.neosparkx.com/privacy)
+- [Terms of Service](https://markitdown.neosparkx.com/terms)

@@ -2,22 +2,33 @@
 # https://markitdown.neosparkx.com
 
 User-agent: *
-
-# Public pages - allow indexing
-Allow: /$
-Allow: /docs
-Allow: /privacy
-Allow: /terms
-
-# Auth & private routes - disallow indexing
+Allow: /
+Disallow: /api/
 Disallow: /login
 Disallow: /auth/callback
 Disallow: /forgot-password
 Disallow: /reset-password
 Disallow: /history
 Disallow: /profile
-
-# Assets
+Disallow: /thank-you
+Disallow: /uninstall
 Disallow: /src/
+
+# Explicitly welcome AI search and answer crawlers
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /api/
+Disallow: /login
+Disallow: /history
+Disallow: /profile
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
 
 Sitemap: https://markitdown.neosparkx.com/sitemap.xml
