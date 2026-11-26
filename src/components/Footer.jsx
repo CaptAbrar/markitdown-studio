@@ -54,8 +54,6 @@ export default function Footer() {
             <ul className="space-y-sm text-sm font-mono">
               <li><Link className="text-secondary hover:text-primary transition-colors" to="/privacy">Privacy Policy</Link></li>
               <li><Link className="text-secondary hover:text-primary transition-colors" to="/terms">Terms of Service</Link></li>
-              <li><a className="text-secondary hover:text-primary transition-colors" href="/llms.txt">LLMs.txt</a></li>
-              <li><a className="text-secondary hover:text-primary transition-colors" href="/sitemap.xml">Sitemap</a></li>
             </ul>
           </div>
         </div>
@@ -65,7 +63,7 @@ export default function Footer() {
             © 2026 <a href="https://neosparkx.com" target="_blank" rel="noopener noreferrer" className="hover:underline">NeoSparkX</a>. ALL RIGHTS RESERVED.
           </div>
           <div className="text-xs font-mono text-secondary">
-            100% LOCAL DOCUMENT CONVERSION · ZERO SOURCE FILE UPLOADS
+            100% LOCAL DOCUMENT CONVERSION
           </div>
         </div>
       </div>
