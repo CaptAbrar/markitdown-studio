@@ -23,6 +23,7 @@ export default function ConverterPage() {
     results,
     error,
     fileSizeLimitExceeded,
+    uploadSuccess,
     processingStatus,
     processedCount,
     totalCount,
@@ -31,6 +32,7 @@ export default function ConverterPage() {
     convert,
     reset,
     dismissError,
+    dismissUploadSuccess,
   } = useFileConverter()
 
   const [selectedResultIndex, setSelectedResultIndex] = useState(0)
@@ -187,6 +189,34 @@ export default function ConverterPage() {
 
       {isDesktop && (
         <DesktopSetupGuide />
+      )}
+
+      {/* Upload Success Snackbar */}
+      {uploadSuccess && state !== 'result' && (
+        <div
+          id="upload-success-snackbar"
+          role="status"
+          aria-live="polite"
+          className={`${isDesktop ? 'mx-md mt-md' : 'mb-lg'} border-2 border-green-800 bg-[#ECFDF5] text-green-950 p-md flex justify-between items-start shadow-[4px_4px_0px_0px_#166534]`}
+        >
+          <div>
+            <span className="text-label-caps text-green-800 flex items-center gap-xs mb-xs">
+              <span className="material-symbols-outlined" style={{ fontSize: '18px' }} aria-hidden="true">
+                check_circle
+              </span>
+              UPLOAD SUCCESSFUL
+            </span>
+            <p className="text-body-md font-medium">{uploadSuccess}</p>
+          </div>
+          <button
+            type="button"
+            onClick={dismissUploadSuccess}
+            className="text-green-900 hover:opacity-70 transition-opacity ml-md shrink-0"
+            aria-label="Dismiss upload success message"
+          >
+            <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>close</span>
+          </button>
+        </div>
       )}
 
       {/* Error Toast */}

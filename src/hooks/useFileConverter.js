@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react'
 import { convertFile } from '../lib/converter'
-import { validateFile } from '../lib/utils'
+import { formatFileSize, validateFile } from '../lib/utils'
 import { saveConversion } from '../lib/api'
 import { useAuth } from './useAuth'
 
@@ -15,6 +15,7 @@ export function useFileConverter() {
   const [results, setResults] = useState([])
   const [error, setError] = useState(null)
   const [fileSizeLimitExceeded, setFileSizeLimitExceeded] = useState(false)
+  const [uploadSuccess, setUploadSuccess] = useState(null)
 
   // Progress tracking
   const [processingStatus, setProcessingStatus] = useState('')
@@ -49,8 +50,16 @@ export function useFileConverter() {
       if (validFiles.length > 0) {
         setFiles((prev) => [...prev, ...validFiles])
         setState('file-selected')
-      } else if (files.length === 0) {
-        setState('error')
+        setUploadSuccess(
+          validFiles.length === 1
+            ? `${validFiles[0].name} (${formatFileSize(validFiles[0].size)}) uploaded successfully. Ready to convert.`
+            : `${validFiles.length} files uploaded successfully. Ready to convert.`
+        )
+      } else {
+        setUploadSuccess(null)
+        if (files.length === 0) {
+          setState('error')
+        }
       }
     },
     [files]
@@ -64,6 +73,7 @@ export function useFileConverter() {
         setState('idle')
         setError(null)
         setFileSizeLimitExceeded(false)
+        setUploadSuccess(null)
       }
       return newFiles
     })
@@ -75,6 +85,7 @@ export function useFileConverter() {
     setState('processing')
     setError(null)
     setFileSizeLimitExceeded(false)
+    setUploadSuccess(null)
     setProcessedCount(0)
     setResults([])
 
@@ -127,6 +138,7 @@ export function useFileConverter() {
     setResults([])
     setError(null)
     setFileSizeLimitExceeded(false)
+    setUploadSuccess(null)
     setProcessingStatus('')
     setProcessedCount(0)
     setState('idle')
@@ -138,12 +150,17 @@ export function useFileConverter() {
     setState(files.length > 0 ? (results.length > 0 ? 'result' : 'file-selected') : 'idle')
   }, [files, results])
 
+  const dismissUploadSuccess = useCallback(() => {
+    setUploadSuccess(null)
+  }, [])
+
   return {
     state,
     files,
     results,
     error,
     fileSizeLimitExceeded,
+    uploadSuccess,
     processingStatus,
     processedCount,
     totalCount: files.length,
@@ -152,5 +169,6 @@ export function useFileConverter() {
     convert,
     reset,
     dismissError,
+    dismissUploadSuccess,
   }
 }
