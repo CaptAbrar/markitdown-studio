@@ -2,6 +2,8 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider, useAuth } from './hooks/useAuth'
 import ProtectedRoute from './components/ProtectedRoute'
 import Navbar from './components/Navbar'
+import ExtensionTickerBar from './components/ExtensionTickerBar'
+import DesktopUpdateBanner from './components/DesktopUpdateBanner'
 import Footer from './components/Footer'
 import AuthPage from './pages/AuthPage'
 import AuthCallback from './pages/AuthCallback'
@@ -27,7 +29,12 @@ function RootRoute() {
   const { user } = useAuth()
   // Render LandingPage immediately while Clerk checks session so crawlers and
   // first-time visitors never hit a blank LOADING... placeholder.
-  return user ? <ConverterPage /> : <LandingPage />
+  return (
+    <>
+      <DesktopUpdateBanner />
+      {user ? <ConverterPage /> : <LandingPage />}
+    </>
+  )
 }
 
 export default function App() {
@@ -46,6 +53,7 @@ export default function App() {
       <AuthProvider>
         <div className="min-h-screen flex flex-col bg-[#F4F4F0] text-primary antialiased">
           <Navbar />
+          <ExtensionTickerBar />
           <Routes>
             <Route path="/login" element={<AuthPage />} />
             <Route path="/auth/callback" element={<AuthCallback />} />

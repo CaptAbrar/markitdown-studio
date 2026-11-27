@@ -1,13 +1,12 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { convertFile } from '../lib/converter'
-import { downloadMarkdown, formatFileSize } from '../lib/utils'
+import { downloadMarkdown, formatFileSize, MAX_FILE_SIZE } from '../lib/utils'
+import { isDesktopEngine } from '../lib/supportedFormats'
 import { useSEO } from '../hooks/useSEO'
-import { FORMAT_PAGES, FORMAT_PAGE_LIST } from '../lib/seoConfig'
+import { EXTENSION_LINKS, FORMAT_PAGES, FORMAT_PAGE_LIST } from '../lib/seoConfig'
 import LLMSendButtons from '../components/LLMSendButtons'
 import MicrosoftStoreBadge from '../components/MicrosoftStoreBadge'
-
-const MAX_FILE_SIZE_BYTES = 16 * 1024 * 1024
 
 export default function FormatConverterPage() {
   const { pathname } = useLocation()
@@ -22,16 +21,19 @@ export default function FormatConverterPage() {
   const [dragActive, setDragActive] = useState(false)
   const [converting, setConverting] = useState(false)
   const [error, setError] = useState(null)
+  const [fileSizeLimitExceeded, setFileSizeLimitExceeded] = useState(false)
   const [result, setResult] = useState(null)
   const [copied, setCopied] = useState(false)
 
   const handleFile = async (file) => {
     if (!file) return
     setError(null)
+    setFileSizeLimitExceeded(false)
     setCopied(false)
 
-    if (file.size > MAX_FILE_SIZE_BYTES) {
-      setError('File exceeds the 16 MB browser limit. Use MarkItDown for Windows for larger local files.')
+    if (!isDesktopEngine() && file.size > MAX_FILE_SIZE) {
+      setError(`File too large (${formatFileSize(file.size)}). Maximum: ${formatFileSize(MAX_FILE_SIZE)}`)
+      setFileSizeLimitExceeded(true)
       return
     }
 
@@ -134,11 +136,30 @@ export default function FormatConverterPage() {
 
                 {error && (
                   <div className="mb-4 border border-black bg-black text-white p-3 text-xs font-mono flex items-start justify-between gap-2">
-                    <span>{error}</span>
+                    <div>
+                      <p>{error}</p>
+                      {fileSizeLimitExceeded && (
+                        <p className="mt-1.5 text-neutral-200">
+                          For unlimited file upload, use the{' '}
+                          <a
+                            href={EXTENSION_LINKS.microsoftStore}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="underline underline-offset-2 font-bold text-white hover:opacity-80 transition-opacity"
+                          >
+                            MarkItDown desktop app on Microsoft Store
+                          </a>
+                          .
+                        </p>
+                      )}
+                    </div>
                     <button
                       type="button"
-                      onClick={() => setError(null)}
-                      className="text-neutral-300 hover:text-white"
+                      onClick={() => {
+                        setError(null)
+                        setFileSizeLimitExceeded(false)
+                      }}
+                      className="text-neutral-300 hover:text-white shrink-0"
                       aria-label="Dismiss error"
                     >
                       ✕
@@ -232,6 +253,7 @@ export default function FormatConverterPage() {
                         onClick={() => {
                           setResult(null)
                           setError(null)
+                          setFileSizeLimitExceeded(false)
                         }}
                         className="underline text-neutral-600 hover:text-black cursor-pointer"
                       >

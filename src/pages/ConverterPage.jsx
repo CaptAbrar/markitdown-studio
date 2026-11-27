@@ -8,6 +8,7 @@ import { useFileConverter } from '../hooks/useFileConverter'
 import { downloadMarkdown, formatFileSize, downloadAllAsZip } from '../lib/utils'
 import { useSEO } from '../hooks/useSEO'
 import { isDesktopEngine } from '../lib/supportedFormats'
+import { EXTENSION_LINKS } from '../lib/seoConfig'
 
 export default function ConverterPage() {
   useSEO({
@@ -20,6 +21,7 @@ export default function ConverterPage() {
     files,
     results,
     error,
+    fileSizeLimitExceeded,
     processingStatus,
     processedCount,
     totalCount,
@@ -193,6 +195,20 @@ export default function ConverterPage() {
               ERROR
             </span>
             <p className="text-body-md">{error}</p>
+            {fileSizeLimitExceeded && !isDesktop && (
+              <p className="text-body-md mt-xs text-on-primary/90">
+                For unlimited file upload, use the{' '}
+                <a
+                  href={EXTENSION_LINKS.microsoftStore}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline underline-offset-4 font-bold text-on-primary hover:opacity-80 transition-opacity"
+                >
+                  MarkItDown desktop app on Microsoft Store
+                </a>
+                .
+              </p>
+            )}
           </div>
           <button
             onClick={dismissError}

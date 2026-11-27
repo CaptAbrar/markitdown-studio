@@ -14,6 +14,7 @@ export function useFileConverter() {
   const [files, setFiles] = useState([])
   const [results, setResults] = useState([])
   const [error, setError] = useState(null)
+  const [fileSizeLimitExceeded, setFileSizeLimitExceeded] = useState(false)
 
   // Progress tracking
   const [processingStatus, setProcessingStatus] = useState('')
@@ -23,6 +24,7 @@ export function useFileConverter() {
     (selectedFiles) => {
       let validFiles = []
       let errors = []
+      let hasFileSizeError = false
 
       for (const f of selectedFiles) {
         const validation = validateFile(f)
@@ -30,13 +32,18 @@ export function useFileConverter() {
           validFiles.push(f)
         } else {
           errors.push(`${f.name}: ${validation.error}`)
+          if (validation.code === 'FILE_TOO_LARGE') {
+            hasFileSizeError = true
+          }
         }
       }
 
       if (errors.length > 0) {
         setError(errors.join(' | '))
+        setFileSizeLimitExceeded(hasFileSizeError)
       } else {
         setError(null)
+        setFileSizeLimitExceeded(false)
       }
 
       if (validFiles.length > 0) {
@@ -56,6 +63,7 @@ export function useFileConverter() {
       if (newFiles.length === 0) {
         setState('idle')
         setError(null)
+        setFileSizeLimitExceeded(false)
       }
       return newFiles
     })
@@ -66,6 +74,7 @@ export function useFileConverter() {
 
     setState('processing')
     setError(null)
+    setFileSizeLimitExceeded(false)
     setProcessedCount(0)
     setResults([])
 
@@ -117,6 +126,7 @@ export function useFileConverter() {
     setFiles([])
     setResults([])
     setError(null)
+    setFileSizeLimitExceeded(false)
     setProcessingStatus('')
     setProcessedCount(0)
     setState('idle')
@@ -124,6 +134,7 @@ export function useFileConverter() {
 
   const dismissError = useCallback(() => {
     setError(null)
+    setFileSizeLimitExceeded(false)
     setState(files.length > 0 ? (results.length > 0 ? 'result' : 'file-selected') : 'idle')
   }, [files, results])
 
@@ -132,6 +143,7 @@ export function useFileConverter() {
     files,
     results,
     error,
+    fileSizeLimitExceeded,
     processingStatus,
     processedCount,
     totalCount: files.length,

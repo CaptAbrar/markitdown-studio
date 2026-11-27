@@ -195,3 +195,31 @@ body {
 .anim-slide {
   animation: slide-progress 2s ease-in-out infinite alternate;
 }
+
+/* ===== TV-News Extension Ticker ===== */
+@keyframes ticker-scroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.extension-ticker-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: ticker-scroll 60s linear infinite;
+}
+
+.extension-ticker:hover .extension-ticker-track,
+.extension-ticker:focus-within .extension-ticker-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .extension-ticker-track {
+    animation: none;
+  }
+}

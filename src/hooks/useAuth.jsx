@@ -32,6 +32,7 @@ function mapClerkUser(clerkUser) {
     clerkId: clerkUser.id,
     externalId: clerkUser.externalId || null,
     email,
+    imageUrl: clerkUser.hasImage ? clerkUser.imageUrl : null,
     created_at: clerkUser.createdAt
       ? new Date(clerkUser.createdAt).toISOString()
       : new Date().toISOString(),

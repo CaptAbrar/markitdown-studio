@@ -2,10 +2,28 @@ import { NavLink, useNavigate } from 'react-router-dom'
 import { useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
 
+function getUserInitials(name, email) {
+  const cleanName = (name || '').trim()
+  if (cleanName) {
+    const parts = cleanName.split(/\s+/).filter(Boolean)
+    if (parts.length >= 2) {
+      return (parts[0][0] + parts[1][0]).toUpperCase()
+    }
+    return cleanName.slice(0, 2).toUpperCase()
+  }
+  const emailHandle = (email || 'U').split('@')[0].trim()
+  return emailHandle.slice(0, 2).toUpperCase() || 'U'
+}
+
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState(null)
   const { user, signOut } = useAuth()
   const navigate = useNavigate()
+
+  const displayName = user?.user_metadata?.username || user?.email || 'Account'
+  const initials = getUserInitials(user?.user_metadata?.username, user?.email)
+  const showAvatar = Boolean(user?.imageUrl && failedAvatarUrl !== user.imageUrl)
 
   const handleSignOut = async () => {
     await signOut()
@@ -32,7 +50,7 @@ export default function Navbar() {
         </NavLink>
 
         {/* Desktop Nav */}
-        <nav aria-label="Main navigation" className="hidden md:flex gap-md items-center">
+        <nav aria-label="Main navigation" className="hidden md:flex gap-sm lg:gap-md items-center">
           {user ? (
             <>
               <NavLink to="/" end className={linkClass}>
@@ -67,19 +85,73 @@ export default function Navbar() {
         </nav>
 
         {/* Desktop Auth Area */}
-        <div className="hidden md:flex items-center gap-md">
+        <div className="hidden md:flex items-center gap-sm">
           {user ? (
             <>
               <NavLink
                 to="/profile"
-                className="text-code-md text-secondary hover:text-primary transition-colors truncate max-w-[160px]"
-                title={user.email}
+                aria-label={`Open profile for ${displayName}`}
+                title={`View profile (${user.email})`}
+                className={({ isActive }) =>
+                  `group h-[38px] inline-flex items-center border border-primary transition-all duration-150 ${
+                    isActive
+                      ? 'bg-primary text-on-primary shadow-none'
+                      : 'bg-white text-primary shadow-[2px_2px_0px_0px_#000] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none hover:bg-primary hover:text-on-primary'
+                  }`
+                }
               >
-                {user.user_metadata?.username || user.email}
+                {({ isActive }) => (
+                  <>
+                    <span
+                      className={`w-[36px] h-full border-r border-primary flex items-center justify-center shrink-0 font-mono text-[11px] font-bold tracking-wider overflow-hidden transition-colors ${
+                        isActive
+                          ? 'bg-[#FF6B00] text-black'
+                          : 'bg-primary text-on-primary group-hover:bg-[#FF6B00] group-hover:text-black'
+                      }`}
+                    >
+                      {showAvatar ? (
+                        <img
+                          src={user.imageUrl}
+                          alt=""
+                          width="36"
+                          height="36"
+                          onError={() => setFailedAvatarUrl(user.imageUrl)}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        initials
+                      )}
+                    </span>
+                    <span className="px-2.5 flex flex-col justify-center min-w-0 leading-none">
+                      <span
+                        className={`font-mono text-[9px] font-bold tracking-[0.14em] uppercase transition-colors ${
+                          isActive
+                            ? 'text-[#FF6B00]'
+                            : 'text-secondary group-hover:text-[#FF6B00]'
+                        }`}
+                      >
+                        PROFILE
+                      </span>
+                      <span className="font-mono text-xs font-bold truncate max-w-[115px] lg:max-w-[155px] mt-[2px]">
+                        {displayName}
+                      </span>
+                    </span>
+                    <span
+                      className={`material-symbols-outlined text-[16px] pr-2 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 ${
+                        isActive
+                          ? 'text-on-primary'
+                          : 'text-secondary group-hover:text-on-primary'
+                      }`}
+                      aria-hidden="true"
+                    >
+                      chevron_right
+                    </span>
+                  </>
+                )}
               </NavLink>
               <button
                 onClick={handleSignOut}
-                className="text-label-caps text-primary border border-primary px-md py-sm hover:bg-primary hover:text-on-primary transition-colors duration-200"
+                className="h-[38px] inline-flex items-center text-label-caps text-primary border border-primary px-3 hover:bg-primary hover:text-on-primary transition-colors duration-200"
               >
                 LOGOUT
               </button>
@@ -171,13 +243,64 @@ export default function Navbar() {
             </NavLink>
 
             {user ? (
-              <div className="pt-md mt-sm">
+              <div className="pt-md mt-sm space-y-sm">
                 <NavLink
                   to="/profile"
                   onClick={() => setMobileOpen(false)}
-                  className="block text-code-md text-secondary hover:text-primary transition-colors truncate mb-sm"
+                  className={({ isActive }) =>
+                    `group flex items-center justify-between border border-primary transition-colors ${
+                      isActive
+                        ? 'bg-primary text-on-primary'
+                        : 'bg-white text-primary shadow-[2px_2px_0px_0px_#000] hover:bg-primary hover:text-on-primary'
+                    }`
+                  }
                 >
-                  {user.user_metadata?.username || user.email}
+                  {({ isActive }) => (
+                    <>
+                      <div className="flex items-center min-w-0">
+                        <span
+                          className={`w-10 h-10 border-r border-primary flex items-center justify-center shrink-0 font-mono text-xs font-bold overflow-hidden ${
+                            isActive
+                              ? 'bg-[#FF6B00] text-black'
+                              : 'bg-primary text-on-primary group-hover:bg-[#FF6B00] group-hover:text-black'
+                          }`}
+                        >
+                          {showAvatar ? (
+                            <img
+                              src={user.imageUrl}
+                              alt=""
+                              width="40"
+                              height="40"
+                              onError={() => setFailedAvatarUrl(user.imageUrl)}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            initials
+                          )}
+                        </span>
+                        <div className="px-3 py-1.5 min-w-0 leading-tight">
+                          <span
+                            className={`block font-mono text-[10px] font-bold tracking-[0.14em] uppercase ${
+                              isActive
+                                ? 'text-[#FF6B00]'
+                                : 'text-secondary group-hover:text-[#FF6B00]'
+                            }`}
+                          >
+                            VIEW PROFILE
+                          </span>
+                          <span className="block font-mono text-xs font-bold truncate">
+                            {displayName}
+                          </span>
+                        </div>
+                      </div>
+                      <span
+                        className="material-symbols-outlined text-[18px] pr-3 shrink-0"
+                        aria-hidden="true"
+                      >
+                        chevron_right
+                      </span>
+                    </>
+                  )}
                 </NavLink>
                 <button
                   onClick={() => {

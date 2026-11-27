@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { fetchConversionStats } from '../lib/api'
 import { formatFileSize, formatDate } from '../lib/utils'
@@ -94,10 +95,19 @@ export default function ProfilePage() {
   return (
     <main className="flex-grow w-full max-w-[1024px] mx-auto px-md py-xl md:py-xxl">
       {/* Header */}
-      <header className="mb-xl">
-        <h1 className="text-display-lg-mobile md:text-display-lg text-primary uppercase border-b border-primary pb-sm mb-lg">
+      <header className="mb-xl border-b border-primary pb-sm flex flex-col sm:flex-row sm:items-end justify-between gap-md">
+        <h1 className="text-display-lg-mobile md:text-display-lg text-primary uppercase">
           PROFILE
         </h1>
+        <Link
+          to="/"
+          className="inline-flex items-center justify-center gap-xs self-start sm:self-auto text-label-caps text-primary bg-white border border-primary px-md py-sm shadow-[2px_2px_0px_0px_#000] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none hover:bg-primary hover:text-on-primary transition-all duration-150"
+        >
+          <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+            arrow_back
+          </span>
+          BACK TO CONVERTER
+        </Link>
       </header>
 
       <div className="grid grid-cols-1 md:grid-cols-12 gap-xl">

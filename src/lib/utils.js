@@ -1,5 +1,5 @@
 import JSZip from 'jszip'
-import { getSupportedFormats } from './supportedFormats'
+import { getSupportedFormats, isDesktopEngine } from './supportedFormats'
 
 export function formatFileSize(bytes) {
   if (bytes === 0) return '0 B'
@@ -29,12 +29,20 @@ export function validateFile(file) {
   const ext = getFileExtension(file.name)
   const supportedFormats = getSupportedFormats()
   if (!supportedFormats.includes(ext)) {
-    return { valid: false, error: `Unsupported format: .${ext}. Supported: ${supportedFormats.join(', ')}` }
+    return {
+      valid: false,
+      code: 'UNSUPPORTED_FORMAT',
+      error: `Unsupported format: .${ext}. Supported: ${supportedFormats.join(', ')}`,
+    }
   }
-  if (file.size > MAX_FILE_SIZE) {
-    return { valid: false, error: `File too large (${formatFileSize(file.size)}). Maximum: ${formatFileSize(MAX_FILE_SIZE)}` }
+  if (!isDesktopEngine() && file.size > MAX_FILE_SIZE) {
+    return {
+      valid: false,
+      code: 'FILE_TOO_LARGE',
+      error: `File too large (${formatFileSize(file.size)}). Maximum: ${formatFileSize(MAX_FILE_SIZE)}`,
+    }
   }
-  return { valid: true, error: null }
+  return { valid: true, code: null, error: null }
 }
 
 export function downloadMarkdown(content, filename) {
