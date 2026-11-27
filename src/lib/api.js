@@ -50,6 +50,13 @@ async function apiFetch(path, options = {}) {
     }
     const err = new Error(message)
     err.status = response.status
+    const retryAfter = response.headers.get('Retry-After')
+    if (retryAfter) {
+      const parsedRetry = Number.parseInt(retryAfter, 10)
+      if (Number.isFinite(parsedRetry) && parsedRetry > 0) {
+        err.retryAfterSeconds = parsedRetry
+      }
+    }
     throw err
   }
 
@@ -133,6 +140,22 @@ export async function verifyDesktopSessionToken(token) {
     method: 'GET',
     skipAuth: true,
     headers: { Authorization: `Bearer ${token}` },
+  })
+  return res.json()
+}
+
+export async function submitReview({ name, email, rating, message, website, elapsedMs }) {
+  const res = await apiFetch('/api/reviews', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      name,
+      email,
+      rating,
+      message,
+      website,
+      elapsedMs,
+    }),
   })
   return res.json()
 }

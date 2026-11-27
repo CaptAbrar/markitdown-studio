@@ -208,18 +208,14 @@ body {
 
 .extension-ticker-track {
   display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
   width: max-content;
   will-change: transform;
-  animation: ticker-scroll 60s linear infinite;
+  animation: ticker-scroll 40s linear infinite;
 }
 
-.extension-ticker:hover .extension-ticker-track,
-.extension-ticker:focus-within .extension-ticker-track {
+.extension-ticker:hover .extension-ticker-track {
   animation-play-state: paused;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .extension-ticker-track {
-    animation: none;
-  }
 }

@@ -76,14 +76,18 @@ export default function ExtensionTickerBar() {
           target="_blank"
           rel="noopener noreferrer"
           tabIndex={isDuplicate ? -1 : undefined}
-          className="group inline-flex items-center gap-2.5 pr-10 text-xs font-mono text-white transition-colors whitespace-nowrap"
+          className="group inline-flex items-center gap-2.5 pl-4 pr-10 text-xs font-mono text-white transition-colors whitespace-nowrap shrink-0"
         >
           <span className="w-1.5 h-1.5 bg-[#FF6B00] shrink-0" aria-hidden="true" />
           <span className="font-bold tracking-wider text-[#FF6B00]">{item.headline}</span>
           <span className="text-neutral-200 group-hover:text-white transition-colors">{item.copy}</span>
-          <span className="inline-flex items-center gap-1 underline underline-offset-4 font-bold text-white group-hover:text-[#FF6B00] transition-colors">
-            {item.cta}
-            <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+          <span className="inline-flex items-center gap-1 font-bold text-white group-hover:text-[#FF6B00] transition-colors">
+            <span className="underline underline-offset-4">{item.cta}</span>
+            <span
+              className="material-symbols-outlined shrink-0"
+              style={{ fontSize: '14px' }}
+              aria-hidden="true"
+            >
               open_in_new
             </span>
           </span>
@@ -118,7 +122,7 @@ export default function ExtensionTickerBar() {
         <span className="sm:hidden">ADD-ON</span>
       </a>
 
-      <div className="flex-1 overflow-hidden h-full flex items-center">
+      <div className="flex-1 min-w-0 overflow-hidden h-full flex items-center">
         <div className="extension-ticker-track">
           {renderGroup(false)}
           {renderGroup(true)}

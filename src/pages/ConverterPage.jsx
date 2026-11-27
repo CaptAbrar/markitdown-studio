@@ -4,6 +4,7 @@ import ProcessingLoader from '../components/ProcessingLoader'
 import CodeViewer from '../components/CodeViewer'
 import FileMetaCard from '../components/FileMetaCard'
 import LLMSendButtons from '../components/LLMSendButtons'
+import ReviewSection from '../components/ReviewSection'
 import { useFileConverter } from '../hooks/useFileConverter'
 import { downloadMarkdown, formatFileSize, downloadAllAsZip } from '../lib/utils'
 import { useSEO } from '../hooks/useSEO'
@@ -169,6 +170,8 @@ export default function ConverterPage() {
             START NEW CONVERSION
           </button>
         </div>
+
+        <ReviewSection compact={isDesktop} />
       </main>
     )
   }
@@ -269,6 +272,8 @@ export default function ConverterPage() {
           CONVERT {files.length > 0 ? `${files.length} FILE${files.length > 1 ? 'S' : ''} ` : ''}TO MARKDOWN
         </button>
       </section>
+
+      <ReviewSection compact={isDesktop} />
     </main>
   )
 }

@@ -15,7 +15,7 @@ export default function DesktopUpdateBanner() {
       <div className="max-w-[1120px] mx-auto flex items-center justify-between gap-sm">
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0">
           <span className="inline-flex items-center gap-1 bg-[#0A66FF] text-white border border-black px-2 py-0.5 font-mono text-[10px] font-bold tracking-[0.12em] uppercase shrink-0">
-            <span className="material-symbols-outlined text-[13px]" aria-hidden="true">
+            <span className="material-symbols-outlined" style={{ fontSize: '13px' }} aria-hidden="true">
               system_update_alt
             </span>
             DESKTOP UPDATE
@@ -27,11 +27,12 @@ export default function DesktopUpdateBanner() {
               target="_blank"
               rel="noopener noreferrer"
               title="Download MarkItDown Desktop from Microsoft Store"
-              className="font-bold text-[#0A66FF] underline decoration-2 underline-offset-4 hover:text-black transition-colors"
+              className="font-bold text-[#0A66FF] hover:text-black transition-colors"
             >
-              download from here
+              <span className="underline decoration-2 underline-offset-4">download from here</span>
               <span
-                className="material-symbols-outlined text-[14px] align-middle ml-0.5"
+                className="material-symbols-outlined align-middle ml-0.5"
+                style={{ fontSize: '14px' }}
                 aria-hidden="true"
               >
                 open_in_new
@@ -47,7 +48,7 @@ export default function DesktopUpdateBanner() {
           aria-label="Dismiss desktop update notice"
           className="text-secondary hover:text-primary transition-colors p-0.5 shrink-0"
         >
-          <span className="material-symbols-outlined text-[18px]">close</span>
+          <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>close</span>
         </button>
       </div>
     </div>
