@@ -61,7 +61,7 @@
 
   function toAbsoluteUrl(input) {
     if (typeof input === 'string') {
-      if (input.startsWith('/')) return `https://claude.ai${input}`;
+      if (input.startsWith('/')) return `${window.location.origin}${input}`;
       return input;
     }
     if (input instanceof URL) return input.href;
@@ -108,7 +108,7 @@
   }
 
   function getConversationMeta(url) {
-    const match = url.match(/^https:\/\/claude\.ai\/api\/organizations\/([^/]+)\/chat_conversations\/([^/?]+)/);
+    const match = url.match(/^https:\/\/(?:claude\.ai|claude\.nexustool\.in)\/api\/organizations\/([^/]+)\/chat_conversations\/([^/?]+)/);
     return match ? { orgId: match[1], conversationId: match[2] } : null;
   }
 
@@ -143,7 +143,7 @@
         const orgId = payload?.orgId;
         if (!orgId) throw new Error('Missing orgId');
 
-        const res = await originalFetch(`https://claude.ai/api/organizations/${orgId}/usage`, {
+        const res = await originalFetch(`${window.location.origin}/api/organizations/${orgId}/usage`, {
           method: 'GET',
           credentials: 'include'
         });
@@ -162,7 +162,7 @@
         const conversationId = payload?.conversationId;
         if (!orgId || !conversationId) throw new Error('Missing orgId/conversationId');
 
-        const url = `https://claude.ai/api/organizations/${orgId}/chat_conversations/${conversationId}?tree=true&rendering_mode=messages&render_all_tools=true`;
+        const url = `${window.location.origin}/api/organizations/${orgId}/chat_conversations/${conversationId}?tree=true&rendering_mode=messages&render_all_tools=true`;
         const res = await originalFetch(url, {
           method: 'GET',
           credentials: 'include'

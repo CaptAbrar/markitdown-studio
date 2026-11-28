@@ -279,7 +279,7 @@
       const url = tabs[0].url || ''
       const platformEl = document.getElementById('detected-platform')
 
-      if (url.includes('claude.ai')) {
+      if (url.includes('claude.ai') || url.includes('claude.nexustool.in')) {
         platformEl.textContent = 'CLAUDE — DETECTED'
       } else if (url.includes('chatgpt.com')) {
         platformEl.textContent = 'CHATGPT — DETECTED'

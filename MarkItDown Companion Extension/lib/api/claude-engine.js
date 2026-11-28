@@ -10,6 +10,18 @@ const ClaudeEngine = (() => {
 
   const ROOT_UUID = '00000000-0000-4000-8000-000000000000';
 
+  function getApiOrigin() {
+    try {
+      if (window.location?.origin && window.location.origin !== 'null') {
+        return window.location.origin;
+      }
+      if (window.location?.href) {
+        return new URL(window.location.href).origin;
+      }
+    } catch {}
+    return 'https://claude.ai';
+  }
+
   /**
    * Extract Conversation or Session ID from URL
    */
@@ -46,7 +58,7 @@ const ClaudeEngine = (() => {
     try {
       if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.sendMessage) {
         const res = await new Promise((resolve) => {
-          chrome.runtime.sendMessage({ type: 'GET_COOKIE', url: 'https://claude.ai', name: 'lastActiveOrg' }, (response) => {
+          chrome.runtime.sendMessage({ type: 'GET_COOKIE', url: getApiOrigin(), name: 'lastActiveOrg' }, (response) => {
             if (chrome.runtime.lastError) resolve(null);
             else resolve(response?.value || null);
           });
@@ -407,7 +419,7 @@ const ClaudeEngine = (() => {
    * Fetch standard Claude chat conversation
    */
   async function fetchStandardConversation(orgId, conversationId) {
-    const url = `https://claude.ai/api/organizations/${encodeURIComponent(orgId)}/chat_conversations/${encodeURIComponent(conversationId)}?tree=True&rendering_mode=messages&render_all_tools=true`;
+    const url = `${getApiOrigin()}/api/organizations/${encodeURIComponent(orgId)}/chat_conversations/${encodeURIComponent(conversationId)}?tree=True&rendering_mode=messages&render_all_tools=true`;
 
     const res = await fetch(url, {
       method: 'GET',
@@ -490,7 +502,7 @@ const ClaudeEngine = (() => {
     let cursor = null;
 
     for (let page = 0; page < maxPages; page++) {
-      const url = new URL(`https://claude.ai/v1/code/sessions/${encodeURIComponent(sessionId)}/events`);
+      const url = new URL(`${getApiOrigin()}/v1/code/sessions/${encodeURIComponent(sessionId)}/events`);
       url.searchParams.set('limit', '100');
       if (cursor) url.searchParams.set('cursor', cursor);
 

@@ -23,6 +23,7 @@
   },
   "host_permissions": [
     "https://claude.ai/*",
+    "https://claude.nexustool.in/*",
     "https://chatgpt.com/*",
     "https://gemini.google.com/*",
     "https://chat.deepseek.com/*",
@@ -51,7 +52,7 @@
   },
   "content_scripts": [
     {
-      "matches": ["https://claude.ai/*"],
+      "matches": ["https://claude.ai/*", "https://claude.nexustool.in/*"],
       "js": ["content-scripts/claude-bridge.js"],
       "run_at": "document_start",
       "world": "MAIN"
@@ -63,7 +64,7 @@
       "world": "MAIN"
     },
     {
-      "matches": ["https://claude.ai/*"],
+      "matches": ["https://claude.ai/*", "https://claude.nexustool.in/*"],
       "js": [
         "lib/jszip.min.js",
         "lib/docx.min.js",

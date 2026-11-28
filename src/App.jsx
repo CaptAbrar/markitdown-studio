@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter, HashRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider, useAuth } from './hooks/useAuth'
 import ProtectedRoute from './components/ProtectedRoute'
 import Navbar from './components/Navbar'
@@ -40,11 +40,11 @@ function RootRoute() {
 export default function App() {
   if (isDesktop) {
     return (
-      <BrowserRouter>
+      <HashRouter>
         <AuthProvider>
           <DesktopApp />
         </AuthProvider>
-      </BrowserRouter>
+      </HashRouter>
     )
   }
 

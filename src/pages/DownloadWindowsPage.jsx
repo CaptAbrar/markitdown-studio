@@ -33,7 +33,7 @@ export default function DownloadWindowsPage() {
   const triggerDownload = useCallback(() => {
     const link = document.createElement('a')
     link.href = DOWNLOAD_URL
-    link.setAttribute('download', 'MarkItDown Setup 1.1.0.exe')
+    link.setAttribute('download', 'MarkItDown Setup 1.1.1.exe')
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)
@@ -92,7 +92,7 @@ export default function DownloadWindowsPage() {
                       : 'WINDOWS 10 & 11 (X64)'}
                 </span>
                 <span>·</span>
-                <span>MarkItDown Setup 1.1.0.exe</span>
+                <span>MarkItDown Setup 1.1.1.exe</span>
                 <span>·</span>
                 <span>352.2 MB (All-in-One Bundle)</span>
               </div>
@@ -108,7 +108,7 @@ export default function DownloadWindowsPage() {
               <div className="flex flex-wrap items-center gap-4 pt-2">
                 <a
                   href={DOWNLOAD_URL}
-                  download="MarkItDown Setup 1.1.0.exe"
+                  download="MarkItDown Setup 1.1.1.exe"
                   onClick={() => setDownloadTriggered(true)}
                   className="inline-flex items-center justify-center gap-2 border border-black bg-black text-white px-6 py-3 font-bold text-label-caps shadow-[4px_4px_0px_0px_#FF6B00] hover:translate-x-0.5 hover:translate-y-0.5 transition-transform"
                 >

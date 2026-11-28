@@ -14,7 +14,7 @@ export const EXTENSION_LINKS = {
   edge: 'https://microsoftedge.microsoft.com/addons/detail/markitdown-companion/floejnplkjppenoagkdekfhgnjbepooh',
   microsoftStore: 'https://apps.microsoft.com/detail/9MZ9NJWT1H7F',
   windowsInstaller:
-    'https://pub-743250f1de4e4e668d9799b3c3cb9334.r2.dev/MarkItDown%20Setup%201.1.0.exe',
+    'https://pub-743250f1de4e4e668d9799b3c3cb9334.r2.dev/MarkItDown%20Setup%201.1.1.exe',
 }
 
 export const FORMAT_PAGES = {
@@ -815,7 +815,7 @@ const WINDOWS_APP_SCHEMA = {
   name: 'Markitdown desktop',
   applicationCategory: 'UtilitiesApplication',
   operatingSystem: 'Windows 10, Windows 11',
-  softwareVersion: '1.1.0',
+  softwareVersion: '1.1.1',
   fileSize: '352MB',
   url: `${SITE_URL}/download/windows`,
   downloadUrl: EXTENSION_LINKS.windowsInstaller,
@@ -1104,7 +1104,7 @@ export function getRouteSEO(rawPathname = '/') {
         <h2>Install Options</h2>
         <ul>
           <li><a href="${EXTENSION_LINKS.microsoftStore}">Install from the Official Microsoft Store</a> — automatic updates and zero SmartScreen warning.</li>
-          <li><a href="${EXTENSION_LINKS.windowsInstaller}">Direct Windows x64 Installer (MarkItDown Setup 1.1.0.exe, 352.2 MB)</a> — standalone local installer with SmartScreen walkthrough.</li>
+          <li><a href="${EXTENSION_LINKS.windowsInstaller}">Direct Windows x64 Installer (MarkItDown Setup 1.1.1.exe, 352.2 MB)</a> — standalone local installer with SmartScreen walkthrough.</li>
         </ul>
       </section>
       <section>
@@ -1142,7 +1142,7 @@ export function getRouteSEO(rawPathname = '/') {
           [
             {
               name: 'Choose Microsoft Store or Direct Installer',
-              text: 'Install from the Microsoft Store for automatic updates, or download MarkItDown Setup 1.1.0.exe.',
+              text: 'Install from the Microsoft Store for automatic updates, or download MarkItDown Setup 1.1.1.exe.',
             },
             {
               name: 'Approve Windows SmartScreen if using the direct installer',

@@ -1,7 +1,7 @@
 {
     "name": "markitdown",
     "private": true,
-    "version": "1.1.0",
+    "version": "1.1.1",
     "description": "MarkItDown desktop and web document-to-Markdown converter.",
     "author": "NeoSparkX",
     "homepage": "https://markitdown.neosparkx.com",
