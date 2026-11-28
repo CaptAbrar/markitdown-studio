@@ -3,6 +3,7 @@ import { AuthProvider, useAuth } from './hooks/useAuth'
 import ProtectedRoute from './components/ProtectedRoute'
 import Navbar from './components/Navbar'
 import ExtensionTickerBar from './components/ExtensionTickerBar'
+import ExtensionReviewPrompt from './components/ExtensionReviewPrompt'
 import DesktopUpdateBanner from './components/DesktopUpdateBanner'
 import Footer from './components/Footer'
 import AuthPage from './pages/AuthPage'
@@ -81,6 +82,7 @@ export default function App() {
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
           <Footer />
+          <ExtensionReviewPrompt />
         </div>
       </AuthProvider>
     </BrowserRouter>

@@ -2,6 +2,7 @@ import { useState, useCallback } from 'react'
 import { convertFile } from '../lib/converter'
 import { formatFileSize, validateFile } from '../lib/utils'
 import { saveConversion } from '../lib/api'
+import { markConversionCompleted } from '../lib/extensionReviewPrompt'
 import { useAuth } from './useAuth'
 
 /**
@@ -121,6 +122,10 @@ export function useFileConverter() {
     }
 
     setResults(batchResults)
+
+    if (batchResults.some((item) => !item.error)) {
+      markConversionCompleted()
+    }
 
     if (batchErrors.length > 0 && batchErrors.length === files.length) {
       setError('All files failed to convert. ' + batchErrors[0])

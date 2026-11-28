@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { convertFile } from '../lib/converter'
 import { downloadMarkdown, formatFileSize, MAX_FILE_SIZE } from '../lib/utils'
+import { markConversionCompleted } from '../lib/extensionReviewPrompt'
 import { isDesktopEngine } from '../lib/supportedFormats'
 import { useSEO } from '../hooks/useSEO'
 import { EXTENSION_LINKS, FORMAT_PAGES, FORMAT_PAGE_LIST } from '../lib/seoConfig'
@@ -52,6 +53,7 @@ export default function FormatConverterPage() {
         rawEstimate,
         savingsPct,
       })
+      markConversionCompleted()
     } catch (err) {
       setError(err?.message || 'Could not convert this file in the browser.')
     } finally {

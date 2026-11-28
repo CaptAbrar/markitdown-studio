@@ -17,6 +17,12 @@ export const EXTENSION_LINKS = {
     'https://pub-743250f1de4e4e668d9799b3c3cb9334.r2.dev/MarkItDown%20Setup%201.1.1.exe',
 }
 
+export const EXTENSION_REVIEW_LINKS = {
+  chrome: `${EXTENSION_LINKS.chrome}/reviews`,
+  firefox: `${EXTENSION_LINKS.firefox}reviews/`,
+  edge: EXTENSION_LINKS.edge,
+}
+
 export const FORMAT_PAGES = {
   '/pdf-to-markdown': {
     slug: '/pdf-to-markdown',
