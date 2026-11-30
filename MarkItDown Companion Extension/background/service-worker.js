@@ -463,6 +463,60 @@ function handleQueueInjections(message, sendResponse) {
 }
 
 /**
+ * Detect genuine image MIME type from response header or magic bytes.
+ * Prevents HTML/JSON error pages from being encoded as broken data URIs.
+ */
+function detectImageMimeType(contentTypeHeader, bytes) {
+  const headerMime = (contentTypeHeader || '').split(';')[0].trim().toLowerCase()
+  if (headerMime.startsWith('image/')) {
+    return headerMime
+  }
+
+  // Magic-byte sniffing for octet-stream or missing Content-Type
+  if (bytes && bytes.length >= 12) {
+    // PNG: 89 50 4E 47 0D 0A 1A 0A
+    if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) {
+      return 'image/png'
+    }
+    // JPEG: FF D8 FF
+    if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+      return 'image/jpeg'
+    }
+    // GIF: 47 49 46 38
+    if (bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x38) {
+      return 'image/gif'
+    }
+    // WEBP: RIFF....WEBP
+    if (
+      bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 &&
+      bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50
+    ) {
+      return 'image/webp'
+    }
+    // AVIF: ....ftypavif
+    if (bytes[4] === 0x66 && bytes[5] === 0x74 && bytes[6] === 0x79 && bytes[7] === 0x70) {
+      return 'image/avif'
+    }
+    // BMP: 42 4D
+    if (bytes[0] === 0x42 && bytes[1] === 0x4d) {
+      return 'image/bmp'
+    }
+  }
+
+  // Reject HTML / JSON / plain text error responses
+  if (
+    headerMime.includes('text/html') ||
+    headerMime.includes('application/json') ||
+    headerMime.includes('text/plain') ||
+    headerMime.includes('application/xml')
+  ) {
+    return null
+  }
+
+  return null
+}
+
+/**
  * Fetch an image URL and return it as a base64 data URI.
  * Runs in the service worker context which has access to host_permissions
  * and can fetch cross-origin resources that content scripts cannot.
@@ -474,36 +528,57 @@ async function handleFetchImageAsBase64(message, sendResponse) {
     return
   }
 
-  // Timeout after 8 seconds to avoid hanging
-  const timeoutPromise = new Promise((_, reject) => 
-    setTimeout(() => reject(new Error('Timeout')), 8000)
+  // Timeout after 15 seconds to handle large generated PNGs without hanging
+  const timeoutPromise = new Promise((_, reject) =>
+    setTimeout(() => reject(new Error('Timeout')), 15000)
   )
 
   try {
     const fetchPromise = (async () => {
-      // Try fetching — service worker with host_permissions can bypass CORS
-      const response = await fetch(url)
-
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`)
+      const attemptFetch = async (credentialsMode) => {
+        const res = await fetch(url, {
+          method: 'GET',
+          credentials: credentialsMode,
+          headers: { Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8' }
+        })
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`)
+        }
+        const arrayBuffer = await res.arrayBuffer()
+        const uint8Array = new Uint8Array(arrayBuffer)
+        if (uint8Array.length === 0) {
+          throw new Error('Empty image body')
+        }
+        const mimeType = detectImageMimeType(res.headers.get('content-type'), uint8Array)
+        if (!mimeType) {
+          throw new Error(`Non-image response (${res.headers.get('content-type') || 'unknown'})`)
+        }
+        return { uint8Array, mimeType }
       }
 
-      const arrayBuffer = await response.arrayBuffer()
-      const uint8Array = new Uint8Array(arrayBuffer)
-      
-      // Detect MIME type from response headers or default to image/png
-      const contentType = response.headers.get('content-type') || 'image/png'
-      const mimeType = contentType.split(';')[0].trim()
-      
+      // Signed blob/CDN URLs (oaiusercontent / azure blob / S3) can reject credentialed requests;
+      // first-party endpoints (chatgpt.com/backend-api/estuary/...) require cookies.
+      const isFirstPartyAuth = /https?:\/\/(?:[^/]+\.)?(?:chatgpt\.com|openai\.com|claude\.ai|gemini\.google\.com)\//i.test(url)
+      let result
+      try {
+        result = await attemptFetch(isFirstPartyAuth ? 'include' : 'omit')
+      } catch (firstErr) {
+        try {
+          result = await attemptFetch(isFirstPartyAuth ? 'omit' : 'include')
+        } catch {
+          throw firstErr
+        }
+      }
+
+      const { uint8Array, mimeType } = result
+
       // Convert to base64 with chunking (fast and avoids call stack overflow)
       let binary = ''
       const CHUNK = 8192
       for (let i = 0; i < uint8Array.length; i += CHUNK) {
         binary += String.fromCharCode.apply(null, uint8Array.subarray(i, i + CHUNK))
       }
-      const base64 = `data:${mimeType};base64,${btoa(binary)}`
-      
-      return base64
+      return `data:${mimeType};base64,${btoa(binary)}`
     })()
 
     const base64 = await Promise.race([fetchPromise, timeoutPromise])

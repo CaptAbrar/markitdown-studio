@@ -419,12 +419,213 @@
     })
   }
 
-  // ===== Chat Scraping =====
+  // ===== High-Fidelity DOM-to-Markdown Serializer (Fallback for Temporary / Unsaved Chats) =====
+  function domToMarkdown(rootEl) {
+    if (!rootEl) return ''
+
+    function extractCodeLanguage(preEl) {
+      const codeEl = preEl.querySelector('code')
+      if (codeEl && codeEl.className) {
+        const m = String(codeEl.className).match(/language-([a-zA-Z0-9_+#.-]+)/)
+        if (m) return m[1]
+      }
+      // ChatGPT renders a header bar inside <pre> with the language name as the first short label
+      const headerLabel = preEl.querySelector('div > span, div:first-child')
+      if (headerLabel && !headerLabel.contains(codeEl)) {
+        const raw = (headerLabel.textContent || '').replace(/copy code|copy|edit/gi, '').trim()
+        if (raw && raw.length <= 24 && /^[a-zA-Z0-9_+#.-]+$/.test(raw)) {
+          return raw.toLowerCase()
+        }
+      }
+      return ''
+    }
+
+    function serializeChildren(node, ctx) {
+      let out = ''
+      for (const child of node.childNodes) {
+        out += serializeNode(child, ctx)
+      }
+      return out
+    }
+
+    function serializeTable(tableEl, ctx) {
+      const rows = []
+      tableEl.querySelectorAll('tr').forEach((tr) => {
+        const cells = []
+        tr.querySelectorAll('th, td').forEach((cell) => {
+          const txt = serializeChildren(cell, { ...ctx, inTable: true })
+            .replace(/\r?\n+/g, ' ')
+            .replace(/\|/g, '\\|')
+            .trim()
+          cells.push(txt)
+        })
+        if (cells.length > 0) rows.push(cells)
+      })
+      if (rows.length === 0) return ''
+      const colCount = Math.max(...rows.map((r) => r.length))
+      const padRow = (r) => {
+        const copy = [...r]
+        while (copy.length < colCount) copy.push('')
+        return `| ${copy.join(' | ')} |`
+      }
+      const header = padRow(rows[0])
+      const sep = `| ${Array(colCount).fill('---').join(' | ')} |`
+      const body = rows.slice(1).map(padRow)
+      return `\n\n${[header, sep, ...body].join('\n')}\n\n`
+    }
+
+    function serializeList(listEl, ctx) {
+      const ordered = listEl.tagName === 'OL'
+      const start = parseInt(listEl.getAttribute('start') || '1', 10) || 1
+      const depth = ctx.listDepth || 0
+      const indent = '  '.repeat(depth)
+      const lines = []
+      let idx = 0
+
+      for (const child of listEl.children) {
+        if (child.tagName !== 'LI') continue
+        const marker = ordered ? `${start + idx}. ` : '- '
+        idx++
+        const content = serializeChildren(child, { ...ctx, listDepth: depth + 1 })
+          .replace(/^\n+|\n+$/g, '')
+        if (!content) continue
+        const itemLines = content.split('\n')
+        lines.push(`${indent}${marker}${itemLines[0]}`)
+        for (let i = 1; i < itemLines.length; i++) {
+          lines.push(itemLines[i].startsWith(indent + '  ') ? itemLines[i] : `${indent}  ${itemLines[i]}`)
+        }
+      }
+      return lines.length > 0 ? `\n${lines.join('\n')}\n` : ''
+    }
+
+    function serializeNode(node, ctx = {}) {
+      if (!node) return ''
+      if (node.nodeType === Node.TEXT_NODE) {
+        const text = node.nodeValue || ''
+        return ctx.inPre ? text : text.replace(/\u00a0/g, ' ')
+      }
+      if (node.nodeType !== Node.ELEMENT_NODE) return ''
+
+      const tag = node.tagName.toUpperCase()
+
+      // Skip hidden/non-content elements
+      if (
+        tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT' ||
+        tag === 'SVG' || tag === 'CANVAS' || tag === 'VIDEO' || tag === 'AUDIO'
+      ) {
+        return ''
+      }
+
+      // KaTeX math blocks
+      if (node.classList?.contains('katex-display') || node.classList?.contains('katex')) {
+        const annotation = node.querySelector('annotation[encoding="application/x-tex"], annotation')
+        if (annotation && annotation.textContent) {
+          const tex = annotation.textContent.trim()
+          const isDisplay = node.classList.contains('katex-display') || !!node.closest('.katex-display')
+          return isDisplay ? `\n\n$$\n${tex}\n$$\n\n` : `$${tex}$`
+        }
+      }
+
+      switch (tag) {
+        case 'BR':
+          return ctx.inTable ? ' ' : '\n'
+        case 'HR':
+          return '\n\n---\n\n'
+        case 'H1':
+        case 'H2':
+        case 'H3':
+        case 'H4':
+        case 'H5':
+        case 'H6': {
+          const level = Number(tag[1])
+          const headingText = serializeChildren(node, ctx).trim()
+          return headingText ? `\n\n${'#'.repeat(level)} ${headingText}\n\n` : ''
+        }
+        case 'PRE': {
+          const lang = extractCodeLanguage(node)
+          const codeEl = node.querySelector('code')
+          const rawCode = (codeEl ? codeEl.textContent : node.textContent) || ''
+          const cleaned = rawCode.replace(/^\n+|\n+$/g, '')
+          const fence = cleaned.includes('```') ? '~~~~' : '```'
+          return `\n\n${fence}${lang}\n${cleaned}\n${fence}\n\n`
+        }
+        case 'CODE': {
+          if (node.closest('pre')) return node.textContent || ''
+          const inline = (node.textContent || '').replace(/\r?\n/g, ' ')
+          if (!inline) return ''
+          const ticks = inline.includes('`') ? '``' : '`'
+          const pad = inline.startsWith('`') || inline.endsWith('`') ? ' ' : ''
+          return `${ticks}${pad}${inline}${pad}${ticks}`
+        }
+        case 'STRONG':
+        case 'B': {
+          const inner = serializeChildren(node, ctx).trim()
+          return inner ? `**${inner}**` : ''
+        }
+        case 'EM':
+        case 'I': {
+          const inner = serializeChildren(node, ctx).trim()
+          return inner ? `*${inner}*` : ''
+        }
+        case 'DEL':
+        case 'S': {
+          const inner = serializeChildren(node, ctx).trim()
+          return inner ? `~~${inner}~~` : ''
+        }
+        case 'A': {
+          const href = node.getAttribute('href') || ''
+          const label = serializeChildren(node, ctx).trim()
+          if (!label) return ''
+          if (/^https?:\/\//i.test(href)) {
+            return `[${label.replace(/([[\]])/g, '\\$1')}](${href})`
+          }
+          return label
+        }
+        case 'BLOCKQUOTE': {
+          const inner = serializeChildren(node, ctx).trim()
+          if (!inner) return ''
+          return `\n\n${inner.split('\n').map((l) => `> ${l}`).join('\n')}\n\n`
+        }
+        case 'UL':
+        case 'OL':
+          return serializeList(node, ctx)
+        case 'TABLE':
+          return serializeTable(node, ctx)
+        case 'P': {
+          const inner = serializeChildren(node, ctx).trim()
+          return inner ? `\n\n${inner}\n\n` : ''
+        }
+        case 'IMG':
+          // Images are extracted separately from the live DOM with canvas/base64 capture
+          return ''
+        case 'DIV':
+        case 'SECTION':
+        case 'ARTICLE': {
+          const inner = serializeChildren(node, ctx)
+          return inner.trim() ? `\n${inner}\n` : ''
+        }
+        default:
+          return serializeChildren(node, ctx)
+      }
+    }
+
+    let md = serializeNode(rootEl, {})
+    md = md
+      .replace(/^(You|ChatGPT|Assistant) said:[\s\r\n]*/i, '')
+      .replace(/[ \t]+\n/g, '\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim()
+
+    if (typeof ChatGPTEngine !== 'undefined' && typeof ChatGPTEngine.normalizeMathDelimiters === 'function') {
+      md = ChatGPTEngine.normalizeMathDelimiters(md)
+    }
+    return md
+  }
+
+  // ===== Chat Scraping (DOM Fallback) =====
   function scrapeMessages() {
     const messages = []
 
-    // ChatGPT's message selectors — try multiple patterns
-    // Prioritize outermost containers first so we don't miss sibling image attachments!
     const turnSelectors = [
       'article[data-testid*="conversation-turn"]',
       '[data-testid*="conversation-turn"]',
@@ -447,14 +648,13 @@
     })
 
     if (turns.length === 0) {
-      // Ultimate fallback: Look for anything resembling a message
       const fallbackSelectors = [
         '[class*="message"]',
         '[class*="turn"]',
         'article',
         '[data-testid*="conversation"]'
       ]
-      
+
       const fallbackNodes = new Set()
       fallbackSelectors.forEach(selector => {
         document.querySelectorAll(selector).forEach(node => {
@@ -470,83 +670,91 @@
     }
 
     if (turns.length === 0) {
-       // Last resort: find large text blocks in the main area
-       const main = document.querySelector('main') || document.body
-       const potentialNodes = main.querySelectorAll('div, p')
-       turns = Array.from(potentialNodes).filter(n => {
-         const txt = n.textContent || ''
-         return txt.trim().length > 10 && n.children.length <= 2
-       })
+      const main = document.querySelector('main') || document.body
+      const potentialNodes = main.querySelectorAll('div, p')
+      turns = Array.from(potentialNodes).filter(n => {
+        const txt = n.textContent || ''
+        return txt.trim().length > 10 && n.children.length <= 2
+      })
     }
 
     if (turns.length === 0) {
-      return [] // No messages found
+      return []
     }
 
     turns.forEach((turn) => {
-      // Clone the turn and clean it before taking text and htmlContent to avoid UI pollution in exported formats
       const cleanTurn = turn.cloneNode(true)
-      
-      // Clean buttons safely (preserve content-carrying buttons like DALL-E prompts)
+
+      // Remove action buttons while keeping meaningful inline buttons
       cleanTurn.querySelectorAll('button').forEach(btn => {
-        const btnText = (btn.innerText || btn.textContent || '').trim().toLowerCase();
+        const btnText = (btn.innerText || btn.textContent || '').trim().toLowerCase()
         if (
           btnText === 'copy' ||
           btnText === 'copy code' ||
+          btnText === 'edit' ||
           btnText === 'share' ||
           btnText === 'regenerate' ||
           btnText === 'read aloud' ||
+          btnText === 'good response' ||
+          btnText === 'bad response' ||
+          btnText === 'sources' ||
           btn.classList.contains('markitdown-export-btn') ||
           (btn.querySelector('svg') && btnText.length === 0)
         ) {
-          btn.remove();
+          btn.remove()
         } else {
-          const span = document.createElement('span');
-          span.innerHTML = btn.innerHTML;
-          btn.parentNode.replaceChild(span, btn);
+          const span = document.createElement('span')
+          span.innerHTML = btn.innerHTML
+          btn.parentNode.replaceChild(span, btn)
         }
-      });
+      })
 
-      // Remove all scripts, styles, icons, overlays, artifact blocks, and screen-reader-only elements
-      cleanTurn.querySelectorAll('script, style, svg, .markitdown-overlay, .markitdown-export-group, .ai-exporter-checkbox, .artifact-block, .artifact-block-cell, [data-testid="tool-call"], div[class*="thinking"], .thinking, .thought, .sr-only, .visually-hidden, [class*="sr-only"], [class*="visually-hidden"]').forEach(el => el.remove())
+      // Remove scripts, styles, icons, overlays, and screen-reader-only elements
+      cleanTurn.querySelectorAll(
+        'script, style, svg, .markitdown-overlay, .markitdown-export-group, .ai-exporter-checkbox, .artifact-block, .artifact-block-cell, [data-testid="tool-call"], div[class*="thinking"], .thinking, .thought, .sr-only, .visually-hidden, [class*="sr-only"], [class*="visually-hidden"]'
+      ).forEach(el => el.remove())
 
-      // Filter out dynamic tool execution logs/badges that pollute the conversational HTML/text
-      cleanTurn.querySelectorAll('div, span, button, details').forEach(el => {
-        // Prevent deleting parent containers or paragraphs by only removing leaf elements or specific details/buttons
-        if (el.children.length > 0 && el.tagName !== 'DETAILS' && el.tagName !== 'BUTTON') {
-          return
-        }
-
+      // Remove dynamic tool log badges
+      cleanTurn.querySelectorAll('div, span, details').forEach(el => {
+        if (el.children.length > 0 && el.tagName !== 'DETAILS') return
         const txt = el.innerText || el.textContent || ''
         if (
           (txt.includes('Ran ') && (txt.includes('command') || txt.includes('script') || txt.includes('tool'))) ||
           txt.includes('created a file') ||
           txt.includes('read a file') ||
           txt.includes('Used Python') ||
-          (txt.includes('Searched ') && txt.includes('site')) ||
-          txt.includes('DALL-E')
+          (txt.includes('Searched ') && txt.includes('site'))
         ) {
           el.remove()
         }
       })
 
-      // Extract image URLs from the LIVE DOM (before clone) where src is fully resolved
+      // Extract real content images from the LIVE DOM (skipping tiny icons/avatars)
       const images = []
-      
-      // Helper to validate and add image source
+      const seenImgKeys = new Set()
+
       const addScrapedSrc = (src, imgEl = null) => {
-        if (!src) return
-        
-        // Skip spacer GIFs and tiny icons
+        if (!src || src.length < 10) return
         if (
-          src.startsWith('data:image/gif') || 
-          src.startsWith('data:image/svg') || 
+          src.startsWith('data:image/gif') ||
+          src.startsWith('data:image/svg') ||
           (src.startsWith('data:image') && src.length < 100)
         ) {
           return
         }
 
-        // Try canvas conversion for ANY loaded image element (blob, https, etc.)
+        // Skip tiny UI avatars / favicons (< 36px)
+        if (imgEl) {
+          const alt = (imgEl.getAttribute('alt') || '').toLowerCase()
+          if (alt === 'user' || alt.includes('avatar') || alt.includes('profile')) return
+          const w = imgEl.naturalWidth || imgEl.width || 0
+          const h = imgEl.naturalHeight || imgEl.height || 0
+          if (w > 0 && h > 0 && w <= 36 && h <= 36) return
+        }
+
+        if (seenImgKeys.has(src)) return
+        seenImgKeys.add(src)
+
         if (imgEl && imgEl.complete && imgEl.naturalWidth > 0) {
           try {
             const canvas = document.createElement('canvas')
@@ -559,27 +767,19 @@
               images.push(base64)
               return
             }
-          } catch (e) {
-            // Canvas tainted by CORS — fall through to push raw URL
+          } catch {
+            // Canvas tainted by CORS — keep raw URL for convertImagesToBase64
           }
         }
-        
-        if (src.length > 10) {
-          images.push(src)
-        }
+
+        images.push(src)
       }
 
-      // 1. Check img tags
       turn.querySelectorAll('img').forEach((img) => {
-        // Prioritize lazy-load attributes over spacer src
-        const src = img.getAttribute('data-src') || 
-                    img.getAttribute('data-original') || 
-                    img.src || 
-                    ''
+        const src = img.currentSrc || img.getAttribute('data-src') || img.getAttribute('data-original') || img.src || ''
         addScrapedSrc(src, img)
       })
-      
-      // 2. Check picture source tags
+
       turn.querySelectorAll('picture source').forEach((source) => {
         const srcset = source.getAttribute('srcset')
         if (srcset) {
@@ -588,40 +788,21 @@
         }
       })
 
-      // 3. Check background-images (inline + computed)
-      turn.querySelectorAll('*').forEach((el) => {
-        const style = el.getAttribute('style')
-        if (style && style.includes('background-image')) {
-          const match = style.match(/background-image:\s*url\((['"]?)(.*?)\1\)/)
-          if (match && match[2]) {
-            addScrapedSrc(match[2])
-          }
-        } else if (el.className && typeof el.className === 'string' && el.className.includes('bg-')) {
-          try {
-            const bg = window.getComputedStyle(el).backgroundImage
-            if (bg && bg !== 'none' && bg.startsWith('url(')) {
-              const match = bg.match(/url\((['"]?)(.*?)\1\)/)
-              if (match && match[2]) {
-                addScrapedSrc(match[2])
-              }
-            }
-          } catch (e) {}
-        }
-      })
-
-      // 4. Check canvas elements
       turn.querySelectorAll('canvas').forEach((canvas) => {
         try {
+          if (canvas.width <= 36 && canvas.height <= 36) return
           const dataUrl = canvas.toDataURL('image/png')
           if (dataUrl && dataUrl.length > 100) {
             images.push(dataUrl)
           }
-        } catch (e) {}
+        } catch {}
       })
 
-      const text = ChatExporter.extractCleanText(cleanTurn)
+      // Prefer inner markdown/prose container for assistant turns if present
+      const markdownRoot = cleanTurn.querySelector('.markdown, .prose, [data-message-author-role]') || cleanTurn
+      const text = domToMarkdown(markdownRoot) || ChatExporter.extractCleanText(cleanTurn)
       const html = cleanTurn.innerHTML
-      if ((!text || text.trim().length < 2) && images.length === 0) return
+      if ((!text || text.trim().length < 1) && images.length === 0) return
 
       const role = turn.querySelector('[data-message-author-role="user"]') ||
         turn.className?.includes('user') ||
@@ -878,90 +1059,286 @@
     tryInject()
   }
 
+  function hasExportableImages(messages) {
+    if (!Array.isArray(messages)) return false
+    return messages.some((m) => {
+      if (!m) return false
+      if (Array.isArray(m.images) && m.images.length > 0) return true
+      if (typeof m.htmlContent === 'string' && m.htmlContent.includes('<img')) return true
+      if (typeof m.content === 'string' && /!\[[^\]]*\]\(https?:\/\//i.test(m.content)) return true
+      if (Array.isArray(m.contents)) {
+        return m.contents.some((b) =>
+          (b?.type === 'image' && b.imageUrl) ||
+          (b?.type === 'image_group' && b.imageGroup?.images?.length > 0) ||
+          (b?.type === 'attachment' && b.attachment?.mime_type?.startsWith('image/') && b.attachment?.url) ||
+          (b?.type === 'shopping_card' && (b.shoppingCard?.image || b.shoppingCard?.images?.length > 0))
+        )
+      }
+      return false
+    })
+  }
+
+  /**
+   * Compress oversized data URIs (> 1.8 MB) via offscreen canvas to max 1600px JPEG
+   * so chrome.storage.local transfers remain fast while staying razor-sharp in PDF print.
+   */
+  async function maybeOptimizeDataUrl(dataUrl) {
+    if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) return dataUrl
+    // Skip SVGs, GIFs, and images already under ~1.8MB base64 (~1.35MB binary)
+    if (dataUrl.startsWith('data:image/svg') || dataUrl.startsWith('data:image/gif') || dataUrl.length < 1800000) {
+      return dataUrl
+    }
+    try {
+      const optimized = await new Promise((resolve, reject) => {
+        const img = new Image()
+        img.onload = () => {
+          try {
+            const maxDim = 1600
+            let w = img.naturalWidth || img.width
+            let h = img.naturalHeight || img.height
+            if (!w || !h) return resolve(dataUrl)
+            if (w > maxDim || h > maxDim) {
+              const scale = maxDim / Math.max(w, h)
+              w = Math.round(w * scale)
+              h = Math.round(h * scale)
+            }
+            const canvas = document.createElement('canvas')
+            canvas.width = w
+            canvas.height = h
+            const ctx = canvas.getContext('2d')
+            ctx.fillStyle = '#ffffff'
+            ctx.fillRect(0, 0, w, h)
+            ctx.drawImage(img, 0, 0, w, h)
+            const jpeg = canvas.toDataURL('image/jpeg', 0.88)
+            resolve(jpeg && jpeg.length < dataUrl.length ? jpeg : dataUrl)
+          } catch (err) {
+            reject(err)
+          }
+        }
+        img.onerror = reject
+        img.src = dataUrl
+      })
+      return optimized || dataUrl
+    } catch {
+      return dataUrl
+    }
+  }
+
+  function tryCaptureLiveDomImage(src) {
+    try {
+      const imgs = document.querySelectorAll('img')
+      for (const img of imgs) {
+        const cur = img.currentSrc || img.src || ''
+        if (!cur || cur !== src) continue
+        if (!img.complete || img.naturalWidth === 0) continue
+        const canvas = document.createElement('canvas')
+        canvas.width = img.naturalWidth
+        canvas.height = img.naturalHeight
+        const ctx = canvas.getContext('2d')
+        ctx.drawImage(img, 0, 0)
+        const dataUrl = canvas.toDataURL('image/png')
+        if (dataUrl && dataUrl.length > 100) return dataUrl
+      }
+    } catch {
+      // Tainted canvas — fall through
+    }
+    return null
+  }
+
+  async function fetchSingleImageAsBase64(src) {
+    if (!src || typeof src !== 'string') return src
+    if (src.startsWith('data:')) return maybeOptimizeDataUrl(src)
+
+    // Method 0: Already-loaded untainted live DOM <img>
+    const domHit = tryCaptureLiveDomImage(src)
+    if (domHit) return maybeOptimizeDataUrl(domHit)
+
+    // Method 1: Direct fetch (credentials: 'include' for same-origin chatgpt.com, 'omit' for external signed URLs)
+    const isSameOrigin = (() => {
+      try { return new URL(src, window.location.href).origin === window.location.origin } catch { return false }
+    })()
+
+    for (const credMode of (isSameOrigin ? ['include', 'omit'] : ['omit', 'include'])) {
+      try {
+        const res = await fetch(src, {
+          method: 'GET',
+          credentials: credMode,
+          mode: isSameOrigin ? 'same-origin' : 'cors'
+        })
+        if (res.ok) {
+          const ct = (res.headers.get('content-type') || '').toLowerCase()
+          if (ct.startsWith('image/') || ct.includes('octet-stream')) {
+            const blob = await res.blob()
+            const base64 = await new Promise((resolve, reject) => {
+              const reader = new FileReader()
+              reader.onloadend = () => resolve(reader.result)
+              reader.onerror = reject
+              reader.readAsDataURL(blob)
+            })
+            if (typeof base64 === 'string' && base64.startsWith('data:image/') && base64.length > 100) {
+              return maybeOptimizeDataUrl(base64)
+            }
+          }
+        }
+      } catch {
+        // Try next credentials mode or fallback
+      }
+    }
+
+    // Method 2: Service worker proxy (bypasses CORS via host_permissions, validates image MIME/magic bytes)
+    try {
+      const base64 = await new Promise((resolve, reject) => {
+        chrome.runtime.sendMessage(
+          { type: 'FETCH_IMAGE_AS_BASE64', url: src },
+          (response) => {
+            if (chrome.runtime.lastError) {
+              reject(new Error(chrome.runtime.lastError.message))
+            } else if (response && response.success && response.base64) {
+              resolve(response.base64)
+            } else {
+              reject(new Error(response?.error || 'Unknown error'))
+            }
+          }
+        )
+      })
+      if (typeof base64 === 'string' && base64.startsWith('data:image/') && base64.length > 100) {
+        return maybeOptimizeDataUrl(base64)
+      }
+    } catch {
+      // Fall through to crossOrigin Image attempt
+    }
+
+    // Method 3: crossOrigin Image + canvas (do NOT mutate signed query params!)
+    try {
+      const base64 = await new Promise((resolve, reject) => {
+        const img = new Image()
+        img.crossOrigin = 'anonymous'
+        img.onload = () => {
+          try {
+            const canvas = document.createElement('canvas')
+            canvas.width = img.naturalWidth
+            canvas.height = img.naturalHeight
+            const ctx = canvas.getContext('2d')
+            ctx.drawImage(img, 0, 0)
+            resolve(canvas.toDataURL('image/png'))
+          } catch (e) {
+            reject(e)
+          }
+        }
+        img.onerror = reject
+        img.src = src
+      })
+      if (typeof base64 === 'string' && base64.startsWith('data:image/') && base64.length > 100) {
+        return maybeOptimizeDataUrl(base64)
+      }
+    } catch {
+      console.warn('[MarkItDown] Image conversion fell back to original URL:', src)
+    }
+
+    return src
+  }
+
+  /**
+   * Concurrently inline ALL images across msg.images, msg.contents (image, attachment,
+   * image_group, shopping_card), and inline markdown images so Vector PDF / Preview
+   * renders every image reliably without expired URLs or CORS failures.
+   */
   async function convertImagesToBase64(messages) {
+    if (!Array.isArray(messages) || messages.length === 0) return messages
+
+    const urlToUpdaters = new Map()
+    const registerUrl = (url, updater) => {
+      if (!url || typeof url !== 'string' || url.startsWith('data:')) return
+      if (!/^https?:\/\//i.test(url)) return
+      const list = urlToUpdaters.get(url) || []
+      list.push(updater)
+      urlToUpdaters.set(url, list)
+    }
+
+    const mdImgRe = /!\[[^\]]*\]\((https?:\/\/[^)\s]+)\)/g
+
     for (const msg of messages) {
-      if (msg.images) {
-        for (let i = 0; i < msg.images.length; i++) {
-          const src = msg.images[i]
-          // Skip images already in base64 data URI format
-          if (src.startsWith('data:')) continue
-          
-          // Method 1: Direct fetch (works for same-origin and permissive CORS)
-          try {
-            const res = await fetch(src);
-            if (res.ok) {
-              const blob = await res.blob();
-              const base64 = await new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onloadend = () => resolve(reader.result);
-                reader.onerror = reject;
-                reader.readAsDataURL(blob);
-              });
-              if (base64 && base64.length > 100) {
-                msg.images[i] = base64;
-                continue;
-              }
-            }
-          } catch (e) {
-            // Direct fetch failed (CORS), try next method
-          }
+      if (!msg) continue
 
-          // Method 2: New Image with crossOrigin + canvas
-          try {
-            const base64 = await new Promise((resolve, reject) => {
-              const img = new Image();
-              img.crossOrigin = 'anonymous';
-              img.onload = () => {
-                try {
-                  const canvas = document.createElement('canvas');
-                  canvas.width = img.naturalWidth;
-                  canvas.height = img.naturalHeight;
-                  const ctx = canvas.getContext('2d');
-                  ctx.drawImage(img, 0, 0);
-                  resolve(canvas.toDataURL('image/png'));
-                } catch (e) {
-                  reject(e);
-                }
-              };
-              img.onerror = reject;
-              // Add cache-bust to force CORS re-request
-              const separator = src.includes('?') ? '&' : '?';
-              img.src = src + separator + '_markitdown_cors=1';
-            });
-            if (base64 && base64.length > 100) {
-              msg.images[i] = base64;
-              continue;
-            }
-          } catch (e) {
-            // crossOrigin Image failed, try service worker
-          }
+      // 1. Flat msg.images[]
+      if (Array.isArray(msg.images)) {
+        msg.images.forEach((src, i) => {
+          registerUrl(src, (b64) => { msg.images[i] = b64 })
+        })
+      }
 
-          // Method 3: Service worker proxy (bypasses CORS entirely)
-          try {
-            const base64 = await new Promise((resolve, reject) => {
-              chrome.runtime.sendMessage(
-                { type: 'FETCH_IMAGE_AS_BASE64', url: src },
-                (response) => {
-                  if (chrome.runtime.lastError) {
-                    reject(new Error(chrome.runtime.lastError.message));
-                  } else if (response && response.success) {
-                    resolve(response.base64);
-                  } else {
-                    reject(new Error(response?.error || 'Unknown error'));
-                  }
-                }
-              );
-            });
-            if (base64 && base64.length > 100) {
-              msg.images[i] = base64;
+      // 2. Structured msg.contents[]
+      if (Array.isArray(msg.contents)) {
+        for (const blk of msg.contents) {
+          if (!blk) continue
+          if (blk.type === 'image' && blk.imageUrl) {
+            registerUrl(blk.imageUrl, (b64) => { blk.imageUrl = b64 })
+          } else if (blk.type === 'attachment' && blk.attachment?.mime_type?.startsWith('image/') && blk.attachment?.url) {
+            registerUrl(blk.attachment.url, (b64) => { blk.attachment.url = b64 })
+          } else if (blk.type === 'image_group' && Array.isArray(blk.imageGroup?.images)) {
+            for (const gImg of blk.imageGroup.images) {
+              if (gImg.thumbnailUrl) registerUrl(gImg.thumbnailUrl, (b64) => { gImg.thumbnailUrl = b64 })
+              if (gImg.imageUrl) registerUrl(gImg.imageUrl, (b64) => { gImg.imageUrl = b64 })
             }
-          } catch (e) {
-            console.warn('MarkItDown: All image conversion methods failed for', src);
+          } else if (blk.type === 'shopping_card' && blk.shoppingCard) {
+            if (blk.shoppingCard.image) {
+              registerUrl(blk.shoppingCard.image, (b64) => { blk.shoppingCard.image = b64 })
+            }
+            if (Array.isArray(blk.shoppingCard.images)) {
+              blk.shoppingCard.images.forEach((u, idx) => {
+                registerUrl(u, (b64) => { blk.shoppingCard.images[idx] = b64 })
+              })
+            }
+          } else if ((blk.type === 'text' || blk.type === 'markdown') && typeof blk.content === 'string') {
+            for (const m of blk.content.matchAll(mdImgRe)) {
+              const rawUrl = m[1]
+              registerUrl(rawUrl, (b64) => {
+                blk.content = blk.content.split(rawUrl).join(b64)
+              })
+            }
           }
         }
       }
+
+      // 3. Inline markdown images in msg.content
+      if (typeof msg.content === 'string' && msg.content.includes('![')) {
+        for (const m of msg.content.matchAll(mdImgRe)) {
+          const rawUrl = m[1]
+          registerUrl(rawUrl, (b64) => {
+            msg.content = msg.content.split(rawUrl).join(b64)
+          })
+        }
+      }
     }
-    return messages;
+
+    const uniqueUrls = Array.from(urlToUpdaters.keys())
+    if (uniqueUrls.length === 0) return messages
+
+    let cursor = 0
+    let done = 0
+    const concurrency = Math.min(4, uniqueUrls.length)
+
+    const worker = async () => {
+      while (cursor < uniqueUrls.length) {
+        const url = uniqueUrls[cursor++]
+        const b64 = await fetchSingleImageAsBase64(url)
+        done++
+        if (b64 && b64 !== url && b64.startsWith('data:image/')) {
+          const updaters = urlToUpdaters.get(url) || []
+          updaters.forEach((fn) => fn(b64))
+        }
+        if (typeof ChatExporter !== 'undefined' && typeof ChatExporter.updateHUD === 'function') {
+          ChatExporter.updateHUD(
+            'Embedding High-Res Images...',
+            `Loaded ${done} of ${uniqueUrls.length} image${uniqueUrls.length > 1 ? 's' : ''} for offline export...`,
+            Math.round((done / uniqueUrls.length) * 90)
+          )
+        }
+      }
+    }
+
+    await Promise.all(Array.from({ length: concurrency }, () => worker()))
+    return messages
   }
 
   function setExportButtonsLoading(isLoading) {
@@ -996,7 +1373,7 @@
       }
     }
 
-    // Graceful fallback to DOM scraper if API returned no messages
+    // Graceful fallback to DOM scraper if API returned no messages (e.g. temporary chat)
     if (messages.length === 0) {
       ChatExporter.showHUD('Scraping DOM Messages...', 'Scanning conversation DOM turns...')
       messages = scrapeMessages()
@@ -1023,7 +1400,7 @@
     setExportButtonsLoading(true)
 
     try {
-      const { messages, metadata } = await getConversationPayload()
+      let { messages, metadata } = await getConversationPayload()
 
       if (messages.length === 0) {
         showToast('No messages found to export', 'error')
@@ -1032,9 +1409,13 @@
         return
       }
 
-      const hasImages = messages.some((m) => (m.images && m.images.length > 0) || (m.htmlContent && m.htmlContent.includes('<img')));
-      if (hasImages) {
-        ChatExporter.showHUD('Resolving High-Res Images...', 'Chats with images take a little extra time to fetch authenticated media. Please wait while everything is properly loaded...');
+      const hasImages = hasExportableImages(messages)
+      if (hasImages && format !== 'markdown') {
+        ChatExporter.showHUD(
+          'Embedding High-Res Images...',
+          'Fetching authenticated ChatGPT media so images render cleanly in PDF & exports...'
+        )
+        messages = await convertImagesToBase64(messages)
       }
 
       if (format === 'markdown') {
@@ -1064,7 +1445,7 @@
     ChatExporter.showHUD('Preparing Custom Export...', 'Ingesting conversation & opening editor...')
 
     try {
-      const { messages, metadata } = await getConversationPayload()
+      let { messages, metadata } = await getConversationPayload()
 
       if (messages.length === 0) {
         showToast('No messages found to export', 'error')
@@ -1073,9 +1454,12 @@
         return
       }
 
-      const hasImages = messages.some((m) => (m.images && m.images.length > 0) || (m.htmlContent && m.htmlContent.includes('<img')));
-      if (hasImages) {
-        ChatExporter.showHUD('Resolving High-Res Images...', 'Chats with images take a little extra time to fetch authenticated media. Please wait while everything is properly loaded...');
+      if (hasExportableImages(messages)) {
+        ChatExporter.showHUD(
+          'Embedding High-Res Images...',
+          'Fetching authenticated ChatGPT media so images render cleanly in preview & PDF...'
+        )
+        messages = await convertImagesToBase64(messages)
       }
 
       chrome.runtime.sendMessage({

@@ -41,7 +41,7 @@ const ChatExporter = (() => {
 
   /**
    * Consolidate consecutive turns of the same role (e.g. multi-step assistant actions + replies)
-   * into unified turns so no messages, tools, or responses are split or lost.
+   * into unified turns while preserving ordered structured `contents` blocks.
    */
   function consolidateTurns(messages) {
     if (!Array.isArray(messages) || messages.length === 0) return [];
@@ -53,6 +53,7 @@ const ChatExporter = (() => {
       const content = (typeof msg.content === 'string' ? msg.content : '').trim();
       const htmlContent = (typeof msg.htmlContent === 'string' ? msg.htmlContent : '').trim();
       const images = Array.isArray(msg.images) ? [...msg.images] : [];
+      const contents = Array.isArray(msg.contents) ? [...msg.contents] : null;
       const timestamp = msg.timestamp || '';
       const metadata = msg.metadata || {};
 
@@ -64,6 +65,16 @@ const ChatExporter = (() => {
         }
         if (htmlContent) {
           prev.htmlContent = prev.htmlContent ? `${prev.htmlContent}<br><br>${htmlContent}` : htmlContent;
+        }
+        if (contents && contents.length > 0) {
+          if (Array.isArray(prev.contents)) {
+            prev.contents.push(...contents);
+          } else {
+            const prefix = prev.content ? [{ type: 'text', content: prev.content }] : [];
+            prev.contents = [...prefix, ...contents];
+          }
+        } else if (Array.isArray(prev.contents) && content) {
+          prev.contents.push({ type: 'text', content });
         }
         if (images.length > 0) {
           const existingImages = new Set(prev.images || []);
@@ -81,7 +92,7 @@ const ChatExporter = (() => {
           prev.metadata = { ...(prev.metadata || {}), ...metadata };
         }
       } else {
-        consolidated.push({
+        const entry = {
           ...msg,
           role,
           content,
@@ -89,11 +100,216 @@ const ChatExporter = (() => {
           images,
           timestamp,
           metadata
-        });
+        };
+        if (contents) {
+          entry.contents = contents;
+        }
+        consolidated.push(entry);
       }
     }
 
     return consolidated;
+  }
+
+  // =========================================================================
+  // MATH-SAFE MARKDOWN RENDERER (Protects LaTeX from marked.parse mangling)
+  // =========================================================================
+
+  /**
+   * Normalize ChatGPT / LLM LaTeX delimiters outside code fences & inline code:
+   *  - \[...\] and \\[...\\] -> $$...$$
+   *  - \(...\) and \\(...\\) -> $...$
+   */
+  function normalizeMathSyntax(mdText) {
+    if (typeof mdText !== 'string' || !mdText) return '';
+    const codeTokens = [];
+    const prefix = '\u0000EXPCODE';
+    const suffix = '\u0000';
+
+    let masked = mdText.replace(/(^|\n)( {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?\n {0,3}\3[ \t]*(?=\n|$))/g, (m, lead, block) => {
+      const idx = codeTokens.push(block) - 1;
+      return `${lead}${prefix}${idx}${suffix}`;
+    });
+
+    masked = masked.replace(/(`+)([^\n`]|`(?!\1))+?\1/g, (m) => {
+      const idx = codeTokens.push(m) - 1;
+      return `${prefix}${idx}${suffix}`;
+    });
+
+    masked = masked
+      .replace(/\\{1,2}\[([\s\S]*?)\\{1,2}\]/g, (_m, inner) => {
+        const trimmed = inner.trim();
+        if (!trimmed) return '';
+        return trimmed.includes('\n') ? `\n$$\n${trimmed}\n$$\n` : `$$${trimmed}$$`;
+      })
+      .replace(/\\{1,2}\(([\s\S]*?)\\{1,2}\)/g, (_m, inner) => {
+        const trimmed = inner.trim();
+        return trimmed ? `$${trimmed}$` : '';
+      })
+      .replace(/\\\$\$([\s\S]*?)\\\$\$/g, (_m, inner) => `$$${inner}$$`)
+      .replace(/\\\$([^\n$]+?)\\\$/g, (_m, inner) => `$${inner}$`);
+
+    if (codeTokens.length > 0) {
+      // eslint-disable-next-line no-control-regex
+      masked = masked.replace(/\u0000EXPCODE(\d+)\u0000/g, (_m, idx) => codeTokens[Number(idx)] || '');
+    }
+    return masked;
+  }
+
+  /**
+   * Render Markdown to clean HTML while strictly protecting LaTeX formulas from marked.parse()
+   * (prevents <br> insertion inside multi-line display equations, underscore italicization,
+   * and backslash stripping in matrices/aligned blocks).
+   */
+  function renderMarkdownWithMath(mdText) {
+    if (typeof mdText !== 'string' || !mdText.trim()) return '';
+
+    const normalized = normalizeMathSyntax(mdText);
+
+    // 1. Protect fenced code blocks & inline code so `$` inside code is untouched
+    const codeTokens = [];
+    const codePrefix = 'MIDCODEBLOCKTOKEN';
+    let working = normalized.replace(/(^|\n)( {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?\n {0,3}\3[ \t]*(?=\n|$))/g, (m, lead, block) => {
+      const idx = codeTokens.push(block) - 1;
+      return `${lead}${codePrefix}${idx}ENDTOKEN`;
+    });
+
+    working = working.replace(/(`+)([^\n`]|`(?!\1))+?\1/g, (m) => {
+      const idx = codeTokens.push(m) - 1;
+      return `${codePrefix}${idx}ENDTOKEN`;
+    });
+
+    // 2. Extract Display Math ($$...$$) and Inline Math ($...$) BEFORE marked.parse()
+    const mathTokens = [];
+    const mathPrefix = 'MIDMATHBLOCKTOKEN';
+
+    // Display math: $$...$$ (supports multi-line \begin{aligned}...\end{aligned})
+    working = working.replace(/(^|[^\\])\$\$([\s\S]+?)\$\$/g, (m, lead, expr) => {
+      const trimmed = expr.trim();
+      if (!trimmed) return m;
+      const idx = mathTokens.push({ expr: trimmed, display: true }) - 1;
+      return `${lead}\n\n${mathPrefix}${idx}ENDTOKEN\n\n`;
+    });
+
+    // Inline math: $...$ (avoid currency like "$5 and $10" or "$ 50")
+    working = working.replace(/(^|[^\\$])\$([^\s$](?:[^$\n]*?[^\s$])?)\$(?!\d)/g, (m, lead, expr) => {
+      // Skip plain currency numbers like $100 or $1,200.50
+      if (/^\d[\d,.]*(?:\s*(?:USD|EUR|GBP|BDT|k|M|B|%))?$/i.test(expr.trim())) {
+        return m;
+      }
+      const idx = mathTokens.push({ expr: expr.trim(), display: false }) - 1;
+      return `${lead}${mathPrefix}${idx}ENDTOKEN`;
+    });
+
+    // 3. Restore code blocks so marked parses them cleanly as <pre><code> / <code>
+    if (codeTokens.length > 0) {
+      working = working.replace(/MIDCODEBLOCKTOKEN(\d+)ENDTOKEN/g, (_m, idx) => codeTokens[Number(idx)] || '');
+    }
+
+    // 4. Parse Markdown via marked (GFM tables, task lists, strikethrough, soft breaks)
+    let html;
+    if (typeof marked !== 'undefined' && typeof marked.parse === 'function') {
+      try {
+        html = marked.parse(working, { gfm: true, breaks: true });
+      } catch {
+        html = `<p>${escapeHtml(working).replace(/\n/g, '<br>')}</p>`;
+      }
+    } else {
+      html = `<p>${escapeHtml(working).replace(/\n/g, '<br>')}</p>`;
+    }
+
+    // 5. Restore & render extracted math formulas directly via KaTeX (if available)
+    const katexLib = (typeof window !== 'undefined' && window.katex) ? window.katex : null;
+    if (mathTokens.length > 0) {
+      // Unwrap <p>MIDMATHBLOCKTOKEN#ENDTOKEN</p> for display math so div.katex-display isn't nested inside <p>
+      html = html.replace(/<p>\s*(MIDMATHBLOCKTOKEN(\d+)ENDTOKEN)\s*<\/p>/g, (full, token, idxStr) => {
+        const entry = mathTokens[Number(idxStr)];
+        return entry && entry.display ? token : full;
+      });
+
+      html = html.replace(/MIDMATHBLOCKTOKEN(\d+)ENDTOKEN/g, (_m, idxStr) => {
+        const entry = mathTokens[Number(idxStr)];
+        if (!entry) return '';
+        if (katexLib && typeof katexLib.renderToString === 'function') {
+          try {
+            return katexLib.renderToString(entry.expr, {
+              displayMode: entry.display,
+              throwOnError: false,
+              strict: false,
+              trust: false
+            });
+          } catch {
+            // Fall through to raw delimiters
+          }
+        }
+        return entry.display
+          ? `<div class="math-fallback">$$${escapeHtml(entry.expr)}$$</div>`
+          : `<span class="math-fallback">$${escapeHtml(entry.expr)}$</span>`;
+      });
+    }
+
+    // 6. Post-process DOM safely: wrap tables, add code block headers, harden links, strip scripts
+    if (typeof document !== 'undefined' && typeof document.createElement === 'function') {
+      const tpl = document.createElement('template');
+      if (tpl && tpl.content && typeof tpl.content.querySelectorAll === 'function') {
+        tpl.innerHTML = html;
+        const frag = tpl.content;
+
+        // Strip any dangerous tags/handlers
+        frag.querySelectorAll('script, iframe, object, embed').forEach((el) => el.remove());
+        frag.querySelectorAll('*').forEach((el) => {
+          for (const attr of Array.from(el.attributes || [])) {
+            if (attr.name.toLowerCase().startsWith('on')) {
+              el.removeAttribute(attr.name);
+            }
+          }
+        });
+
+        // Open links safely in new tab
+        frag.querySelectorAll('a[href]').forEach((a) => {
+          const href = a.getAttribute('href') || '';
+          if (/^javascript:/i.test(href.trim())) {
+            a.removeAttribute('href');
+          } else {
+            a.setAttribute('target', '_blank');
+            a.setAttribute('rel', 'noopener noreferrer');
+          }
+        });
+
+        // Wrap tables in .table-wrapper so wide tables scroll on screen and fit cleanly in PDF
+        frag.querySelectorAll('table').forEach((table) => {
+          if (table.parentElement?.classList?.contains('table-wrapper')) return;
+          const wrapper = document.createElement('div');
+          wrapper.className = 'table-wrapper';
+          table.parentNode.insertBefore(wrapper, table);
+          wrapper.appendChild(table);
+        });
+
+        // Enhance fenced code blocks with a clean language label header
+        frag.querySelectorAll('pre').forEach((pre) => {
+          if (pre.parentElement?.classList?.contains('code-block-wrapper')) return;
+          const codeEl = pre.querySelector('code');
+          const langMatch = codeEl ? String(codeEl.className || '').match(/language-([a-zA-Z0-9_+#.-]+)/) : null;
+          const lang = langMatch ? langMatch[1] : '';
+          const wrapper = document.createElement('div');
+          wrapper.className = 'code-block-wrapper';
+          if (lang) {
+            const header = document.createElement('div');
+            header.className = 'code-block-header';
+            header.textContent = lang.toUpperCase();
+            wrapper.appendChild(header);
+          }
+          pre.parentNode.insertBefore(wrapper, pre);
+          wrapper.appendChild(pre);
+        });
+
+        const container = document.createElement('div');
+        container.appendChild(frag);
+        return container.innerHTML;
+      }
+    }
+
+    return html;
   }
 
   // =========================================================================
@@ -892,16 +1108,7 @@ const ChatExporter = (() => {
       const roleColor = isUser ? '#2563EB' : '#059669';
       const roleName = isUser ? '👤 You Asked' : `✦ ${metadata.platform || 'Assistant'}`;
 
-      let formattedBody;
-      if (typeof marked !== 'undefined' && typeof marked.parse === 'function') {
-        try {
-          formattedBody = marked.parse(msg.content || '', { gfm: true, breaks: true });
-        } catch {
-          formattedBody = escapeHtml(msg.content || '');
-        }
-      } else {
-        formattedBody = escapeHtml(msg.content || '');
-      }
+      const formattedBody = renderMarkdownWithMath(msg.content || '') || escapeHtml(msg.content || '');
 
       let imagesHtml = '';
       if (msg.images && Array.isArray(msg.images) && msg.images.length > 0) {
@@ -1017,9 +1224,15 @@ const ChatExporter = (() => {
    */
   async function exportToPDF(messages, metadata = {}) {
     messages = consolidateTurns(messages);
-    const hasImages = Array.isArray(messages) && messages.some(m => (m.images && m.images.length > 0) || (m.htmlContent && m.htmlContent.includes('<img')));
+    const hasImages = Array.isArray(messages) && messages.some((m) =>
+      (m.images && m.images.length > 0) ||
+      (m.htmlContent && m.htmlContent.includes('<img')) ||
+      (Array.isArray(m.contents) && m.contents.some((b) =>
+        b?.type === 'image' || b?.type === 'image_group' || b?.attachment?.mime_type?.startsWith('image/')
+      ))
+    );
     if (hasImages) {
-      showHUD('Resolving High-Res Images...', 'Chats with images take a little extra time to fetch authenticated media. Please wait while everything is properly loaded...');
+      showHUD('Preparing Vector PDF...', 'Opening print preview with embedded high-res media & KaTeX math...');
     } else {
       showHUD('Preparing Vector PDF...', 'Opening print preview tab with KaTeX math...');
     }
@@ -1120,15 +1333,21 @@ const ChatExporter = (() => {
   async function convertUrlToBase64(url) {
     if (!url || url.startsWith('data:')) return url;
     try {
-      const res = await fetch(url);
+      const res = await fetch(url, { credentials: 'omit' });
       if (res.ok) {
-        const blob = await res.blob();
-        return await new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onloadend = () => resolve(reader.result);
-          reader.onerror = reject;
-          reader.readAsDataURL(blob);
-        });
+        const ct = (res.headers.get('content-type') || '').toLowerCase();
+        if (ct.startsWith('image/') || ct.includes('octet-stream')) {
+          const blob = await res.blob();
+          const dataUrl = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onloadend = () => resolve(reader.result);
+            reader.onerror = reject;
+            reader.readAsDataURL(blob);
+          });
+          if (typeof dataUrl === 'string' && dataUrl.startsWith('data:image/')) {
+            return dataUrl;
+          }
+        }
       }
     } catch {
       // CORS or network error, fall through to background worker
@@ -1146,7 +1365,7 @@ const ChatExporter = (() => {
             }
           });
         });
-        if (base64Data) return base64Data;
+        if (base64Data && base64Data.startsWith('data:image/')) return base64Data;
       } catch {
         // Fall back to original url
       }
@@ -1352,6 +1571,9 @@ const ChatExporter = (() => {
     extractCleanText,
     getPlatformIcon,
     consolidateTurns,
+    normalizeMathSyntax,
+    renderMarkdownWithMath,
+    convertUrlToBase64,
     showHUD,
     updateHUD,
     hideHUD

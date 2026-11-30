@@ -99,7 +99,7 @@
             for (const [k, v] of Object.entries(allHeaders)) {
               const lower = k.toLowerCase();
               if (lower.startsWith('oai-') || lower.startsWith('chatgpt-')) {
-                extra[k] = v;
+                extra[lower] = v;
               }
             }
             if (Object.keys(extra).length > 0) {
@@ -146,7 +146,7 @@
           for (const [k, v] of Object.entries(headers)) {
             const lower = k.toLowerCase();
             if (lower.startsWith('oai-') || lower.startsWith('chatgpt-')) {
-              extra[k] = v;
+              extra[lower] = v;
             }
           }
           if (Object.keys(extra).length > 0) {
