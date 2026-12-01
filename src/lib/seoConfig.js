@@ -711,9 +711,13 @@ export const NOINDEX_ROUTE_META = {
     title: 'Thank You for Trying MarkItDown Companion',
     description: 'Share optional feedback to help improve the MarkItDown Companion browser extension.',
   },
+  '/admin/growth': {
+    title: 'Restricted Access',
+    description: 'Authorized access required.',
+  },
 }
 
-function escapeHtml(str = '') {
+export function escapeHtml(str = '') {
   return String(str)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -721,7 +725,7 @@ function escapeHtml(str = '') {
     .replace(/"/g, '&quot;')
 }
 
-function breadcrumbSchema(items) {
+export function breadcrumbSchema(items) {
   return {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
@@ -734,7 +738,7 @@ function breadcrumbSchema(items) {
   }
 }
 
-function faqSchema(faqs) {
+export function faqSchema(faqs) {
   return {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
@@ -749,7 +753,7 @@ function faqSchema(faqs) {
   }
 }
 
-function howToSchema(name, description, steps) {
+export function howToSchema(name, description, steps) {
   return {
     '@context': 'https://schema.org',
     '@type': 'HowTo',
@@ -764,7 +768,7 @@ function howToSchema(name, description, steps) {
   }
 }
 
-const ORG_SCHEMA = {
+export const ORG_SCHEMA = {
   '@context': 'https://schema.org',
   '@type': 'Organization',
   name: 'NeoSparkX Software Agency',
@@ -772,7 +776,7 @@ const ORG_SCHEMA = {
   logo: `${SITE_URL}/icon-512.png`,
 }
 
-const WEBSITE_SCHEMA = {
+export const WEBSITE_SCHEMA = {
   '@context': 'https://schema.org',
   '@type': 'WebSite',
   name: SITE_NAME,
@@ -786,7 +790,7 @@ const WEBSITE_SCHEMA = {
   },
 }
 
-const WEB_APP_SCHEMA = {
+export const WEB_APP_SCHEMA = {
   '@context': 'https://schema.org',
   '@type': 'WebApplication',
   name: 'MarkItDown Web Converter',
@@ -815,7 +819,7 @@ const WEB_APP_SCHEMA = {
   },
 }
 
-const WINDOWS_APP_SCHEMA = {
+export const WINDOWS_APP_SCHEMA = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
   name: 'Markitdown desktop',
@@ -837,7 +841,7 @@ const WINDOWS_APP_SCHEMA = {
   },
 }
 
-const EXTENSION_SCHEMA = {
+export const EXTENSION_SCHEMA = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
   name: 'MarkItDown Companion Browser Extension',
@@ -856,7 +860,7 @@ const EXTENSION_SCHEMA = {
   },
 }
 
-function buildPreRenderShell(mainHtml) {
+export function buildPreRenderShell(mainHtml) {
   return `<div class="seo-prerender" style="font-family:'Libre Franklin',sans-serif;background:#F4F4F0;color:#000;min-height:100vh">
 <header style="border-bottom:1px solid #000;padding:16px 24px">
   <nav aria-label="Primary navigation" style="max-width:1024px;margin:0 auto;display:flex;gap:16px;flex-wrap:wrap;align-items:center;justify-content:space-between">
@@ -868,6 +872,7 @@ function buildPreRenderShell(mainHtml) {
       <a href="/xlsx-to-markdown">XLSX to Markdown</a>
       <a href="/ai-chat-export">AI Chat Export</a>
       <a href="/download/windows">Windows App</a>
+      <a href="/resources">Resources</a>
       <a href="/docs">Documentation</a>
     </div>
   </nav>
@@ -887,6 +892,7 @@ ${mainHtml}
       <a href="/html-to-markdown">HTML, JSON &amp; XML to Markdown</a>
       <a href="/ai-chat-export">Companion Extension</a>
       <a href="/download/windows">Download for Windows</a>
+      <a href="/resources">Guides &amp; Comparisons</a>
       <a href="/docs">Docs</a>
       <a href="/docs/supported-formats">Supported Formats</a>
       <a href="/docs/windows-app">Windows App Guide</a>
@@ -933,7 +939,7 @@ export function getRouteSEO(rawPathname = '/') {
       <h1>Document to Markdown Converter — Stop Hitting Claude &amp; ChatGPT Limits</h1>
       <p><strong>Raw files waste your AI message limits on hidden formatting.</strong> MarkItDown converts PDF, DOCX, PPTX, XLSX, CSV, JSON, XML, HTML, TXT, and EPUB files into clean, structured Markdown 100% locally in your browser so you can chat up to 14x longer with zero file uploads.</p>
       <section>
-        <h2>Free Browser-Local Document Converters (No Signup Required)</h2>
+        <h2>Free Browser-Local Document Converters</h2>
         <ul>
           <li><a href="/pdf-to-markdown">PDF to Markdown Converter</a> — coordinate-based table detection and page boundaries.</li>
           <li><a href="/docx-to-markdown">Word (DOCX) to Markdown Converter</a> — preserves Word heading styles, lists, and tables.</li>
@@ -1307,6 +1313,47 @@ export function getRouteSEO(rawPathname = '/') {
     }
   }
 
+  // 6b. Resources Hub static fallback (Worker injects live dynamic indexPages when serving /resources)
+  if (pathname === '/resources') {
+    const title = 'Markdown Converters, AI Workflow Guides & Tool Comparisons'
+    const fullTitle = `${title} | ${SITE_NAME}`
+    const description =
+      'Explore browser-local document converters, LLM token optimization guides, RAG pipelines, and honest comparisons for MarkItDown Web, Desktop OCR, and Companion Extension.'
+    const canonical = `${SITE_URL}/resources`
+    const preRenderHtml = buildPreRenderShell(`
+      <nav aria-label="Breadcrumb"><a href="/">Home</a> / <span>Resources</span></nav>
+      <h1>MarkItDown Resources: Converters, Guides &amp; Comparisons</h1>
+      <p>${escapeHtml(description)}</p>
+      <section>
+        <h2>Core Browser-Local Converters</h2>
+        <ul>${FORMAT_PAGE_LIST.map(
+          (f) => `<li><a href="${f.slug}">${escapeHtml(f.shortLabel)}</a> — ${escapeHtml(f.description)}</li>`
+        ).join('')}<li><a href="/ai-chat-export">AI Chat Export Extension</a></li><li><a href="/download/windows">Windows Desktop App with Local OCR</a></li></ul>
+      </section>
+    `)
+    return {
+      status: 200,
+      title,
+      fullTitle,
+      description,
+      keywords:
+        'markitdown resources, markdown guides, llm token optimization, pdf to markdown workflows, markitdown comparisons',
+      canonical,
+      robots: INDEX_ROBOTS,
+      ogType: 'website',
+      ogImage: DEFAULT_OG_IMAGE,
+      ogImageAlt: `MarkItDown Resources Hub — ${SITE_NAME}`,
+      schemas: [
+        { '@context': 'https://schema.org', '@type': 'CollectionPage', name: title, url: canonical, description },
+        breadcrumbSchema([
+          { name: 'Home', url: `${SITE_URL}/` },
+          { name: 'Resources', url: canonical },
+        ]),
+      ],
+      preRenderHtml,
+    }
+  }
+
   // 7. Private / auth / utility noindex routes
   if (NOINDEX_ROUTE_META[pathname]) {
     const meta = NOINDEX_ROUTE_META[pathname]
@@ -1428,6 +1475,14 @@ export function renderSeoHtml(templateHtml, seo) {
 
   if (seo.preRenderHtml) {
     replaceTag(/<div id="root"><\/div>/i, `<div id="root">${seo.preRenderHtml}</div>`)
+  }
+
+  if (seo.embeddedData) {
+    const safeJson = JSON.stringify(seo.embeddedData).replace(/</g, '\\u003c')
+    replaceTag(
+      /<\/body>/i,
+      `<script id="__GROWTH_DATA__" type="application/json">${safeJson}</script>\n</body>`
+    )
   }
 
   return html

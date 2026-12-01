@@ -33,8 +33,15 @@ export default function AuthCallback() {
     window.location.search.includes('code=') ||
     window.location.hash.includes('__clerk')
 
+  const params = new URLSearchParams(window.location.search)
+  const rawRedirect = params.get('redirect') || ''
+  const safeRedirect =
+    rawRedirect.startsWith('/') && !rawRedirect.startsWith('//') && !rawRedirect.startsWith('/login')
+      ? rawRedirect
+      : '/'
+
   const isDesktopFlow = isDesktopHandoff()
-  const redirectTarget = isDesktopFlow ? getAuthCallbackUrl() : '/'
+  const redirectTarget = isDesktopFlow ? getAuthCallbackUrl() : safeRedirect
 
   useEffect(() => {
     if (loading || !user || handoffStartedRef.current) return
@@ -54,9 +61,9 @@ export default function AuthCallback() {
           setError(err?.message || 'Could not hand off session to desktop app')
         })
     } else if (!hasOAuthParams) {
-      navigate('/', { replace: true })
+      navigate(safeRedirect, { replace: true })
     }
-  }, [loading, user, getAuthToken, hasOAuthParams, navigate])
+  }, [loading, user, getAuthToken, hasOAuthParams, navigate, safeRedirect])
 
   if (desktopComplete) {
     return (

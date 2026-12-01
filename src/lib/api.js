@@ -159,3 +159,165 @@ export async function submitReview({ name, email, rating, message, website, elap
   })
   return res.json()
 }
+
+export async function fetchSeoIndex() {
+  const res = await apiFetch('/api/seo/index', { skipAuth: true })
+  return res.json()
+}
+
+export async function fetchSeoPage(category, slug) {
+  const res = await apiFetch(
+    `/api/seo/page/${encodeURIComponent(category)}/${encodeURIComponent(slug)}`,
+    { skipAuth: true }
+  )
+  return res.json()
+}
+
+export function trackSeoFunnelEvent(event, path) {
+  try {
+    const baseUrl = getApiBaseUrl()
+    const payload = JSON.stringify({
+      event,
+      path: path || (typeof window !== 'undefined' ? window.location.pathname : '/'),
+    })
+    fetch(`${baseUrl}/api/seo/event`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: payload,
+      keepalive: true,
+    }).catch(() => {})
+  } catch {
+    // Non-blocking telemetry
+  }
+}
+
+const GROWTH_ADMIN_TOKEN_KEY = 'markitdown.growth.admin-token'
+
+function notifyGrowthAdminAuthChange() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('growth-admin-auth-change'))
+  }
+}
+
+export function getGrowthAdminToken() {
+  try {
+    try {
+      localStorage.removeItem(GROWTH_ADMIN_TOKEN_KEY)
+    } catch {
+      // Ignore legacy storage cleanup errors
+    }
+    return sessionStorage.getItem(GROWTH_ADMIN_TOKEN_KEY) || ''
+  } catch {
+    return ''
+  }
+}
+
+export function hasGrowthAdminToken() {
+  return Boolean(getGrowthAdminToken())
+}
+
+export function setGrowthAdminToken(token) {
+  try {
+    try {
+      localStorage.removeItem(GROWTH_ADMIN_TOKEN_KEY)
+    } catch {
+      // Ignore legacy storage cleanup errors
+    }
+    if (token) sessionStorage.setItem(GROWTH_ADMIN_TOKEN_KEY, token)
+    else sessionStorage.removeItem(GROWTH_ADMIN_TOKEN_KEY)
+    notifyGrowthAdminAuthChange()
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function clearGrowthAdminToken() {
+  setGrowthAdminToken('')
+}
+
+export async function loginGrowthAdmin(email, password) {
+  const res = await apiFetch('/api/growth/login', {
+    method: 'POST',
+    skipAuth: true,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  })
+  const data = await res.json()
+  if (data?.token) {
+    setGrowthAdminToken(data.token)
+  }
+  return data
+}
+
+async function growthApiFetch(path, options = {}) {
+  const adminToken = getGrowthAdminToken()
+  if (adminToken) {
+    try {
+      const mergedHeaders = new Headers(options.headers || {})
+      mergedHeaders.set('Authorization', `Bearer ${adminToken}`)
+      return await apiFetch(path, { ...options, skipAuth: true, headers: mergedHeaders })
+    } catch (err) {
+      if (err?.status === 401) {
+        clearGrowthAdminToken()
+      }
+      throw err
+    }
+  }
+  return apiFetch(path, options)
+}
+
+export async function fetchGrowthOverview() {
+  const res = await growthApiFetch('/api/growth/overview')
+  return res.json()
+}
+
+export async function fetchGrowthPageDetail(category, slug) {
+  const res = await growthApiFetch(
+    `/api/growth/pages/${encodeURIComponent(category)}/${encodeURIComponent(slug)}`
+  )
+  return res.json()
+}
+
+export async function updateGrowthPage(category, slug, body) {
+  const res = await growthApiFetch(
+    `/api/growth/pages/${encodeURIComponent(category)}/${encodeURIComponent(slug)}`,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    }
+  )
+  return res.json()
+}
+
+export async function fetchGrowthMeetingDetail(id) {
+  const res = await growthApiFetch(`/api/growth/meetings/${encodeURIComponent(id)}`)
+  return res.json()
+}
+
+export async function createGrowthDirective(text) {
+  const res = await growthApiFetch('/api/growth/directives', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text, source: 'web-admin' }),
+  })
+  return res.json()
+}
+
+export async function updateGrowthDirective(id, body) {
+  const res = await growthApiFetch(`/api/growth/directives/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  return res.json()
+}
+
+export async function updateGrowthCodeProposal(id, body) {
+  const res = await growthApiFetch(`/api/growth/code-proposals/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  return res.json()
+}

@@ -46,6 +46,7 @@ export default function Footer() {
               <li><Link className="text-secondary hover:text-primary transition-colors" to="/docs/api-reference">API Reference</Link></li>
               <li><Link className="text-secondary hover:text-primary transition-colors" to="/docs/security">Security &amp; Privacy</Link></li>
               <li><Link className="text-secondary hover:text-primary transition-colors" to="/docs/extensions">Extensions</Link></li>
+              <li><Link className="text-secondary hover:text-primary transition-colors" to="/resources">Guides &amp; Comparisons</Link></li>
             </ul>
           </div>
 

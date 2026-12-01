@@ -1,6 +1,7 @@
 import { NavLink, useNavigate } from 'react-router-dom'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
+import { hasGrowthAdminToken } from '../lib/api'
 
 function getUserInitials(name, email) {
   const cleanName = (name || '').trim()
@@ -18,8 +19,19 @@ function getUserInitials(name, email) {
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [failedAvatarUrl, setFailedAvatarUrl] = useState(null)
+  const [isGrowthAdmin, setIsGrowthAdmin] = useState(() => hasGrowthAdminToken())
   const { user, signOut } = useAuth()
   const navigate = useNavigate()
+
+  useEffect(() => {
+    const sync = () => setIsGrowthAdmin(hasGrowthAdminToken())
+    window.addEventListener('growth-admin-auth-change', sync)
+    window.addEventListener('storage', sync)
+    return () => {
+      window.removeEventListener('growth-admin-auth-change', sync)
+      window.removeEventListener('storage', sync)
+    }
+  }, [])
 
   const displayName = user?.user_metadata?.username || user?.email || 'Account'
   const initials = getUserInitials(user?.user_metadata?.username, user?.email)
@@ -62,6 +74,9 @@ export default function Navbar() {
               <NavLink to="/download/windows" className={linkClass}>
                 WINDOWS APP
               </NavLink>
+              <NavLink to="/resources" className={linkClass}>
+                GUIDES
+              </NavLink>
               <NavLink to="/docs" className={linkClass}>
                 DOCS
               </NavLink>
@@ -77,6 +92,9 @@ export default function Navbar() {
               <NavLink to="/download/windows" className={linkClass}>
                 WINDOWS APP
               </NavLink>
+              <NavLink to="/resources" className={linkClass}>
+                GUIDES
+              </NavLink>
               <NavLink to="/docs" className={linkClass}>
                 DOCS
               </NavLink>
@@ -86,6 +104,20 @@ export default function Navbar() {
 
         {/* Desktop Auth Area */}
         <div className="hidden md:flex items-center gap-sm">
+          {isGrowthAdmin && (
+            <NavLink
+              to="/admin/growth"
+              className={({ isActive }) =>
+                `h-[38px] inline-flex items-center px-3 border border-primary text-label-caps transition-colors ${
+                  isActive
+                    ? 'bg-black text-white'
+                    : 'bg-[#FF6B00] text-black hover:bg-black hover:text-white'
+                }`
+              }
+            >
+              CONSOLE
+            </NavLink>
+          )}
           {user ? (
             <>
               <NavLink
@@ -234,6 +266,22 @@ export default function Navbar() {
             >
               WINDOWS DESKTOP APP
             </NavLink>
+            <NavLink
+              to="/resources"
+              onClick={() => setMobileOpen(false)}
+              className="text-label-caps py-sm border-b border-outline-variant text-secondary"
+            >
+              GUIDES &amp; TOOLS
+            </NavLink>
+            {isGrowthAdmin && (
+              <NavLink
+                to="/admin/growth"
+                onClick={() => setMobileOpen(false)}
+                className="text-label-caps py-sm border-b border-outline-variant text-[#FF6B00] font-bold"
+              >
+                CONSOLE
+              </NavLink>
+            )}
             <NavLink
               to="/docs"
               onClick={() => setMobileOpen(false)}

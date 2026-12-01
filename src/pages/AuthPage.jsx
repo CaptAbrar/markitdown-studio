@@ -17,6 +17,21 @@ function extractClerkError(err, fallback = 'Authentication failed') {
   return first?.longMessage || first?.message || err?.message || fallback
 }
 
+function getSafeRedirectPath(searchParams) {
+  const raw = searchParams.get('redirect') || ''
+  if (
+    !raw.startsWith('/') ||
+    raw.startsWith('//') ||
+    raw.startsWith('/login') ||
+    raw.startsWith('/auth') ||
+    raw.startsWith('/forgot-password') ||
+    raw.startsWith('/reset-password')
+  ) {
+    return '/'
+  }
+  return raw
+}
+
 export default function AuthPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const mode = searchParams.get('mode') === 'signup' ? 'signup' : 'login'
@@ -51,6 +66,8 @@ export default function AuthPage() {
   const { isLoaded: signUpLoaded, signUp, setActive: setSignUpActive } = useSignUp()
   const navigate = useNavigate()
 
+  const targetRedirect = getSafeRedirectPath(searchParams)
+
   const finishAuthenticatedFlow = useCallback(async () => {
     if (isDesktopHandoff()) {
       const clerkToken = await getAuthToken()
@@ -65,8 +82,8 @@ export default function AuthPage() {
         return
       }
     }
-    navigate('/', { replace: true })
-  }, [getAuthToken, navigate])
+    navigate(targetRedirect, { replace: true })
+  }, [getAuthToken, navigate, targetRedirect])
 
   // If the user is already signed in on the web and arrives with ?desktop=1&state=..., hand off immediately
   useEffect(() => {
@@ -89,12 +106,12 @@ export default function AuthPage() {
           }
         })
     } else {
-      navigate('/', { replace: true })
+      navigate(targetRedirect, { replace: true })
     }
     return () => {
       cancelled = true
     }
-  }, [authLoading, user, desktopComplete, getAuthToken, navigate])
+  }, [authLoading, user, desktopComplete, getAuthToken, navigate, targetRedirect])
 
   const handleModeSwitch = (newMode) => {
     const nextParams = new URLSearchParams(searchParams)
@@ -117,7 +134,7 @@ export default function AuthPage() {
       const callbackUrl = getAuthCallbackUrl()
       const redirectUrlComplete = isDesktopHandoff()
         ? callbackUrl
-        : `${window.location.origin}/`
+        : `${window.location.origin}${targetRedirect}`
       await signIn.authenticateWithRedirect({
         strategy: 'oauth_google',
         redirectUrl: callbackUrl,

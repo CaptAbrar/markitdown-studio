@@ -1,4 +1,5 @@
-import { BrowserRouter, HashRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { useLayoutEffect } from 'react'
+import { BrowserRouter, HashRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './hooks/useAuth'
 import ProtectedRoute from './components/ProtectedRoute'
 import Navbar from './components/Navbar'
@@ -21,10 +22,31 @@ import DownloadWindowsPage from './pages/DownloadWindowsPage'
 import ThankYouPage from './pages/ThankYouPage'
 import FormatConverterPage from './pages/FormatConverterPage'
 import AiChatExportPage from './pages/AiChatExportPage'
+import ResourcesHubPage from './pages/ResourcesHubPage'
+import DynamicSeoPage from './pages/DynamicSeoPage'
 import NotFoundPage from './pages/NotFoundPage'
 import DesktopApp from './components/DesktopApp'
 
 const isDesktop = Boolean(window.markitdown?.isElectron)
+
+function ScrollToTop() {
+  const { pathname, hash } = useLocation()
+
+  useLayoutEffect(() => {
+    if (hash) {
+      const target = document.getElementById(hash.slice(1))
+      if (target) {
+        target.scrollIntoView()
+        return
+      }
+    }
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+    document.documentElement.scrollTop = 0
+    document.body.scrollTop = 0
+  }, [pathname, hash])
+
+  return null
+}
 
 function RootRoute() {
   const { user } = useAuth()
@@ -42,6 +64,7 @@ export default function App() {
   if (isDesktop) {
     return (
       <HashRouter>
+        <ScrollToTop />
         <AuthProvider>
           <DesktopApp />
         </AuthProvider>
@@ -51,6 +74,7 @@ export default function App() {
 
   return (
     <BrowserRouter>
+      <ScrollToTop />
       <AuthProvider>
         <div className="min-h-screen flex flex-col bg-[#F4F4F0] text-primary antialiased">
           <Navbar />
@@ -68,6 +92,10 @@ export default function App() {
             <Route path="/epub-to-markdown" element={<FormatConverterPage />} />
             <Route path="/html-to-markdown" element={<FormatConverterPage />} />
             <Route path="/ai-chat-export" element={<AiChatExportPage />} />
+            <Route path="/resources" element={<ResourcesHubPage />} />
+            <Route path="/convert/:slug" element={<DynamicSeoPage />} />
+            <Route path="/guides/:slug" element={<DynamicSeoPage />} />
+            <Route path="/compare/:slug" element={<DynamicSeoPage />} />
             <Route path="/download" element={<Navigate to="/download/windows" replace />} />
             <Route path="/download/windows" element={<DownloadWindowsPage />} />
             <Route path="/thank-you" element={<ThankYouPage />} />

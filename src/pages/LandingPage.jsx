@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { gsap } from 'gsap';
-import { convertFile } from '../lib/converter';
 import { useSEO } from '../hooks/useSEO';
 import { FORMAT_PAGE_LIST, HOME_FAQS } from '../lib/seoConfig';
 import MicrosoftStoreBadge from '../components/MicrosoftStoreBadge';
@@ -26,6 +25,7 @@ export default function LandingPage() {
 
   // Hero Sandbox States
   const [dragActive, setDragActive] = useState(false);
+  const [gatedUploadFile, setGatedUploadFile] = useState(null);
   const [fileName, setFileName] = useState('');
   const [fileSizeKB, setFileSizeKB] = useState(0);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -333,17 +333,33 @@ export default function LandingPage() {
     setDragActive(false);
 
     if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      processIncomingFile(e.dataTransfer.files[0]);
+      const f = e.dataTransfer.files[0];
+      setGatedUploadFile({
+        name: f.name,
+        sizeKB: Math.max(1, Math.round(f.size / 1024)),
+      });
     }
   };
 
   const handleFileChange = (e) => {
     if (e.target.files && e.target.files[0]) {
-      processIncomingFile(e.target.files[0]);
+      const f = e.target.files[0];
+      setGatedUploadFile({
+        name: f.name,
+        sizeKB: Math.max(1, Math.round(f.size / 1024)),
+      });
     }
   };
 
   const processIncomingFile = async (file) => {
+    if (file instanceof File) {
+      setGatedUploadFile({
+        name: file.name,
+        sizeKB: Math.max(1, Math.round(file.size / 1024)),
+      });
+      return;
+    }
+    setGatedUploadFile(null);
     setFileName(file.name);
     setFileSizeKB(Math.round(file.size / 1024));
     setIsAnalyzing(true);
@@ -357,30 +373,21 @@ export default function LandingPage() {
       ease: 'power2.inOut',
       onUpdate: () => setAuditProgress(Math.floor(progressObj.val)),
       onComplete: async () => {
-        try {
-          if (file instanceof File) {
-            const converted = await convertFile(file);
-            displaySandboxResults(file, converted.markdown || '// No readable text structures found.');
-          } else {
-            const sampleExtracted = [
-              `# Clean Extracted Content: ${file.name}`,
-              '[Privacy Checked: Processed 100% inside your browser session]',
-              '',
-              '## Document Sections Restructured:',
-              `- Hidden OOXML styling omitted: -${Math.round(file.size * 0.82)} bytes of clutter removed.`,
-              '- Complex tables translated into clean copyable GitHub Flavored Markdown:',
-              '',
-              '| Section Name | Content Audit | Status |',
-              '| --- | --- | --- |',
-              '| Headings & Paragraphs | Preserved (H1-H6) | Active |',
-              '| Hidden XML Styles | Stripped (-93%) | Clean |',
-              '| Nested Table Grids | GFM Structured | Ready |',
-            ].join('\n');
-            displaySandboxResults(file, sampleExtracted);
-          }
-        } catch (err) {
-          displaySandboxResults(file, `// Extraction exception:\n${err.message}`);
-        }
+        const sampleExtracted = [
+          `# Clean Extracted Content: ${file.name}`,
+          '[Simulated Sample Preview]',
+          '',
+          '## Document Sections Restructured:',
+          `- Hidden OOXML styling omitted: -${Math.round(file.size * 0.82)} bytes of clutter removed.`,
+          '- Complex tables translated into clean copyable GitHub Flavored Markdown:',
+          '',
+          '| Section Name | Content Audit | Status |',
+          '| --- | --- | --- |',
+          '| Headings & Paragraphs | Preserved (H1-H6) | Active |',
+          '| Hidden XML Styles | Stripped (-93%) | Clean |',
+          '| Nested Table Grids | GFM Structured | Ready |',
+        ].join('\n');
+        displaySandboxResults(file, sampleExtracted);
       }
     });
   };
@@ -411,6 +418,7 @@ export default function LandingPage() {
   };
 
   const resetSandbox = () => {
+    setGatedUploadFile(null);
     setFileName('');
     setFileSizeKB(0);
     setIsAnalyzing(false);
@@ -545,8 +553,44 @@ export default function LandingPage() {
               {/* Sandbox Core State Router */}
               <div className="flex-grow flex flex-col justify-center">
                 
+                {/* STATE 0: AUTHENTICATION BARRIER FOR REAL FILE DROPS */}
+                {gatedUploadFile && !isAnalyzing && !hasAudited && (
+                  <div className="border-2 border-black bg-[#F4F4F0] p-6 space-y-4 text-left">
+                    <div className="text-label-caps inline-block border border-black bg-[#FF6B00] text-black px-2.5 py-0.5">
+                      [ AUTHENTICATION REQUIRED ]
+                    </div>
+                    <div className="border border-black bg-white p-3 font-mono text-xs">
+                      Selected: <strong>{gatedUploadFile.name}</strong> ({gatedUploadFile.sizeKB} KB)
+                    </div>
+                    <p className="text-sm text-neutral-800 leading-relaxed">
+                      Sign in or create a free MarkItDown account to de-clutter your document into clean Markdown.
+                    </p>
+                    <div className="flex flex-col gap-2.5">
+                      <Link
+                        to="/login"
+                        className="w-full text-center py-2.5 bg-black text-white border border-black text-label-caps hover:bg-[#FF6B00] hover:text-black transition-colors"
+                      >
+                        SIGN IN TO CONVERT FILE →
+                      </Link>
+                      <Link
+                        to="/login?mode=signup"
+                        className="w-full text-center py-2.5 bg-white text-black border border-black text-label-caps hover:bg-black hover:text-white transition-colors"
+                      >
+                        CREATE FREE ACCOUNT
+                      </Link>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={resetSandbox}
+                      className="text-xs font-mono underline text-neutral-600 hover:text-black cursor-pointer"
+                    >
+                      Choose a different file
+                    </button>
+                  </div>
+                )}
+
                 {/* STATE 1: IDLE / NOT UPLOADED */}
-                {!isAnalyzing && !hasAudited && (
+                {!gatedUploadFile && !isAnalyzing && !hasAudited && (
                   <div className="space-y-6">
                     {/* Drag-and-Drop file slot */}
                     <div

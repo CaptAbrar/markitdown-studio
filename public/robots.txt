@@ -12,6 +12,7 @@ Disallow: /history
 Disallow: /profile
 Disallow: /thank-you
 Disallow: /uninstall
+Disallow: /admin/
 Disallow: /src/
 
 # Explicitly welcome AI search and answer crawlers
@@ -21,6 +22,7 @@ Disallow: /api/
 Disallow: /login
 Disallow: /history
 Disallow: /profile
+Disallow: /admin/
 
 User-agent: ChatGPT-User
 Allow: /

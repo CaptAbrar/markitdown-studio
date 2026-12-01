@@ -8,7 +8,7 @@
 - Companion Extension: Manifest V3 local DOM extraction and `o200k_base` live token counting on Chrome, Firefox, and Edge.
 - Optional Account Sync: Signed-in users can optionally sync conversion metadata and Markdown history privately to Cloudflare R2 (7-day retention, authenticated via Clerk).
 
-## Free Online Converters (Zero Login Required)
+## Online Document Converters (Free Account)
 - [MarkItDown Home](https://markitdown.neosparkx.com/): Overview, live document cleaner sandbox, extension, and Windows desktop companion.
 - [PDF to Markdown Converter](https://markitdown.neosparkx.com/pdf-to-markdown): Browser-local PDF extraction with coordinate-based table reconstruction and partial-numbering cleanup.
 - [DOCX to Markdown Converter](https://markitdown.neosparkx.com/docx-to-markdown): Word document conversion with style-mapped headings, lists, and clean tables via Mammoth.js.
