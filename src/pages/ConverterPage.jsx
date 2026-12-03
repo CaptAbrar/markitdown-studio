@@ -9,7 +9,7 @@ import { useFileConverter } from '../hooks/useFileConverter'
 import { downloadMarkdown, formatFileSize, downloadAllAsZip } from '../lib/utils'
 import { useSEO } from '../hooks/useSEO'
 import { isDesktopEngine } from '../lib/supportedFormats'
-import { EXTENSION_LINKS } from '../lib/seoConfig'
+import { EXTENSION_LINKS, openMicrosoftStore } from '../lib/seoConfig'
 
 export default function ConverterPage() {
   useSEO({
@@ -235,6 +235,7 @@ export default function ConverterPage() {
                   href={EXTENSION_LINKS.microsoftStore}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={openMicrosoftStore}
                   className="underline underline-offset-4 font-bold text-on-primary hover:opacity-80 transition-opacity"
                 >
                   MarkItDown desktop app on Microsoft Store

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { EXTENSION_LINKS } from '../lib/seoConfig'
+import { EXTENSION_LINKS, openMicrosoftStore } from '../lib/seoConfig'
 
 export default function DesktopUpdateBanner() {
   const [dismissed, setDismissed] = useState(false)
@@ -26,6 +26,7 @@ export default function DesktopUpdateBanner() {
               href={EXTENSION_LINKS.microsoftStore}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={openMicrosoftStore}
               title="Download MarkItDown Desktop from Microsoft Store"
               className="font-bold text-[#0A66FF] hover:text-black transition-colors"
             >

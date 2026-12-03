@@ -6,7 +6,7 @@ import { saveConversion, trackSeoFunnelEvent } from '../lib/api'
 import { downloadMarkdown, formatFileSize, MAX_FILE_SIZE } from '../lib/utils'
 import { markConversionCompleted } from '../lib/extensionReviewPrompt'
 import { isDesktopEngine } from '../lib/supportedFormats'
-import { EXTENSION_LINKS } from '../lib/seoConfig'
+import { EXTENSION_LINKS, openMicrosoftStore } from '../lib/seoConfig'
 import LLMSendButtons from './LLMSendButtons'
 
 export default function AuthenticatedConverterWidget({
@@ -119,7 +119,10 @@ export default function AuthenticatedConverterWidget({
                   href={EXTENSION_LINKS.microsoftStore}
                   target="_blank"
                   rel="noopener noreferrer"
-                  onClick={() => trackSeoFunnelEvent('windows_cta_click', pathname)}
+                  onClick={(e) => {
+                    trackSeoFunnelEvent('windows_cta_click', pathname)
+                    openMicrosoftStore(e)
+                  }}
                   className="underline underline-offset-2 font-bold text-white hover:opacity-80 transition-opacity"
                 >
                   MarkItDown desktop app on Microsoft Store

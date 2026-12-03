@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { fetchSeoPage, trackSeoFunnelEvent } from '../lib/api'
-import { EXTENSION_LINKS } from '../lib/seoConfig'
+import { EXTENSION_LINKS, openMicrosoftStore } from '../lib/seoConfig'
 import { buildDynamicRouteSEO } from '../lib/dynamicSeo'
 import { useSEO } from '../hooks/useSEO'
 import AuthenticatedConverterWidget from '../components/AuthenticatedConverterWidget'
@@ -41,7 +41,10 @@ function WindowsDesktopFunnelCard({ formatName, accept, pathname }) {
           href={EXTENSION_LINKS.microsoftStore}
           target="_blank"
           rel="noopener noreferrer"
-          onClick={() => trackSeoFunnelEvent('windows_cta_click', pathname)}
+          onClick={(e) => {
+            trackSeoFunnelEvent('windows_cta_click', pathname)
+            openMicrosoftStore(e)
+          }}
           className="inline-flex items-center gap-2 bg-black text-white border border-black px-4 py-2.5 text-label-caps hover:bg-[#FF6B00] transition-colors"
         >
           <span className="material-symbols-outlined text-[18px]">download</span>

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { EXTENSION_LINKS } from '../lib/seoConfig'
+import { EXTENSION_LINKS, openMicrosoftStore } from '../lib/seoConfig'
 
 export default function Footer() {
   return (
@@ -30,6 +30,7 @@ export default function Footer() {
                   href={EXTENSION_LINKS.microsoftStore}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={openMicrosoftStore}
                 >
                   Microsoft Store
                 </a>

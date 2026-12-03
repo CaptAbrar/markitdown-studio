@@ -13,6 +13,8 @@
 |---|---|
 | **Reserved Product Name** | `Markitdown desktop` |
 | **Store ID** | `9MZ9NJWT1H7F` |
+| **Store Deep Link** | `ms-windows-store://pdp/?productid=9MZ9NJWT1H7F` |
+| **Web Store URL** | `https://apps.microsoft.com/detail/9MZ9NJWT1H7F` |
 | **Package/Identity/Name** | `NeoSparkX.Markitdowndesktop` |
 | **Package/Identity/Publisher** | `CN=DFBB08CE-EBCC-4045-96A4-05CEDB00F2BD` |
 | **Package/Properties/PublisherDisplayName** | `NeoSparkX` |
@@ -40,15 +42,27 @@ Before uploading, you may optionally test the MSIX locally with WACK from an ele
 *(Matches every field in the Microsoft Partner Center **Store listing** form)*
 
 ### Product name *
+- **Current Reserved Name (active in manifest):** `Markitdown desktop`
+- **Recommended SEO Upgrade (Partner Center):** `MarkItDown Desktop` *(or keyword-rich: `MarkItDown Desktop: PDF & OCR to Markdown`)*
+
+> **How to upgrade the Google Search title on `apps.microsoft.com`:**
+> 1. In Partner Center, open **Product management → Manage app names → Reserve more names** and reserve the updated product name (e.g., `MarkItDown Desktop` or `MarkItDown Desktop: PDF & OCR to Markdown`).
+> 2. Select the newly reserved name under **Store listings → English (United States) → Product name** and publish a listing update.
+> 3. **Important:** Only update `build.appx.displayName` in `package.json` *after* the new name is reserved in Partner Center (Partner Center rejects MSIX uploads whose `Properties/DisplayName` does not match an already-reserved product name).
+> 4. Note: Microsoft hardcodes `- Free download and install on Windows | Microsoft Store` as the `<title>` suffix for every free app on `apps.microsoft.com`; only the Product name prefix and opening Description snippet are customizable.
+
+### Short description
+*(Max 270 characters — used on Microsoft Store cards and previews)*
+
 ```text
-Markitdown desktop
+Convert PDF, Word, Excel, PowerPoint, Outlook MSG, ZIP, scanned images (offline OCR), and audio into clean Markdown locally on Windows 10 & 11 — zero cloud uploads or Python setup.
 ```
 
 ### Description *
-*(Plain text, ready to paste verbatim)*
+*(Plain text, ready to paste verbatim — first ~160 characters double as the Google SERP meta description for `apps.microsoft.com/detail/9MZ9NJWT1H7F`)*
 
 ```text
-Markitdown desktop turns your documents, archives, emails, images, and audio files into clean, structured Markdown locally on your Windows PC — built for AI workflows, documentation pipelines, and LLM prompts without uploading your raw source files to external conversion servers.
+MarkItDown Desktop converts PDF, Word, Excel, PowerPoint, Outlook MSG, ZIP, scanned images (offline OCR), and audio into clean Markdown locally on Windows 10 & 11 — built for AI workflows, RAG pipelines, and LLM prompts with zero cloud uploads or Python setup.
 
 Built as the Windows desktop companion to MarkItDown (markitdown.neosparkx.com), the app bundles the official Microsoft MarkItDown Python engine together with local Tesseract OCR and FFmpeg/FFprobe media helpers so everything works out of the box with no separate Python, pip, Tesseract, or FFmpeg setup required.
 
@@ -60,7 +74,7 @@ KEY CAPABILITIES
 • Privacy-First Execution: Your raw source files stay on your Windows machine during conversion.
 • Synced Account & History: Sign in securely through your system browser (markitdown://auth/callback) using the same MarkItDown account as the web app to keep your conversion history accessible across desktop and web.
 
-Whether you are preparing clean context for ChatGPT, Claude, or Gemini, archiving Outlook messages, or extracting text from scans, Markitdown desktop gives you a fast, high-contrast desktop workspace with zero external runtime setup.
+Whether you are preparing clean context for ChatGPT, Claude, or Gemini, archiving Outlook messages, or extracting text from scans, MarkItDown Desktop gives you a fast, high-contrast desktop workspace with zero external runtime setup.
 ```
 
 ### What's new in this version

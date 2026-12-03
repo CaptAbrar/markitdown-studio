@@ -4,7 +4,7 @@ export default function MicrosoftStoreBadge({ className = '' }) {
       <ms-store-badge
         productid="9MZ9NJWT1H7F"
         productname="Markitdown desktop"
-        window-mode="direct"
+        window-mode="full"
         theme="auto"
         size="large"
         language="en-us"

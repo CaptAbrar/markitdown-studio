@@ -13,8 +13,26 @@ export const EXTENSION_LINKS = {
   firefox: 'https://addons.mozilla.org/en-US/firefox/addon/markitdown/',
   edge: 'https://microsoftedge.microsoft.com/addons/detail/markitdown-companion/floejnplkjppenoagkdekfhgnjbepooh',
   microsoftStore: 'https://apps.microsoft.com/detail/9MZ9NJWT1H7F',
+  microsoftStoreDeepLink: 'ms-windows-store://pdp/?productid=9MZ9NJWT1H7F',
   windowsInstaller:
     'https://pub-743250f1de4e4e668d9799b3c3cb9334.r2.dev/MarkItDown%20Setup%201.1.1.exe',
+}
+
+export function isWindowsClient() {
+  if (typeof navigator === 'undefined') return false
+  const platform = navigator.userAgentData?.platform || navigator.platform || ''
+  const ua = navigator.userAgent || ''
+  return /win/i.test(platform) || /windows/i.test(ua)
+}
+
+export function openMicrosoftStore(event) {
+  if (!event || event.defaultPrevented) return
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+    return
+  }
+  if (!isWindowsClient() || typeof window === 'undefined') return
+  event.preventDefault()
+  window.location.href = EXTENSION_LINKS.microsoftStoreDeepLink
 }
 
 export const EXTENSION_REVIEW_LINKS = {
@@ -822,7 +840,8 @@ export const WEB_APP_SCHEMA = {
 export const WINDOWS_APP_SCHEMA = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
-  name: 'Markitdown desktop',
+  name: 'MarkItDown Desktop',
+  alternateName: 'Markitdown desktop',
   applicationCategory: 'UtilitiesApplication',
   operatingSystem: 'Windows 10, Windows 11',
   softwareVersion: '1.1.1',
@@ -1103,10 +1122,10 @@ export function getRouteSEO(rawPathname = '/') {
 
   // 4. Windows Desktop Download page
   if (pathname === '/download/windows') {
-    const title = 'Download MarkItDown for Windows — Offline Document, OCR & Audio Converter'
+    const title = 'MarkItDown Desktop for Windows — Offline PDF & OCR to Markdown'
     const fullTitle = `${title} | ${SITE_NAME}`
     const description =
-      'Download MarkItDown Desktop for Windows 10 and 11 via the Microsoft Store or direct x64 installer. Bundles Microsoft MarkItDown, offline Tesseract OCR, and FFmpeg with zero Python setup.'
+      'Convert PDF, Word, Excel, PowerPoint, Outlook MSG, scanned images (offline OCR), and audio to clean Markdown locally on Windows 10 & 11 via Microsoft Store or x64 installer.'
     const canonical = `${SITE_URL}/download/windows`
     const preRenderHtml = buildPreRenderShell(`
       <nav aria-label="Breadcrumb"><a href="/">Home</a> / <span>Download for Windows</span></nav>
