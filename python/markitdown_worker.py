@@ -66,6 +66,21 @@ def local_ocr_image(file_path: str) -> str:
     language = env("TESSERACT_LANG") or "eng"
     config = env("TESSERACT_CONFIG") or "--oem 3 --psm 6"
 
+    tessdata_prefix = env("TESSDATA_PREFIX")
+    if tessdata_prefix and os.path.isdir(tessdata_prefix):
+        requested_langs = [part.strip() for part in language.split("+") if part.strip()]
+        missing = [
+            code
+            for code in requested_langs
+            if not os.path.isfile(os.path.join(tessdata_prefix, f"{code}.traineddata"))
+        ]
+        if missing:
+            raise RuntimeError(
+                f"OCR language pack(s) not installed: {', '.join(missing)}. "
+                f"Download {', '.join(f'{c}.traineddata' for c in missing)} from tessdata_fast into "
+                f"'{tessdata_prefix}', or switch the OCR language back to English (eng)."
+            )
+
     with Image.open(file_path) as image:
         if getattr(image, "is_animated", False):
             image.seek(0)

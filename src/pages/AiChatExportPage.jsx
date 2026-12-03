@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useSEO } from '../hooks/useSEO'
 import { AI_CHAT_EXPORT_FAQS, EXTENSION_LINKS, FORMAT_PAGE_LIST } from '../lib/seoConfig'
+import { trackSeoFunnelEvent } from '../lib/api'
 
 const PLATFORMS = [
   { name: 'Claude', domain: 'claude.ai', icon: '/claude-ai-icon.svg', note: 'Full threads, artifacts, and live context-window alerts.' },
@@ -62,6 +63,7 @@ export default function AiChatExportPage() {
                   href={EXTENSION_LINKS.chrome}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => trackSeoFunnelEvent('extension_cta_click', '/ai-chat-export')}
                   className="inline-flex items-center gap-3 border-2 border-black bg-white px-5 py-3 font-bold text-sm shadow-[4px_4px_0px_0px_#FBBC04] hover:translate-x-0.5 hover:translate-y-0.5 transition-transform"
                 >
                   <img src="/chrome.svg" alt="Google Chrome" width="24" height="24" className="w-6 h-6" />
@@ -71,6 +73,7 @@ export default function AiChatExportPage() {
                   href={EXTENSION_LINKS.firefox}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => trackSeoFunnelEvent('extension_cta_click', '/ai-chat-export')}
                   className="inline-flex items-center gap-3 border-2 border-black bg-white px-5 py-3 font-bold text-sm shadow-[4px_4px_0px_0px_#FF7139] hover:translate-x-0.5 hover:translate-y-0.5 transition-transform"
                 >
                   <img src="/firefox.svg" alt="Mozilla Firefox" width="24" height="24" className="w-6 h-6" />
@@ -80,6 +83,7 @@ export default function AiChatExportPage() {
                   href={EXTENSION_LINKS.edge}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => trackSeoFunnelEvent('extension_cta_click', '/ai-chat-export')}
                   className="inline-flex items-center gap-3 border-2 border-black bg-white px-5 py-3 font-bold text-sm shadow-[4px_4px_0px_0px_#0078D7] hover:translate-x-0.5 hover:translate-y-0.5 transition-transform"
                 >
                   <img src="/edge.svg" alt="Microsoft Edge" width="24" height="24" className="w-6 h-6" />

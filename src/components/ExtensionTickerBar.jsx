@@ -1,4 +1,5 @@
 import { EXTENSION_LINKS } from '../lib/seoConfig'
+import { trackSeoFunnelEvent } from '../lib/api'
 
 function detectBrowserExtensionTarget() {
   if (typeof navigator === 'undefined') {
@@ -75,6 +76,12 @@ export default function ExtensionTickerBar() {
           href={target.url}
           target="_blank"
           rel="noopener noreferrer"
+          onClick={() =>
+            trackSeoFunnelEvent(
+              'extension_cta_click',
+              typeof window !== 'undefined' ? window.location.pathname || '/' : '/'
+            )
+          }
           tabIndex={isDuplicate ? -1 : undefined}
           className="group inline-flex items-center gap-2.5 pl-4 pr-10 text-xs font-mono text-white transition-colors whitespace-nowrap shrink-0"
         >
@@ -105,6 +112,12 @@ export default function ExtensionTickerBar() {
         href={target.url}
         target="_blank"
         rel="noopener noreferrer"
+        onClick={() =>
+          trackSeoFunnelEvent(
+            'extension_cta_click',
+            typeof window !== 'undefined' ? window.location.pathname || '/' : '/'
+          )
+        }
         className="relative z-10 shrink-0 h-full bg-[#FF6B00] text-black border-r-2 border-black px-3 sm:px-4 flex items-center gap-2 font-mono text-[11px] font-bold tracking-[0.12em] uppercase hover:bg-white transition-colors"
         title={`Install MarkItDown Companion from ${target.storeName}`}
       >

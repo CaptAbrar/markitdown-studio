@@ -123,15 +123,26 @@ function GettingStarted() {
     <article className="max-w-3xl">
       <header className="mb-xl">
         <h1 className="text-display-lg-mobile md:text-display-lg text-primary mb-md">
-          GETTING STARTED
+          MARKITDOWN DOCUMENTATION &amp; SETUP GUIDE
         </h1>
         <div className="w-full border-b border-primary" />
       </header>
 
       <section id="overview" className="mb-xl">
-        <p className="text-body-lg text-on-surface mb-lg">
-          MarkItDown is a web-based document converter inspired by Microsoft&apos;s MarkItDown project. It transforms PDF, DOCX, PPTX, XLSX, CSV, JSON, XML, HTML, TXT, and EPUB files into clean, structured Markdown. All processing happens locally in your browser — no files are uploaded to any server, ensuring maximum privacy.
+        <p className="text-body-lg text-on-surface mb-md">
+          MarkItDown is a privacy-first document converter suite by NeoSparkX inspired by Microsoft&apos;s MarkItDown project. It transforms PDF, DOCX, PPTX, XLSX, CSV, JSON, XML, HTML, TXT, and EPUB files into clean, structured Markdown locally in your browser with zero file uploads.
         </p>
+        <div className="border-2 border-primary p-md bg-[#FDF4EB] mb-lg flex flex-col sm:flex-row sm:items-center justify-between gap-sm">
+          <p className="text-body-md text-primary font-medium">
+            Want to convert files right now? Open the browser converter on the homepage.
+          </p>
+          <Link
+            to="/"
+            className="inline-block bg-black text-white border border-black px-4 py-2 text-label-caps hover:bg-[#FF6B00] hover:text-black transition-colors shrink-0 text-center"
+          >
+            MARKITDOWN ONLINE BROWSER CONVERTER →
+          </Link>
+        </div>
         <div className="border border-primary p-md bg-surface-container-lowest">
           <p className="text-body-md text-secondary">
             Need more than the browser-safe set? The{' '}
@@ -524,7 +535,7 @@ function Security() {
             'Browser file size capped at 16MB to prevent tab memory exhaustion',
             'Strict file type validation across all supported browser and desktop formats',
             'No server-side source file storage — client-side or local desktop parsing only',
-            'Optional synced Markdown history authenticated via Clerk and isolated per-user in Cloudflare R2 with automatic 7-day retention',
+            'Optional synced Markdown history authenticated via Clerk and isolated per-user in Cloudflare R2 with automatic 4-day retention',
             'Strict origin CORS allowlists and verified JWT checks on all Worker API endpoints',
           ].map((item, i) => (
             <li key={i} className="flex items-start gap-sm border-b border-outline-variant pb-sm">

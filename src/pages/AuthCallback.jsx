@@ -21,6 +21,8 @@ export default function AuthCallback() {
   const navigate = useNavigate()
   const { user, loading, getAuthToken } = useAuth()
   const [desktopComplete, setDesktopComplete] = useState(false)
+  const [desktopCallbackUrl, setDesktopCallbackUrl] = useState('')
+  const [copiedHandoff, setCopiedHandoff] = useState(false)
   const [error, setError] = useState(null)
   const handoffStartedRef = useRef(false)
 
@@ -52,9 +54,10 @@ export default function AuthCallback() {
         .then((clerkToken) => mintDesktopSession(clerkToken))
         .then((res) => {
           if (!res?.token) throw new Error('Desktop session token could not be created')
-          if (redirectDesktopToken(res.token, { closeWindow: false })) {
+          const callbackUrl = redirectDesktopToken(res.token, { closeWindow: false })
+          if (callbackUrl) {
+            setDesktopCallbackUrl(callbackUrl)
             setDesktopComplete(true)
-            closeDesktopHandoffWindow()
           }
         })
         .catch((err) => {
@@ -66,14 +69,54 @@ export default function AuthCallback() {
   }, [loading, user, getAuthToken, hasOAuthParams, navigate, safeRedirect])
 
   if (desktopComplete) {
+    const copyDesktopCallback = async () => {
+      if (!desktopCallbackUrl) return
+      try {
+        await navigator.clipboard.writeText(desktopCallbackUrl)
+        setCopiedHandoff(true)
+        setTimeout(() => setCopiedHandoff(false), 2500)
+      } catch {
+        // Ignore clipboard errors
+      }
+    }
+
     return (
       <main className="flex-grow flex flex-col items-center justify-center px-md py-xl">
-        <div className="border border-black bg-white p-8 max-w-sm w-full text-center shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-          <span className="material-symbols-outlined text-[36px] text-primary mb-sm block">check_circle</span>
-          <h1 className="text-headline-lg text-primary uppercase mb-sm">Desktop Login Complete</h1>
+        <div className="border-2 border-black bg-white p-8 max-w-md w-full text-center shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] space-y-md">
+          <span className="material-symbols-outlined text-[36px] text-primary block">check_circle</span>
+          <h1 className="text-headline-lg text-primary uppercase">Desktop Login Complete</h1>
           <p className="text-body-md text-secondary font-mono text-[11px] uppercase tracking-widest">
-            You can close this browser window.
+            Returning you to MarkItDown Desktop. You can close this window once signed in.
           </p>
+          {desktopCallbackUrl && (
+            <div className="border-t border-black pt-md space-y-xs text-left">
+              <p className="text-xs font-mono text-secondary">
+                Desktop app did not open? Click Open Desktop App or copy the handoff link and paste it into the desktop app:
+              </p>
+              <div className="flex flex-col sm:flex-row gap-xs">
+                <a
+                  href={desktopCallbackUrl}
+                  className="flex-1 text-center bg-black text-white border border-black px-sm py-xs text-xs font-mono font-bold hover:bg-[#FF6B00] hover:text-black transition-colors"
+                >
+                  OPEN DESKTOP APP
+                </a>
+                <button
+                  type="button"
+                  onClick={copyDesktopCallback}
+                  className="flex-1 text-center bg-[#F4F4F0] text-black border border-black px-sm py-xs text-xs font-mono font-bold hover:bg-black hover:text-white transition-colors cursor-pointer"
+                >
+                  {copiedHandoff ? 'HANDOFF URL COPIED!' : 'COPY DESKTOP HANDOFF URL'}
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => closeDesktopHandoffWindow(0)}
+                className="w-full text-center text-[11px] font-mono underline text-secondary hover:text-primary pt-xs cursor-pointer"
+              >
+                Close this tab
+              </button>
+            </div>
+          )}
         </div>
       </main>
     )

@@ -110,20 +110,20 @@ export function buildDesktopTokenCallbackUrl(token, state) {
   return `${DESKTOP_CALLBACK_URL}?state=${encodeURIComponent(state)}#${params.toString()}`
 }
 
-export function closeDesktopHandoffWindow() {
-  setTimeout(() => {
+export function closeDesktopHandoffWindow(delayMs = 800) {
+  return setTimeout(() => {
     window.open('', '_self')
     window.close()
-  }, 800)
+  }, delayMs)
 }
 
 export function redirectDesktopToken(token, options = {}) {
-  const { closeWindow = true } = options
+  const { closeWindow = true, closeDelayMs = 800 } = options
   const state = getDesktopState()
   const callbackUrl = buildDesktopTokenCallbackUrl(token, state)
-  if (!callbackUrl) return false
+  if (!callbackUrl) return ''
   clearDesktopHandoffContext()
   window.location.href = callbackUrl
-  if (closeWindow) closeDesktopHandoffWindow()
-  return true
+  if (closeWindow) closeDesktopHandoffWindow(closeDelayMs)
+  return callbackUrl
 }

@@ -47,7 +47,7 @@ export default function PrivacyPage() {
           <h2 className="text-headline-md font-bold mb-md uppercase">4. Third-Party Services</h2>
           <p>
             We use Clerk for authentication and Cloudflare R2 for synced conversion history storage. Your account data (such as email) 
-            is managed securely by Clerk, and recent conversion history is stored privately in Cloudflare R2 with automatic 7-day retention. Your raw source files are converted locally and never uploaded to external conversion servers.
+            is managed securely by Clerk, and recent conversion history is stored privately in Cloudflare R2 with automatic 4-day retention. Your raw source files are converted locally and never uploaded to external conversion servers.
           </p>
         </section>
 

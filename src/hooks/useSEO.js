@@ -22,13 +22,16 @@ export function useSEO({
   const schemasJson = schemas ? JSON.stringify(schemas) : ''
 
   useEffect(() => {
-    const routeDefaults = getRouteSEO(window.location.pathname)
+    const pathname = window.location.pathname
+    const isDynamicSeoPrefix = /^\/(convert|guides|compare)\/[a-z0-9-]+$/i.test(pathname)
+    const routeDefaults = getRouteSEO(pathname)
     const resolvedTitle = title ? `${title} | ${SITE_NAME}` : routeDefaults.fullTitle
     const resolvedDesc = description || routeDefaults.description
     const resolvedKeywords = keywords ?? routeDefaults.keywords
     const resolvedCanonical =
-      canonical || routeDefaults.canonical || `${SITE_URL}${window.location.pathname}`
-    const resolvedRobots = robots || routeDefaults.robots || INDEX_ROBOTS
+      canonical || routeDefaults.canonical || `${SITE_URL}${pathname}`
+    const resolvedRobots =
+      robots || (isDynamicSeoPrefix ? null : routeDefaults.robots || INDEX_ROBOTS)
     const resolvedOgType = ogType || routeDefaults.ogType || 'website'
     const resolvedOgImage = ogImage || routeDefaults.ogImage || DEFAULT_OG_IMAGE
     const resolvedOgImageAlt = ogImageAlt || routeDefaults.ogImageAlt || DEFAULT_OG_IMAGE_ALT

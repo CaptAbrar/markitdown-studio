@@ -156,6 +156,7 @@ async function convertPdf(file) {
   const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise
   const totalPages = pdf.numPages
   const markdownLines = []
+  let totalExtractedChars = 0
 
   markdownLines.push(`# ${file.name.replace(/\.pdf$/i, '')}`)
   markdownLines.push('')
@@ -163,6 +164,12 @@ async function convertPdf(file) {
   for (let i = 1; i <= totalPages; i++) {
     const page = await pdf.getPage(i)
     const textContent = await page.getTextContent()
+
+    for (const item of textContent.items) {
+      if (item.str) {
+        totalExtractedChars += item.str.replace(/\s+/g, '').length
+      }
+    }
 
     markdownLines.push(`<!-- Page ${i} -->`)
     markdownLines.push('')
@@ -230,6 +237,14 @@ async function convertPdf(file) {
       markdownLines.push('---')
       markdownLines.push('')
     }
+  }
+
+  if (totalExtractedChars === 0) {
+    const err = new Error(
+      'This PDF appears to be scanned or image-only (0 selectable text characters found). Browser PDF parsing cannot run OCR — use the free MarkItDown Windows Desktop app with bundled offline Tesseract OCR.'
+    )
+    err.code = 'SCANNED_PDF_REQUIRES_OCR'
+    throw err
   }
 
   const rawMarkdown = markdownLines.join('\n')
@@ -741,10 +756,18 @@ async function convertEpub(file) {
 
 // ─── Main Conversion Dispatcher ──────────────────────────────────────
 
-export async function convertFile(file) {
+export async function convertFile(file, options = {}) {
   // Electron uses the official Microsoft MarkItDown Python engine through the preload bridge.
   if (window.markitdown?.isElectron && window.markitdown.convertFile) {
-    const nativeResult = await window.markitdown.convertFile(file)
+    let ocrLang = options?.ocrLang || ''
+    if (!ocrLang) {
+      try {
+        ocrLang = localStorage.getItem('markitdown.desktop.ocrLang') || 'eng'
+      } catch {
+        ocrLang = 'eng'
+      }
+    }
+    const nativeResult = await window.markitdown.convertFile(file, { ocrLang })
     return { ...nativeResult, fileName: file.name, fileSize: file.size, fileType: file.type || '' }
   }
   const ext = file.name.split('.').pop().toLowerCase()

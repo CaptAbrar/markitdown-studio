@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
-import { submitReview } from '../lib/api'
+import { submitReview, trackSeoFunnelEvent } from '../lib/api'
+import { EXTENSION_REVIEW_LINKS } from '../lib/seoConfig'
 
 const MIN_MESSAGE_LEN = 10
 const MAX_MESSAGE_LEN = 2000
@@ -104,12 +105,12 @@ export default function ReviewSection({ compact = false }) {
       >
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-sm border-b border-primary pb-md mb-lg">
           <div>
-            <div className="text-label-caps text-[#FF6B00] mb-xs">[ FEEDBACK &amp; REVIEWS ]</div>
+            <div className="text-label-caps text-[#FF6B00] mb-xs">[ PRODUCT FEEDBACK &amp; REVIEWS ]</div>
             <h2 id="review-section-heading" className="text-headline-md text-primary">
               Leave a Review
             </h2>
             <p className="text-body-md text-secondary mt-xs">
-              Share feedback, feature ideas, or bug reports directly with{' '}
+              <strong>Product Feedback Only (Not an AI prompt box)</strong> — share bugs, rating, or requested formats directly with{' '}
               <a
                 href="mailto:hello@neosparkx.com"
                 className="font-mono text-primary font-bold underline underline-offset-4 hover:text-[#FF6B00] transition-colors"
@@ -292,7 +293,7 @@ export default function ReviewSection({ compact = false }) {
               maxLength={MAX_MESSAGE_LEN}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              placeholder="Tell us what you love, what felt slow, or what format/feature you'd like next..."
+              placeholder="Product Feedback Only (Not an AI prompt box) — share bugs, rating, or requested formats with NeoSparkX."
               disabled={submitting}
               className="w-full border border-primary bg-[#F4F4F0] text-primary px-sm py-sm text-body-md resize-y focus:outline-none focus:bg-white focus:ring-1 focus:ring-primary disabled:opacity-60"
             />
@@ -319,6 +320,65 @@ export default function ReviewSection({ compact = false }) {
             </button>
           </div>
         </form>
+
+        {/* MarkItDown Companion Extension Store Review Bar CTA */}
+        <div className={`border-t border-primary bg-[#F4F4F0] ${compact ? 'mt-md p-sm' : 'mt-lg p-md'} flex flex-col sm:flex-row sm:items-center justify-between gap-sm`}>
+          <div>
+            <div className="text-[11px] font-mono font-bold text-[#FF6B00] tracking-wider uppercase">
+              [ USING MARKITDOWN COMPANION? ]
+            </div>
+            <p className="text-xs font-mono text-secondary mt-0.5">
+              Rate the browser extension on your browser&apos;s web store too:
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-xs">
+            <a
+              href={EXTENSION_REVIEW_LINKS.chrome}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() =>
+                trackSeoFunnelEvent(
+                  'extension_cta_click',
+                  typeof window !== 'undefined' ? window.location.pathname || '/' : '/'
+                )
+              }
+              className="inline-flex items-center gap-1.5 border border-primary bg-white px-2.5 py-1.5 text-[11px] font-mono font-bold text-primary hover:bg-primary hover:text-white transition-colors"
+            >
+              <img src="/chrome.svg" alt="" width="14" height="14" className="w-3.5 h-3.5" />
+              CHROME
+            </a>
+            <a
+              href={EXTENSION_REVIEW_LINKS.firefox}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() =>
+                trackSeoFunnelEvent(
+                  'extension_cta_click',
+                  typeof window !== 'undefined' ? window.location.pathname || '/' : '/'
+                )
+              }
+              className="inline-flex items-center gap-1.5 border border-primary bg-white px-2.5 py-1.5 text-[11px] font-mono font-bold text-primary hover:bg-primary hover:text-white transition-colors"
+            >
+              <img src="/firefox.svg" alt="" width="14" height="14" className="w-3.5 h-3.5" />
+              FIREFOX
+            </a>
+            <a
+              href={EXTENSION_REVIEW_LINKS.edge}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() =>
+                trackSeoFunnelEvent(
+                  'extension_cta_click',
+                  typeof window !== 'undefined' ? window.location.pathname || '/' : '/'
+                )
+              }
+              className="inline-flex items-center gap-1.5 border border-primary bg-white px-2.5 py-1.5 text-[11px] font-mono font-bold text-primary hover:bg-primary hover:text-white transition-colors"
+            >
+              <img src="/edge.svg" alt="" width="14" height="14" className="w-3.5 h-3.5" />
+              EDGE
+            </a>
+          </div>
+        </div>
       </div>
     </section>
   )

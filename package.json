@@ -87,7 +87,11 @@
             "displayName": "Markitdown desktop",
             "backgroundColor": "#F4F4F0",
             "languages": [
-                "en-US"
+                "en-US",
+                "es-ES",
+                "ko-KR",
+                "pt-BR",
+                "id-ID"
             ],
             "minVersion": "10.0.17763.0",
             "maxVersionTested": "10.0.26100.0",

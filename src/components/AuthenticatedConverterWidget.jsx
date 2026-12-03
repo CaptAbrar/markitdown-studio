@@ -21,6 +21,7 @@ export default function AuthenticatedConverterWidget({
   const [converting, setConverting] = useState(false)
   const [error, setError] = useState(null)
   const [fileSizeLimitExceeded, setFileSizeLimitExceeded] = useState(false)
+  const [scannedPdfRequiresOcr, setScannedPdfRequiresOcr] = useState(false)
   const [result, setResult] = useState(null)
   const [copied, setCopied] = useState(false)
 
@@ -31,6 +32,7 @@ export default function AuthenticatedConverterWidget({
     if (!file) return
     setError(null)
     setFileSizeLimitExceeded(false)
+    setScannedPdfRequiresOcr(false)
     setCopied(false)
 
     // Enforce authentication barrier before any real document parsing
@@ -67,6 +69,9 @@ export default function AuthenticatedConverterWidget({
       markConversionCompleted()
       trackSeoFunnelEvent('converter_complete', pathname)
     } catch (err) {
+      if (err?.code === 'SCANNED_PDF_REQUIRES_OCR') {
+        setScannedPdfRequiresOcr(true)
+      }
       setError(err?.message || 'Could not convert this file in the browser.')
     } finally {
       setConverting(false)
@@ -130,12 +135,30 @@ export default function AuthenticatedConverterWidget({
                 .
               </p>
             )}
+            {scannedPdfRequiresOcr && (
+              <div className="mt-2 flex flex-wrap gap-2">
+                <Link
+                  to="/download/windows"
+                  onClick={() => trackSeoFunnelEvent('windows_cta_click', pathname)}
+                  className="inline-block bg-[#FF6B00] text-black font-bold px-2.5 py-1 border border-white hover:bg-white"
+                >
+                  DOWNLOAD WINDOWS DESKTOP (FREE OCR) →
+                </Link>
+                <Link
+                  to="/convert/scanned-pdf-ocr-to-markdown"
+                  className="inline-block underline text-neutral-200 hover:text-white py-1"
+                >
+                  Read Scanned PDF OCR Guide
+                </Link>
+              </div>
+            )}
           </div>
           <button
             type="button"
             onClick={() => {
               setError(null)
               setFileSizeLimitExceeded(false)
+              setScannedPdfRequiresOcr(false)
             }}
             className="text-neutral-300 hover:text-white shrink-0"
             aria-label="Dismiss error"
@@ -156,7 +179,7 @@ export default function AuthenticatedConverterWidget({
           </div>
           <p className="text-sm text-neutral-800 leading-relaxed">
             Sign in or create a free MarkItDown account to unlock browser-local Markdown conversion, LLM
-            export, and 7-day synced history.
+            export, and 4-day synced history.
           </p>
           <div className="flex flex-col gap-2.5">
             <Link
@@ -229,7 +252,7 @@ export default function AuthenticatedConverterWidget({
             </div>
           </div>
           <p className="text-[11px] font-mono text-neutral-600 text-center">
-            Conversion still runs 100% locally in your browser once signed in, with optional 7-day history sync.
+            Conversion still runs 100% locally in your browser once signed in, with optional 4-day history sync.
           </p>
         </div>
       ) : !result ? (
@@ -326,7 +349,7 @@ export default function AuthenticatedConverterWidget({
               Convert another file
             </button>
             <Link to="/history" className="underline text-[#FF6B00] font-bold hover:text-black">
-              View 7-day history →
+              View 4-day history →
             </Link>
           </div>
         </div>

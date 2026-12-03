@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useSEO } from '../hooks/useSEO'
 import { DOWNLOAD_FAQS, EXTENSION_LINKS } from '../lib/seoConfig'
+import { trackSeoFunnelEvent } from '../lib/api'
 import MicrosoftStoreBadge from '../components/MicrosoftStoreBadge'
 
 const DOWNLOAD_URL = EXTENSION_LINKS.windowsInstaller
@@ -31,6 +32,7 @@ export default function DownloadWindowsPage() {
   useSEO()
 
   const triggerDownload = useCallback(() => {
+    trackSeoFunnelEvent('windows_cta_click', '/download/windows')
     const link = document.createElement('a')
     link.href = DOWNLOAD_URL
     link.setAttribute('download', 'MarkItDown Setup 1.1.1.exe')
@@ -109,7 +111,10 @@ export default function DownloadWindowsPage() {
                 <a
                   href={DOWNLOAD_URL}
                   download="MarkItDown Setup 1.1.1.exe"
-                  onClick={() => setDownloadTriggered(true)}
+                  onClick={() => {
+                    trackSeoFunnelEvent('windows_cta_click', '/download/windows')
+                    setDownloadTriggered(true)
+                  }}
                   className="inline-flex items-center justify-center gap-2 border border-black bg-black text-white px-6 py-3 font-bold text-label-caps shadow-[4px_4px_0px_0px_#FF6B00] hover:translate-x-0.5 hover:translate-y-0.5 transition-transform"
                 >
                   <span className="material-symbols-outlined text-[18px]">download</span>

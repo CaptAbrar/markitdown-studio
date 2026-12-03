@@ -554,14 +554,14 @@ export const DOC_SECTIONS = {
     id: 'getting-started',
     path: '/docs',
     label: 'GETTING STARTED',
-    title: 'Documentation — Getting Started with MarkItDown',
+    title: 'MarkItDown Documentation & Setup Guide',
     description:
-      'Learn how to convert PDF, DOCX, PPTX, XLSX, CSV, JSON, XML, HTML, and EPUB files into clean Markdown locally in your browser or with the Windows desktop app.',
+      'Official MarkItDown documentation and setup guide. Learn how to configure local browser conversion, Windows Desktop OCR, and the Companion browser extension.',
     keywords:
-      'markitdown documentation, getting started markitdown, local document converter guide, markdown converter tutorial',
-    h1: 'Getting Started with MarkItDown',
+      'markitdown documentation, markitdown setup guide, local document converter docs, markdown converter tutorial',
+    h1: 'MarkItDown Documentation & Setup Guide',
     summary:
-      'MarkItDown converts PDF, DOCX, PPTX, XLSX, CSV, JSON, XML, HTML, TXT, and EPUB files into clean, structured Markdown 100% locally in your browser with a 16 MB client-side limit per file. For ZIP, Outlook MSG, local image OCR, and audio, install the Windows Desktop companion.',
+      'Technical documentation for MarkItDown Online, the Windows Desktop companion, and browser extensions. Looking to convert files right now? Launch the MarkItDown Online Browser Converter on the homepage.',
   },
   'supported-formats': {
     id: 'supported-formats',
@@ -608,12 +608,12 @@ export const DOC_SECTIONS = {
     label: 'SECURITY',
     title: 'Security & Privacy Architecture — Zero-Upload Local Processing',
     description:
-      'How MarkItDown keeps your documents private: 100% local browser and desktop parsing, Clerk authentication, private Cloudflare R2 history with 7-day retention, and strict CORS.',
+      'How MarkItDown keeps your documents private: 100% local browser and desktop parsing, Clerk authentication, private Cloudflare R2 history with 4-day retention, and strict CORS.',
     keywords:
       'markitdown security, private document converter, zero upload markdown, local browser file processing',
     h1: 'Security & Local-First Privacy Architecture',
     summary:
-      'All source file conversion runs locally in your browser or Windows desktop app so raw documents never leave your device. Optional synced Markdown history uses Clerk authentication and private per-user Cloudflare R2 storage with 7-day retention.',
+      'All source file conversion runs locally in your browser or Windows desktop app so raw documents never leave your device. Optional synced Markdown history uses Clerk authentication and private per-user Cloudflare R2 storage with 4-day retention.',
   },
   extensions: {
     id: 'extensions',
@@ -694,6 +694,9 @@ export const AI_CHAT_EXPORT_FAQS = [
 export const REDIRECT_ROUTES = {
   '/download': '/download/windows',
   '/docs/getting-started': '/docs',
+  '/convert': '/resources',
+  '/guides': '/resources',
+  '/compare': '/resources',
 }
 
 export const NOINDEX_ROUTE_META = {
@@ -950,13 +953,13 @@ export function getRouteSEO(rawPathname = '/') {
 
   // 1. Homepage
   if (pathname === '/') {
-    const title = 'Document to Markdown Converter — PDF, DOCX, PPTX, XLSX & More'
-    const fullTitle = `${SITE_NAME} | ${title}`
+    const title = 'MarkItDown Online — Local Document to Markdown Converter'
+    const fullTitle = `${title} | NeoSparkX`
     const description =
-      'Convert PDF, Word (DOCX), PowerPoint (PPTX), Excel (XLSX), CSV, EPUB, and HTML files to clean LLM-ready Markdown 100% locally in your browser. Zero uploads, plus Windows Desktop OCR app and Chrome/Firefox/Edge extension.'
+      'MarkItDown Online by NeoSparkX converts PDF, DOCX, PPTX, XLSX, CSV, EPUB, and HTML to clean LLM-ready Markdown 100% locally in your browser. Zero uploads, plus Windows Desktop OCR and Chrome/Firefox/Edge extension.'
     const preRenderHtml = buildPreRenderShell(`
-      <h1>Document to Markdown Converter — Stop Hitting Claude &amp; ChatGPT Limits</h1>
-      <p><strong>Raw files waste your AI message limits on hidden formatting.</strong> MarkItDown converts PDF, DOCX, PPTX, XLSX, CSV, JSON, XML, HTML, TXT, and EPUB files into clean, structured Markdown 100% locally in your browser so you can chat up to 14x longer with zero file uploads.</p>
+      <h1>MarkItDown Online — Local Document to Markdown Converter</h1>
+      <p><strong>Stop hitting Claude &amp; ChatGPT&apos;s message limits.</strong> MarkItDown Online by NeoSparkX converts PDF, DOCX, PPTX, XLSX, CSV, JSON, XML, HTML, TXT, and EPUB files into clean, structured Markdown 100% locally in your browser so you can chat up to 14x longer with zero file uploads.</p>
       <section>
         <h2>Free Browser-Local Document Converters</h2>
         <ul>
@@ -1275,7 +1278,7 @@ export function getRouteSEO(rawPathname = '/') {
       <nav aria-label="Breadcrumb"><a href="/">Home</a> / <span>Privacy Policy</span></nav>
       <h1>Privacy Policy</h1>
       <p>Last updated: June 2, 2026. When you use MarkItDown, provided by NeoSparkX Software Agency, your files are processed locally inside your web browser or Windows desktop app. We do not upload, store, or transmit your raw source files to external conversion servers.</p>
-      <p>Optional synced conversion history uses Clerk authentication and private Cloudflare R2 storage with automatic 7-day retention. Contact support@neosparkx.com with any questions.</p>
+      <p>Optional synced conversion history uses Clerk authentication and private Cloudflare R2 storage with automatic 4-day retention. Contact support@neosparkx.com with any questions.</p>
     `)
     return {
       status: 200,

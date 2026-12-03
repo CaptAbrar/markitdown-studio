@@ -17,7 +17,7 @@ function conversionCommand() {
   if (app.isPackaged && existsSync(bundled)) return { command: process.platform === 'win32' ? 'python.exe' : 'python3', args: [bundled] }
   return { command: process.platform === 'win32' ? 'python' : 'python3', args: [path.join(__dirname, '..', 'python', 'markitdown_worker.py')] }
 }
-function conversionEnvironment() {
+function conversionEnvironment(ocrLang) {
   const env = { ...process.env }
   const runtimeRoot = conversionRuntimeRoot()
   const tesseractDir = path.join(runtimeRoot, 'tesseract')
@@ -31,6 +31,9 @@ function conversionEnvironment() {
     pathParts.push(tesseractDir)
   }
   if (existsSync(tessdataDir)) env.TESSDATA_PREFIX = tessdataDir
+  if (typeof ocrLang === 'string' && /^[a-z]{3}(\+[a-z]{3})*$/i.test(ocrLang.trim())) {
+    env.TESSERACT_LANG = ocrLang.trim().toLowerCase()
+  }
   if (existsSync(ffmpegBin)) pathParts.push(ffmpegBin)
   if (pathParts.length) env.PATH = [...pathParts, env.PATH || ''].join(path.delimiter)
 
@@ -60,12 +63,30 @@ if (!process.windowsStore) {
 }
 if (!app.requestSingleInstanceLock()) app.quit(); else { app.on('second-instance', (_event, commandLine) => handleProtocol(commandLine.find((arg) => arg.startsWith(`${PROTOCOL}://`)))); app.whenReady().then(() => { createWindow(); handleProtocol(process.argv.find((arg) => arg.startsWith(`${PROTOCOL}://`))) }) }
 app.on('open-url', (event, url) => { event.preventDefault(); handleProtocol(url) })
+function openUrlInStandardBrowser(targetUrl) {
+  if (process.platform === 'win32') {
+    try {
+      // Launching via explorer.exe delegates URL activation to the user's non-elevated Windows shell,
+      // preventing an elevated Electron process from opening a separate elevated/protected browser profile.
+      const child = spawn('explorer.exe', [targetUrl], {
+        detached: true,
+        stdio: 'ignore',
+        windowsHide: true,
+      })
+      child.unref()
+      return Promise.resolve()
+    } catch {
+      return shell.openExternal(targetUrl)
+    }
+  }
+  return shell.openExternal(targetUrl)
+}
 ipcMain.handle('open-external', (_event, url) => {
   if (typeof url !== 'string') throw new Error('Invalid external URL')
   const parsed = new URL(url)
   if (parsed.protocol !== 'https:' || parsed.hostname !== 'markitdown.neosparkx.com') throw new Error('External navigation is restricted to the MarkItDown login site')
-  return shell.openExternal(parsed.toString())
+  return openUrlInStandardBrowser(parsed.toString())
 })
 ipcMain.handle('show-open-dialog', async () => { const result = await dialog.showOpenDialog(mainWindow, { properties: ['openFile', 'multiSelections'] }); return result.canceled ? [] : result.filePaths })
-ipcMain.handle('convert-file', async (_event, filePath) => { if (typeof filePath !== 'string' || !path.isAbsolute(filePath)) throw new Error('Invalid file path'); const worker = conversionCommand(); return new Promise((resolve, reject) => { const child = spawn(worker.command, [...worker.args, filePath], { windowsHide: true, env: conversionEnvironment() }); let stdout = ''; let stderr = ''; child.stdout.on('data', (chunk) => { stdout += chunk }); child.stderr.on('data', (chunk) => { stderr += chunk }); child.on('error', (error) => reject(new Error(`Could not start the bundled MarkItDown engine. ${error.message}`))); child.on('close', (code) => { if (code !== 0) return reject(new Error(stderr.trim() || `MarkItDown exited with code ${code}`)); try { resolve(JSON.parse(stdout)) } catch { reject(new Error('MarkItDown returned invalid output')) } }) }) })
+ipcMain.handle('convert-file', async (_event, filePath, options = {}) => { if (typeof filePath !== 'string' || !path.isAbsolute(filePath)) throw new Error('Invalid file path'); const worker = conversionCommand(); const ocrLang = typeof options?.ocrLang === 'string' ? options.ocrLang : ''; return new Promise((resolve, reject) => { const child = spawn(worker.command, [...worker.args, filePath], { windowsHide: true, env: conversionEnvironment(ocrLang) }); let stdout = ''; let stderr = ''; child.stdout.on('data', (chunk) => { stdout += chunk }); child.stderr.on('data', (chunk) => { stderr += chunk }); child.on('error', (error) => reject(new Error(`Could not start the bundled MarkItDown engine. ${error.message}`))); child.on('close', (code) => { if (code !== 0) return reject(new Error(stderr.trim() || `MarkItDown exited with code ${code}`)); try { resolve(JSON.parse(stdout)) } catch { reject(new Error('MarkItDown returned invalid output')) } }) }) })
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit() })

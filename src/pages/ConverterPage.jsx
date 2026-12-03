@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import DropZone from '../components/DropZone'
 import ProcessingLoader from '../components/ProcessingLoader'
 import CodeViewer from '../components/CodeViewer'
@@ -10,6 +11,72 @@ import { downloadMarkdown, formatFileSize, downloadAllAsZip } from '../lib/utils
 import { useSEO } from '../hooks/useSEO'
 import { isDesktopEngine } from '../lib/supportedFormats'
 import { EXTENSION_LINKS, openMicrosoftStore } from '../lib/seoConfig'
+import { trackSeoFunnelEvent } from '../lib/api'
+
+const DESKTOP_UI_LABELS = {
+  en: {
+    readyTag: 'DESKTOP ENGINE READY',
+    readyTitle: 'Everything needed is bundled with the Windows app',
+    readyNote: 'No Python, Tesseract, or FFmpeg setup needed. Raw files stay on this machine.',
+    uiLangLabel: 'UI LANGUAGE',
+    ocrLangLabel: 'TESSERACT OCR LANGUAGE',
+    ocrHelp: 'Default bundle includes English (eng). For Spanish/Korean/Portuguese/Indonesian OCR, place <lang>.traineddata in resources/tesseract/tessdata.',
+    step1: 'Step 1: Select file',
+    step2: 'Step 2: Click CONVERT TO MARKDOWN',
+  },
+  es: {
+    readyTag: 'MOTOR DE ESCRITORIO LISTO',
+    readyTitle: 'Todo lo necesario viene incluido en la app de Windows',
+    readyNote: 'Sin instalar Python, Tesseract ni FFmpeg. Tus archivos permanecen locales.',
+    uiLangLabel: 'IDIOMA DE INTERFAZ',
+    ocrLangLabel: 'IDIOMA OCR (TESSERACT)',
+    ocrHelp: 'Incluye inglés (eng). Para OCR en español (spa), coloca spa.traineddata en resources/tesseract/tessdata.',
+    step1: 'Paso 1: Selecciona un archivo',
+    step2: 'Paso 2: Haz clic en CONVERT TO MARKDOWN',
+  },
+  ko: {
+    readyTag: '데스크톱 엔진 준비됨',
+    readyTitle: 'Windows 앱에 모든 변환 엔진이 내장되어 있습니다',
+    readyNote: 'Python, Tesseract, FFmpeg 별도 설치 불필요. 원본 파일은 PC에 로컬 유지됩니다.',
+    uiLangLabel: 'UI 언어',
+    ocrLangLabel: 'TESSERACT OCR 언어',
+    ocrHelp: '기본 번들은 영어(eng) 포함. 한국어 OCR(kor)은 kor.traineddata를 resources/tesseract/tessdata에 추가하세요.',
+    step1: '1단계: 파일 선택',
+    step2: '2단계: CONVERT TO MARKDOWN 클릭',
+  },
+  pt: {
+    readyTag: 'MOTOR DESKTOP PRONTO',
+    readyTitle: 'Tudo o que você precisa já vem integrado no app Windows',
+    readyNote: 'Sem instalar Python, Tesseract ou FFmpeg. Seus arquivos ficam 100% locais.',
+    uiLangLabel: 'IDIOMA DA INTERFACE',
+    ocrLangLabel: 'IDIOMA OCR (TESSERACT)',
+    ocrHelp: 'Inclui inglês (eng). Para OCR em português (por), adicione por.traineddata em resources/tesseract/tessdata.',
+    step1: 'Passo 1: Selecione o arquivo',
+    step2: 'Passo 2: Clique em CONVERT TO MARKDOWN',
+  },
+  id: {
+    readyTag: 'MESIN DESKTOP SIAP',
+    readyTitle: 'Semua kebutuhan sudah dibundel di aplikasi Windows',
+    readyNote: 'Tanpa install Python, Tesseract, atau FFmpeg. File asli tetap lokal di PC Anda.',
+    uiLangLabel: 'BAHASA ANTARMUKA',
+    ocrLangLabel: 'BAHASA OCR (TESSERACT)',
+    ocrHelp: 'Bawaan menyertakan Inggris (eng). Untuk OCR Indonesia (ind), simpan ind.traineddata di resources/tesseract/tessdata.',
+    step1: 'Langkah 1: Pilih file',
+    step2: 'Langkah 2: Klik CONVERT TO MARKDOWN',
+  },
+}
+
+const OCR_LANG_OPTIONS = [
+  { value: 'eng', label: 'English (eng — bundled)' },
+  { value: 'spa', label: 'Spanish (spa)' },
+  { value: 'kor', label: 'Korean (kor)' },
+  { value: 'por', label: 'Portuguese (por)' },
+  { value: 'ind', label: 'Indonesian (ind)' },
+  { value: 'eng+spa', label: 'English + Spanish (eng+spa)' },
+  { value: 'eng+kor', label: 'English + Korean (eng+kor)' },
+  { value: 'eng+por', label: 'English + Portuguese (eng+por)' },
+  { value: 'eng+ind', label: 'English + Indonesian (eng+ind)' },
+]
 
 export default function ConverterPage() {
   useSEO({
@@ -23,6 +90,7 @@ export default function ConverterPage() {
     results,
     error,
     fileSizeLimitExceeded,
+    scannedPdfRequiresOcr,
     uploadSuccess,
     processingStatus,
     processedCount,
@@ -36,7 +104,40 @@ export default function ConverterPage() {
   } = useFileConverter()
 
   const [selectedResultIndex, setSelectedResultIndex] = useState(0)
+  const [desktopUiLang, setDesktopUiLang] = useState(() => {
+    try {
+      return localStorage.getItem('markitdown.desktop.uiLang') || 'en'
+    } catch {
+      return 'en'
+    }
+  })
+  const [desktopOcrLang, setDesktopOcrLang] = useState(() => {
+    try {
+      return localStorage.getItem('markitdown.desktop.ocrLang') || 'eng'
+    } catch {
+      return 'eng'
+    }
+  })
   const isDesktop = isDesktopEngine()
+  const uiCopy = DESKTOP_UI_LABELS[desktopUiLang] || DESKTOP_UI_LABELS.en
+
+  const handleUiLangChange = (lang) => {
+    setDesktopUiLang(lang)
+    try {
+      localStorage.setItem('markitdown.desktop.uiLang', lang)
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  const handleOcrLangChange = (lang) => {
+    setDesktopOcrLang(lang)
+    try {
+      localStorage.setItem('markitdown.desktop.ocrLang', lang)
+    } catch {
+      // Ignore storage errors
+    }
+  }
   const pageClassName = isDesktop
     ? 'flex-grow w-full'
     : 'flex-grow w-full max-w-[1024px] mx-auto px-md py-xl md:py-xxl'
@@ -188,7 +289,13 @@ export default function ConverterPage() {
       </header>
 
       {isDesktop && (
-        <DesktopSetupGuide />
+        <DesktopSetupGuide
+          uiCopy={uiCopy}
+          uiLang={desktopUiLang}
+          ocrLang={desktopOcrLang}
+          onUiLangChange={handleUiLangChange}
+          onOcrLangChange={handleOcrLangChange}
+        />
       )}
 
       {/* Upload Success Snackbar */}
@@ -243,6 +350,23 @@ export default function ConverterPage() {
                 .
               </p>
             )}
+            {scannedPdfRequiresOcr && !isDesktop && (
+              <div className="mt-sm flex flex-wrap items-center gap-sm">
+                <Link
+                  to="/download/windows"
+                  onClick={() => trackSeoFunnelEvent('windows_cta_click', '/')}
+                  className="inline-block bg-[#FF6B00] text-black border border-white px-sm py-xs text-label-caps font-bold hover:bg-white transition-colors"
+                >
+                  GET WINDOWS DESKTOP (OFFLINE TESSERACT OCR) →
+                </Link>
+                <Link
+                  to="/convert/scanned-pdf-ocr-to-markdown"
+                  className="underline underline-offset-4 text-xs font-mono text-on-primary hover:opacity-80"
+                >
+                  How scanned PDF OCR works
+                </Link>
+              </div>
+            )}
           </div>
           <button
             onClick={dismissError}
@@ -287,15 +411,36 @@ export default function ConverterPage() {
       )}
 
       {/* Action Area */}
-      <section className={`${isDesktop ? 'border-t border-primary p-md' : 'mt-lg'} flex justify-end`}>
+      <section className={`${isDesktop ? 'border-t border-primary p-md' : 'mt-lg'} flex flex-col sm:flex-row sm:items-center justify-between gap-md`}>
+        <div className="flex flex-wrap items-center gap-xs text-xs font-mono">
+          <span
+            className={`px-2 py-1 border border-primary font-bold ${
+              state === 'file-selected' && files.length > 0
+                ? 'bg-green-100 text-green-900'
+                : 'bg-[#FF6B00] text-black'
+            }`}
+          >
+            {uiCopy.step1}
+          </span>
+          <span className="text-secondary font-bold">→</span>
+          <span
+            className={`px-2 py-1 border border-primary font-bold ${
+              state === 'file-selected' && files.length > 0
+                ? 'bg-[#FF6B00] text-black'
+                : 'bg-[#F4F4F0] text-secondary'
+            }`}
+          >
+            {uiCopy.step2}
+          </span>
+        </div>
         <button
           onClick={convert}
           disabled={state !== 'file-selected' || files.length === 0}
           className={`
-            bg-primary text-white text-label-caps px-xl py-md transition-opacity duration-200
+            text-label-caps px-xl py-md border-2 border-primary transition-all duration-200
             ${(state === 'file-selected' && files.length > 0)
-              ? 'opacity-100 cursor-pointer hover:bg-surface-tint'
-              : 'opacity-30 cursor-not-allowed'
+              ? 'bg-primary text-white opacity-100 cursor-pointer shadow-[4px_4px_0px_0px_#FF6B00] hover:bg-[#FF6B00] hover:text-black'
+              : 'bg-primary text-white opacity-30 cursor-not-allowed'
             }
           `}
           id="convert-btn"
@@ -303,13 +448,11 @@ export default function ConverterPage() {
           CONVERT {files.length > 0 ? `${files.length} FILE${files.length > 1 ? 'S' : ''} ` : ''}TO MARKDOWN
         </button>
       </section>
-
-      <ReviewSection compact={isDesktop} />
     </main>
   )
 }
 
-function DesktopSetupGuide() {
+function DesktopSetupGuide({ uiCopy, uiLang, ocrLang, onUiLangChange, onOcrLangChange }) {
   const setupItems = [
     {
       icon: 'deployed_code',
@@ -335,10 +478,10 @@ function DesktopSetupGuide() {
     <section className="border-b border-primary bg-[#F4F4F0]">
       <div className="border-b border-primary p-md flex flex-col md:flex-row md:items-center md:justify-between gap-sm">
         <div>
-          <div className="text-label-caps text-secondary mb-xs">DESKTOP ENGINE READY</div>
-          <h2 className="text-headline-md text-primary">Everything needed is bundled with the Windows app</h2>
+          <div className="text-label-caps text-secondary mb-xs">{uiCopy.readyTag}</div>
+          <h2 className="text-headline-md text-primary">{uiCopy.readyTitle}</h2>
         </div>
-        <div className="text-code-sm text-secondary">No Python, Tesseract, or FFmpeg setup needed. Raw files stay on this machine.</div>
+        <div className="text-code-sm text-secondary">{uiCopy.readyNote}</div>
       </div>
 
       <div className="grid md:grid-cols-3 border-b border-primary">
@@ -352,6 +495,44 @@ function DesktopSetupGuide() {
             <p className="text-body-md text-secondary mb-md">{item.body}</p>
           </div>
         ))}
+      </div>
+
+      <div className="p-md grid md:grid-cols-2 gap-md border-b border-primary bg-white">
+        <div>
+          <label htmlFor="desktop-ui-lang" className="text-label-caps text-secondary block mb-xs">
+            {uiCopy.uiLangLabel}
+          </label>
+          <select
+            id="desktop-ui-lang"
+            value={uiLang}
+            onChange={(e) => onUiLangChange(e.target.value)}
+            className="w-full border border-primary bg-[#F4F4F0] px-sm py-xs text-xs font-mono text-primary focus:outline-none focus:bg-white"
+          >
+            <option value="en">English (en-US)</option>
+            <option value="es">Español (es-ES)</option>
+            <option value="ko">한국어 (ko-KR)</option>
+            <option value="pt">Português (pt-BR)</option>
+            <option value="id">Bahasa Indonesia (id-ID)</option>
+          </select>
+        </div>
+        <div>
+          <label htmlFor="desktop-ocr-lang" className="text-label-caps text-secondary block mb-xs">
+            {uiCopy.ocrLangLabel}
+          </label>
+          <select
+            id="desktop-ocr-lang"
+            value={ocrLang}
+            onChange={(e) => onOcrLangChange(e.target.value)}
+            className="w-full border border-primary bg-[#F4F4F0] px-sm py-xs text-xs font-mono text-primary focus:outline-none focus:bg-white"
+          >
+            {OCR_LANG_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+          <p className="text-[11px] font-mono text-secondary mt-xs">{uiCopy.ocrHelp}</p>
+        </div>
       </div>
 
       <div className="p-md grid md:grid-cols-2 gap-md">

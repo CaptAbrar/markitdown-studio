@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { gsap } from 'gsap';
 import { useSEO } from '../hooks/useSEO';
 import { FORMAT_PAGE_LIST, HOME_FAQS } from '../lib/seoConfig';
+import { trackSeoFunnelEvent } from '../lib/api';
 import MicrosoftStoreBadge from '../components/MicrosoftStoreBadge';
 
 const desktopFormats = ['PDF', 'DOCX', 'PPTX', 'XLSX/XLS', 'CSV', 'JSON', 'XML', 'HTML', 'TXT/MD', 'EPUB', 'ZIP', 'Outlook MSG', 'Images', 'Audio'];
@@ -442,22 +443,23 @@ export default function LandingPage() {
               </div>
               
               <h1 className="text-display-lg font-bold text-left">
-                Stop hitting Claude & ChatGPT's message limits.
+                MarkItDown Online — Local Document to Markdown Converter.
               </h1>
               
               <h2 className="text-headline-lg text-neutral-600 text-left leading-tight">
-                Free Local Document to Markdown Converter — Make Your Files AI-Ready.
+                Stop hitting Claude &amp; ChatGPT&apos;s message limits — Make Your Files AI-Ready.
               </h2>
               
               <p className="text-body-lg text-left leading-relaxed text-neutral-800">
                 <strong>Raw files waste your AI limits on hidden formatting.</strong><br />
-                We instantly clean your documents so you can <strong>chat 14x longer</strong> and get faster answers.
+                MarkItDown by NeoSparkX instantly cleans your documents locally in your browser so you can <strong>chat 14x longer</strong> and get faster answers.
               </p>
 
               <div className="flex flex-col sm:flex-row gap-4 pt-2">
                 <Link
                   to="/download/windows"
                   state={{ autoDownload: true }}
+                  onClick={() => trackSeoFunnelEvent('windows_cta_click', '/')}
                   className="inline-flex items-center justify-center gap-3 border border-black bg-black text-white px-5 py-3 font-bold text-label-caps shadow-[4px_4px_0px_0px_#FF6B00] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[2px_2px_0px_0px_#FF6B00] transition-all duration-150"
                 >
                   <span className="material-symbols-outlined text-base">download</span>
@@ -567,13 +569,13 @@ export default function LandingPage() {
                     </p>
                     <div className="flex flex-col gap-2.5">
                       <Link
-                        to="/login"
+                        to="/login?redirect=%2F"
                         className="w-full text-center py-2.5 bg-black text-white border border-black text-label-caps hover:bg-[#FF6B00] hover:text-black transition-colors"
                       >
                         SIGN IN TO CONVERT FILE →
                       </Link>
                       <Link
-                        to="/login?mode=signup"
+                        to="/login?mode=signup&redirect=%2F"
                         className="w-full text-center py-2.5 bg-white text-black border border-black text-label-caps hover:bg-black hover:text-white transition-colors"
                       >
                         CREATE FREE ACCOUNT
@@ -789,7 +791,7 @@ export default function LandingPage() {
             
             <div className="flex flex-col gap-5 mt-8 extension-buttons w-full max-w-sm">
               
-              <a href="https://addons.mozilla.org/en-US/firefox/addon/markitdown/" target="_blank" rel="noreferrer" className="relative block group">
+              <a href="https://addons.mozilla.org/en-US/firefox/addon/markitdown/" target="_blank" rel="noreferrer" onClick={() => trackSeoFunnelEvent('extension_cta_click', '/')} className="relative block group">
                 <div className="absolute inset-0 bg-[#FF7139] translate-x-1 translate-y-1 transition-transform group-hover:translate-x-2 group-hover:translate-y-2"></div>
                 <div className="relative border-2 border-black bg-white flex items-stretch hover:-translate-x-0.5 hover:-translate-y-0.5 transition-transform">
                   <div className="bg-[#F4F4F0] border-r-2 border-black p-3 flex items-center justify-center group-hover:bg-[#FF7139] transition-colors">
@@ -805,7 +807,7 @@ export default function LandingPage() {
                 </div>
               </a>
 
-              <a href="https://chromewebstore.google.com/detail/markitdown-companion/ieefjgpkigjbojkmgffpkhcglampfgcp" target="_blank" rel="noreferrer" className="relative block group">
+              <a href="https://chromewebstore.google.com/detail/markitdown-companion/ieefjgpkigjbojkmgffpkhcglampfgcp" target="_blank" rel="noreferrer" onClick={() => trackSeoFunnelEvent('extension_cta_click', '/')} className="relative block group">
                 <div className="absolute inset-0 bg-[#FBBC04] translate-x-1 translate-y-1 transition-transform group-hover:translate-x-2 group-hover:translate-y-2"></div>
                 <div className="relative border-2 border-black bg-white flex items-stretch hover:-translate-x-0.5 hover:-translate-y-0.5 transition-transform">
                   <div className="bg-[#F4F4F0] border-r-2 border-black p-3 flex items-center justify-center group-hover:bg-[#FBBC04] transition-colors">
@@ -821,7 +823,7 @@ export default function LandingPage() {
                 </div>
               </a>
 
-              <a href="https://microsoftedge.microsoft.com/addons/detail/markitdown-companion/floejnplkjppenoagkdekfhgnjbepooh" target="_blank" rel="noreferrer" className="relative block group">
+              <a href="https://microsoftedge.microsoft.com/addons/detail/markitdown-companion/floejnplkjppenoagkdekfhgnjbepooh" target="_blank" rel="noreferrer" onClick={() => trackSeoFunnelEvent('extension_cta_click', '/')} className="relative block group">
                 <div className="absolute inset-0 bg-[#0078D7] translate-x-1 translate-y-1 transition-transform group-hover:translate-x-2 group-hover:translate-y-2"></div>
                 <div className="relative border-2 border-black bg-white flex items-stretch hover:-translate-x-0.5 hover:-translate-y-0.5 transition-transform">
                   <div className="bg-[#F4F4F0] border-r-2 border-black p-3 flex items-center justify-center group-hover:bg-[#0078D7] transition-colors">
@@ -839,6 +841,7 @@ export default function LandingPage() {
 
               <Link
                 to="/ai-chat-export"
+                onClick={() => trackSeoFunnelEvent('extension_cta_click', '/')}
                 className="inline-flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider underline text-black hover:text-[#FF6B00]"
               >
                 Explore all AI Chat Export &amp; Live Token Tracker features →
@@ -900,6 +903,7 @@ export default function LandingPage() {
               <Link
                 to="/download/windows"
                 state={{ autoDownload: true }}
+                onClick={() => trackSeoFunnelEvent('windows_cta_click', '/')}
                 className="desktop-feature-cta inline-flex items-center justify-center gap-3 border border-black bg-black text-white px-5 py-3 font-bold text-label-caps shadow-[4px_4px_0px_0px_#0A66FF] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[2px_2px_0px_0px_#0A66FF] transition-all duration-150"
               >
                 <span className="material-symbols-outlined text-base">download</span>
@@ -1432,7 +1436,7 @@ Clean Tokens  :  3,100
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
             <div className="space-y-3">
               <div className="text-label-caps inline-block border border-black px-3 py-1 bg-[#F4F4F0]">
-                [ ZERO-LOGIN BROWSER TOOLS ]
+                [ 100% LOCAL IN BROWSER · FREE ACCOUNT SYNC ]
               </div>
               <h2 className="text-display-lg font-bold text-black">
                 Dedicated Converters by Format

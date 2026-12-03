@@ -1,7 +1,7 @@
 import { useState, useCallback } from 'react'
 import { convertFile } from '../lib/converter'
 import { formatFileSize, validateFile } from '../lib/utils'
-import { saveConversion } from '../lib/api'
+import { saveConversion, trackSeoFunnelEvent } from '../lib/api'
 import { markConversionCompleted } from '../lib/extensionReviewPrompt'
 import { useAuth } from './useAuth'
 
@@ -16,6 +16,7 @@ export function useFileConverter() {
   const [results, setResults] = useState([])
   const [error, setError] = useState(null)
   const [fileSizeLimitExceeded, setFileSizeLimitExceeded] = useState(false)
+  const [scannedPdfRequiresOcr, setScannedPdfRequiresOcr] = useState(false)
   const [uploadSuccess, setUploadSuccess] = useState(null)
 
   // Progress tracking
@@ -86,12 +87,14 @@ export function useFileConverter() {
     setState('processing')
     setError(null)
     setFileSizeLimitExceeded(false)
+    setScannedPdfRequiresOcr(false)
     setUploadSuccess(null)
     setProcessedCount(0)
     setResults([])
 
     const batchResults = []
     const batchErrors = []
+    let hasScannedPdfOcrError = false
 
     for (let i = 0; i < files.length; i++) {
       const currentFile = files[i]
@@ -111,6 +114,9 @@ export function useFileConverter() {
         }
       } catch (err) {
         console.error(`Failed to convert ${currentFile.name}:`, err)
+        if (err?.code === 'SCANNED_PDF_REQUIRES_OCR') {
+          hasScannedPdfOcrError = true
+        }
         batchErrors.push(`${currentFile.name}: ${err.message || 'Conversion failed'}`)
         batchResults.push({
           fileName: currentFile.name,
@@ -121,10 +127,15 @@ export function useFileConverter() {
       setProcessedCount(i + 1)
     }
 
+    setScannedPdfRequiresOcr(hasScannedPdfOcrError)
     setResults(batchResults)
 
     if (batchResults.some((item) => !item.error)) {
       markConversionCompleted()
+      trackSeoFunnelEvent(
+        'converter_complete',
+        typeof window !== 'undefined' ? window.location.pathname || '/' : '/'
+      )
     }
 
     if (batchErrors.length > 0 && batchErrors.length === files.length) {
@@ -143,6 +154,7 @@ export function useFileConverter() {
     setResults([])
     setError(null)
     setFileSizeLimitExceeded(false)
+    setScannedPdfRequiresOcr(false)
     setUploadSuccess(null)
     setProcessingStatus('')
     setProcessedCount(0)
@@ -152,6 +164,7 @@ export function useFileConverter() {
   const dismissError = useCallback(() => {
     setError(null)
     setFileSizeLimitExceeded(false)
+    setScannedPdfRequiresOcr(false)
     setState(files.length > 0 ? (results.length > 0 ? 'result' : 'file-selected') : 'idle')
   }, [files, results])
 
@@ -165,6 +178,7 @@ export function useFileConverter() {
     results,
     error,
     fileSizeLimitExceeded,
+    scannedPdfRequiresOcr,
     uploadSuccess,
     processingStatus,
     processedCount,

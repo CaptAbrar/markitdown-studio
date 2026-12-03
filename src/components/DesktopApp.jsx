@@ -48,6 +48,24 @@ function DesktopLogin() {
   const { completeDesktopSignIn, signOut } = useAuth()
   const [status, setStatus] = useState('idle')
   const [error, setError] = useState('')
+  const [activeLoginUrl, setActiveLoginUrl] = useState('')
+  const [copiedUrl, setCopiedUrl] = useState(false)
+  const [showManualFallback, setShowManualFallback] = useState(false)
+  const [manualCallbackUrl, setManualCallbackUrl] = useState('')
+
+  const processCallbackUrl = async (callbackUrl) => {
+    setStatus('checking')
+    setError('')
+    try {
+      const { token } = readCallback(callbackUrl.trim())
+      await completeDesktopSignIn(token)
+      sessionStorage.removeItem(AUTH_STATE_KEY)
+      setStatus('success')
+    } catch (callbackError) {
+      setStatus('waiting')
+      setError(callbackError.message || 'Sign-in could not be verified')
+    }
+  }
 
   useEffect(() => {
     const removeListener = window.markitdown.onAuthCallback(async (callbackUrl) => {
@@ -71,14 +89,34 @@ function DesktopLogin() {
   const startLogin = async () => {
     try {
       setError('')
+      setCopiedUrl(false)
       const state = createState()
+      const loginUrl = `${LOGIN_URL}?desktop=1&state=${encodeURIComponent(state)}`
+      setActiveLoginUrl(loginUrl)
       setStatus('waiting')
-      await window.markitdown.openExternal(`${LOGIN_URL}?desktop=1&state=${encodeURIComponent(state)}`)
+      await window.markitdown.openExternal(loginUrl)
     } catch (startError) {
       sessionStorage.removeItem(AUTH_STATE_KEY)
       setStatus('error')
       setError(startError.message || 'Could not open the browser login page')
     }
+  }
+
+  const copyLoginUrl = async () => {
+    if (!activeLoginUrl) return
+    try {
+      await navigator.clipboard.writeText(activeLoginUrl)
+      setCopiedUrl(true)
+      setTimeout(() => setCopiedUrl(false), 2500)
+    } catch {
+      setError('Could not access clipboard. You can still click Continue in Browser.')
+    }
+  }
+
+  const submitManualCallback = async (e) => {
+    e.preventDefault()
+    if (!manualCallbackUrl.trim()) return
+    await processCallbackUrl(manualCallbackUrl)
   }
 
   return (
@@ -119,12 +157,58 @@ function DesktopLogin() {
                 LOGIN CONFIRMED. OPENING WORKSPACE...
               </div>
             ) : (
-              <button
-                onClick={startLogin}
-                className="w-full bg-primary text-on-primary border-2 border-primary px-lg py-md text-label-caps hover:bg-transparent hover:text-primary transition-colors"
-              >
-                {status === 'waiting' ? 'WAITING FOR BROWSER...' : 'CONTINUE IN BROWSER'}
-              </button>
+              <div className="space-y-sm">
+                <button
+                  onClick={startLogin}
+                  className="w-full bg-primary text-on-primary border-2 border-primary px-lg py-md text-label-caps hover:bg-transparent hover:text-primary transition-colors cursor-pointer"
+                >
+                  {status === 'waiting' ? 'REOPEN BROWSER LOGIN' : 'CONTINUE IN BROWSER'}
+                </button>
+                {status === 'waiting' && activeLoginUrl && (
+                  <div className="border border-primary bg-white p-md space-y-sm">
+                    <p className="text-xs font-mono text-secondary">
+                      Wrong browser profile or Windows blocked the redirect? Copy the login link into your preferred browser, then paste the handoff link back here.
+                    </p>
+                    <div className="flex flex-wrap gap-xs">
+                      <button
+                        type="button"
+                        onClick={copyLoginUrl}
+                        className="border border-primary bg-[#F4F4F0] text-primary px-sm py-xs text-[11px] font-mono font-bold hover:bg-primary hover:text-white transition-colors cursor-pointer"
+                      >
+                        {copiedUrl ? 'LOGIN URL COPIED!' : 'COPY LOGIN URL'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setShowManualFallback((prev) => !prev)}
+                        className="border border-primary bg-white text-primary px-sm py-xs text-[11px] font-mono font-bold hover:bg-primary hover:text-white transition-colors cursor-pointer"
+                      >
+                        {showManualFallback ? 'HIDE CALLBACK PASTE' : 'PASTE CALLBACK URL'}
+                      </button>
+                    </div>
+                    {showManualFallback && (
+                      <form onSubmit={submitManualCallback} className="space-y-xs pt-xs border-t border-outline-variant">
+                        <label htmlFor="desktop-manual-callback" className="text-[10px] font-mono font-bold text-secondary block">
+                          PASTE MARKITDOWN:// CALLBACK URL
+                        </label>
+                        <input
+                          id="desktop-manual-callback"
+                          type="text"
+                          value={manualCallbackUrl}
+                          onChange={(e) => setManualCallbackUrl(e.target.value)}
+                          placeholder="markitdown://auth/callback?state=...#token=..."
+                          className="w-full border border-primary bg-[#F4F4F0] px-sm py-xs text-xs font-mono text-primary focus:outline-none focus:bg-white"
+                        />
+                        <button
+                          type="submit"
+                          className="w-full bg-primary text-on-primary border border-primary py-xs text-[11px] font-mono font-bold hover:bg-[#FF6B00] hover:text-black transition-colors cursor-pointer"
+                        >
+                          COMPLETE SIGN-IN MANUALLY
+                        </button>
+                      </form>
+                    )}
+                  </div>
+                )}
+              </div>
             )}
             <p className="text-code-sm text-secondary mt-lg">
               SECURE HANDOFF · STATE VALIDATED · SESSION SECURITY VERIFIED.

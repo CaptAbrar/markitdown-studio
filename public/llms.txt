@@ -6,7 +6,7 @@
 - Web App: 100% client-side conversion inside the browser (`pdfjs-dist`, `mammoth`, `xlsx`, `jszip`). Raw source files never leave your device.
 - Windows Desktop App: 100% local offline processing on Windows 10 & 11 with bundled Microsoft MarkItDown Python engine, free local Tesseract OCR, and bundled FFmpeg/FFprobe. Zero Python or pip setup required.
 - Companion Extension: Manifest V3 local DOM extraction and `o200k_base` live token counting on Chrome, Firefox, and Edge.
-- Optional Account Sync: Signed-in users can optionally sync conversion metadata and Markdown history privately to Cloudflare R2 (7-day retention, authenticated via Clerk).
+- Optional Account Sync: Signed-in users can optionally sync conversion metadata and Markdown history privately to Cloudflare R2 (4-day retention, authenticated via Clerk).
 
 ## Online Document Converters (Free Account)
 - [MarkItDown Home](https://markitdown.neosparkx.com/): Overview, live document cleaner sandbox, extension, and Windows desktop companion.

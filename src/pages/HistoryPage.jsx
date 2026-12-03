@@ -107,9 +107,12 @@ export default function HistoryPage() {
     <main className="flex-grow w-full max-w-[1024px] mx-auto px-md py-xl md:py-xxl relative">
       {/* Header */}
       <header className="mb-xl">
-        <h1 className="text-display-lg-mobile md:text-display-lg text-primary uppercase border-b border-primary pb-sm mb-lg">
+        <h1 className="text-display-lg-mobile md:text-display-lg text-primary uppercase border-b border-primary pb-sm mb-sm">
           CONVERSION HISTORY
         </h1>
+        <p className="text-xs font-mono text-secondary uppercase">
+          Synced Markdown files are retained automatically for 4 days.
+        </p>
       </header>
 
       {/* Table */}

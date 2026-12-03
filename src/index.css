@@ -158,23 +158,70 @@ body {
   text-transform: uppercase;
 }
 
-/* ===== Custom Scrollbar (Brutalist) ===== */
-.custom-scrollbar::-webkit-scrollbar {
+/* ===== Global & Custom Scrollbar (Brutalist) ===== */
+html,
+body,
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #000000 #F4F4F0;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+html::-webkit-scrollbar-track,
+body::-webkit-scrollbar-track {
+  background: #F4F4F0;
+  border-left: 1px solid #000000;
+}
+
+html::-webkit-scrollbar-thumb,
+body::-webkit-scrollbar-thumb {
+  background: #000000;
+  border-radius: 0px;
+  border: 1px solid #000000;
+}
+
+html::-webkit-scrollbar-thumb:hover,
+body::-webkit-scrollbar-thumb:hover,
+html::-webkit-scrollbar-thumb:active,
+body::-webkit-scrollbar-thumb:active {
+  background: #FF6B00;
+}
+
+.custom-scrollbar::-webkit-scrollbar,
+*::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: #f9f9f9;
-  border-left: 1px solid #000;
+.custom-scrollbar::-webkit-scrollbar-track,
+*::-webkit-scrollbar-track {
+  background: #F4F4F0;
+  border-left: 1px solid #000000;
+  border-top: 1px solid #000000;
 }
 
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #000;
+.custom-scrollbar::-webkit-scrollbar-thumb,
+*::-webkit-scrollbar-thumb {
+  background: #000000;
+  border-radius: 0px;
 }
 
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #474747;
+.custom-scrollbar::-webkit-scrollbar-thumb:hover,
+.custom-scrollbar::-webkit-scrollbar-thumb:active,
+*::-webkit-scrollbar-thumb:hover,
+*::-webkit-scrollbar-thumb:active {
+  background: #FF6B00;
+}
+
+*::-webkit-scrollbar-corner {
+  background: #F4F4F0;
+  border-top: 1px solid #000000;
+  border-left: 1px solid #000000;
 }
 
 /* ===== Animations ===== */

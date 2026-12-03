@@ -60,6 +60,8 @@ export default function AuthPage() {
   const [info, setInfo] = useState(null)
   const [loading, setLoading] = useState(false)
   const [desktopComplete, setDesktopComplete] = useState(false)
+  const [desktopCallbackUrl, setDesktopCallbackUrl] = useState('')
+  const [copiedHandoff, setCopiedHandoff] = useState(false)
 
   const { user, loading: authLoading, getAuthToken } = useAuth()
   const { isLoaded: signInLoaded, signIn, setActive: setSignInActive } = useSignIn()
@@ -75,10 +77,10 @@ export default function AuthPage() {
       if (!res?.token) {
         throw new Error('Could not create desktop sign-in session')
       }
-      const redirected = redirectDesktopToken(res.token, { closeWindow: false })
-      if (redirected) {
+      const callbackUrl = redirectDesktopToken(res.token, { closeWindow: false })
+      if (callbackUrl) {
+        setDesktopCallbackUrl(callbackUrl)
         setDesktopComplete(true)
-        closeDesktopHandoffWindow()
         return
       }
     }
@@ -95,9 +97,10 @@ export default function AuthPage() {
         .then((res) => {
           if (cancelled) return
           if (!res?.token) throw new Error('Could not create desktop sign-in session')
-          if (redirectDesktopToken(res.token, { closeWindow: false })) {
+          const callbackUrl = redirectDesktopToken(res.token, { closeWindow: false })
+          if (callbackUrl) {
+            setDesktopCallbackUrl(callbackUrl)
             setDesktopComplete(true)
-            closeDesktopHandoffWindow()
           }
         })
         .catch((err) => {
@@ -301,14 +304,54 @@ export default function AuthPage() {
   }
 
   if (desktopComplete) {
+    const copyDesktopCallback = async () => {
+      if (!desktopCallbackUrl) return
+      try {
+        await navigator.clipboard.writeText(desktopCallbackUrl)
+        setCopiedHandoff(true)
+        setTimeout(() => setCopiedHandoff(false), 2500)
+      } catch {
+        setError('Could not copy automatically. Use the button below to re-open the desktop app.')
+      }
+    }
+
     return (
       <main className="flex-grow flex items-center justify-center px-md py-xl">
-        <div className="border border-primary bg-white p-xl max-w-sm w-full text-center shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-          <span className="material-symbols-outlined text-[36px] text-primary mb-sm block">check_circle</span>
-          <h1 className="text-headline-lg text-primary uppercase mb-sm">Desktop Login Complete</h1>
+        <div className="border-2 border-primary bg-white p-xl max-w-md w-full text-center shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] space-y-md">
+          <span className="material-symbols-outlined text-[36px] text-primary block">check_circle</span>
+          <h1 className="text-headline-lg text-primary uppercase">Desktop Login Complete</h1>
           <p className="text-body-md text-secondary font-mono text-[11px] uppercase tracking-widest">
-            You can close this browser window.
+            Returning you to MarkItDown Desktop. You can close this browser window once signed in.
           </p>
+          {desktopCallbackUrl && (
+            <div className="border-t border-primary pt-md space-y-xs text-left">
+              <p className="text-xs font-mono text-secondary">
+                Desktop app did not open automatically? Re-launch or copy the handoff link and paste it in the desktop app&apos;s manual fallback box:
+              </p>
+              <div className="flex flex-col sm:flex-row gap-xs">
+                <a
+                  href={desktopCallbackUrl}
+                  className="flex-1 text-center bg-primary text-on-primary border border-primary px-sm py-xs text-xs font-mono font-bold hover:bg-[#FF6B00] hover:text-black transition-colors"
+                >
+                  OPEN DESKTOP APP
+                </a>
+                <button
+                  type="button"
+                  onClick={copyDesktopCallback}
+                  className="flex-1 text-center bg-[#F4F4F0] text-primary border border-primary px-sm py-xs text-xs font-mono font-bold hover:bg-primary hover:text-white transition-colors cursor-pointer"
+                >
+                  {copiedHandoff ? 'HANDOFF URL COPIED!' : 'COPY DESKTOP HANDOFF URL'}
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => closeDesktopHandoffWindow(0)}
+                className="w-full text-center text-[11px] font-mono underline text-secondary hover:text-primary pt-xs cursor-pointer"
+              >
+                Close this tab
+              </button>
+            </div>
+          )}
         </div>
       </main>
     )

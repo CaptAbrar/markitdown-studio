@@ -52,7 +52,7 @@ export default function FormatConverterPage() {
                 </div>
                 <div className="p-4">
                   <div className="text-[10px] font-mono font-bold text-neutral-600 uppercase">HISTORY SYNC</div>
-                  <div className="text-headline-md font-mono font-bold text-[#FF6B00]">7-Day Cloud</div>
+                  <div className="text-headline-md font-mono font-bold text-[#FF6B00]">4-Day Cloud</div>
                 </div>
               </div>
             </div>

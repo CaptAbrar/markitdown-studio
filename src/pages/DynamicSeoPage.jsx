@@ -65,6 +65,64 @@ function WindowsDesktopFunnelCard({ formatName, accept, pathname }) {
   )
 }
 
+function ExtensionFunnelCard({ pathname }) {
+  return (
+    <div className="border-2 border-black bg-[#FDF4EB] p-6 shadow-[6px_6px_0px_0px_#000] space-y-5">
+      <div className="border-b border-black pb-3 flex items-center justify-between gap-2">
+        <span className="text-code-md font-bold uppercase tracking-wider">
+          [ MARKITDOWN COMPANION EXTENSION ]
+        </span>
+        <span className="text-[10px] font-mono bg-[#FF6B00] text-black font-bold px-2 py-0.5">
+          CHROME · FIREFOX · EDGE
+        </span>
+      </div>
+      <p className="text-sm text-neutral-800 leading-relaxed">
+        Track live <code className="font-mono text-xs bg-white border border-black px-1">o200k_base</code> tokens
+        and export full ChatGPT, Claude, Gemini, DeepSeek, and Grok threads to clean Markdown or PDF — 100% locally.
+      </p>
+      <div className="flex flex-wrap items-center gap-3">
+        <a
+          href={EXTENSION_LINKS.chrome}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => trackSeoFunnelEvent('extension_cta_click', pathname)}
+          className="inline-flex items-center gap-2 border-2 border-black bg-white px-4 py-2.5 text-xs font-mono font-bold hover:bg-black hover:text-white transition-colors"
+        >
+          <img src="/chrome.svg" alt="" width="16" height="16" className="w-4 h-4" />
+          ADD TO CHROME
+        </a>
+        <a
+          href={EXTENSION_LINKS.firefox}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => trackSeoFunnelEvent('extension_cta_click', pathname)}
+          className="inline-flex items-center gap-2 border-2 border-black bg-white px-4 py-2.5 text-xs font-mono font-bold hover:bg-black hover:text-white transition-colors"
+        >
+          <img src="/firefox.svg" alt="" width="16" height="16" className="w-4 h-4" />
+          ADD TO FIREFOX
+        </a>
+        <a
+          href={EXTENSION_LINKS.edge}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => trackSeoFunnelEvent('extension_cta_click', pathname)}
+          className="inline-flex items-center gap-2 border-2 border-black bg-white px-4 py-2.5 text-xs font-mono font-bold hover:bg-black hover:text-white transition-colors"
+        >
+          <img src="/edge.svg" alt="" width="16" height="16" className="w-4 h-4" />
+          ADD TO EDGE
+        </a>
+        <Link
+          to="/ai-chat-export"
+          onClick={() => trackSeoFunnelEvent('extension_cta_click', pathname)}
+          className="inline-flex items-center gap-2 bg-black text-white border border-black px-4 py-2.5 text-xs font-mono font-bold hover:bg-[#FF6B00] hover:text-black transition-colors"
+        >
+          EXTENSION OVERVIEW →
+        </Link>
+      </div>
+    </div>
+  )
+}
+
 function RelatedBlock({ related, pathname }) {
   return (
     <section className="bg-white px-6 py-14 border-t border-black">
@@ -157,10 +215,13 @@ export default function DynamicSeoPage() {
           description: seoPayload.description,
           keywords: seoPayload.keywords,
           canonical: seoPayload.canonical,
+          robots: seoPayload.robots || 'index, follow',
           ogType: seoPayload.ogType,
           schemas: seoPayload.schemas,
         }
-      : {}
+      : state.notFound
+        ? { robots: 'noindex, nofollow' }
+        : {}
   )
 
   if (state.loading) {
@@ -506,12 +567,22 @@ export default function DynamicSeoPage() {
             ))}
           </div>
 
-          <AuthenticatedConverterWidget
-            accept=".pdf,.docx,.pptx,.xlsx,.csv,.epub,.html"
-            formatName="DOCUMENT"
-            pathname={pathname}
-            compactTitle="[ TEST MARKITDOWN LOCALLY IN YOUR BROWSER ]"
-          />
+          {page.funnelTarget === 'windows' ? (
+            <WindowsDesktopFunnelCard
+              formatName={page.shortLabel || 'OCR & DOCUMENT'}
+              accept="PDF, Scanned Images, Office, Audio & Archives"
+              pathname={pathname}
+            />
+          ) : page.funnelTarget === 'extension' ? (
+            <ExtensionFunnelCard pathname={pathname} />
+          ) : (
+            <AuthenticatedConverterWidget
+              accept=".pdf,.docx,.pptx,.xlsx,.csv,.epub,.html"
+              formatName="DOCUMENT"
+              pathname={pathname}
+              compactTitle="[ TEST MARKITDOWN LOCALLY IN YOUR BROWSER ]"
+            />
+          )}
         </div>
       </section>
 
