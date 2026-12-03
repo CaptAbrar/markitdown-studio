@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { gsap } from 'gsap';
 import { useSEO } from '../hooks/useSEO';
+import { useLanguage } from '../context/LanguageContext';
 import { FORMAT_PAGE_LIST, HOME_FAQS } from '../lib/seoConfig';
 import { trackSeoFunnelEvent } from '../lib/api';
 import MicrosoftStoreBadge from '../components/MicrosoftStoreBadge';
@@ -17,6 +18,7 @@ const desktopFeatures = [
 
 export default function LandingPage() {
   useSEO();
+  const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState(0);
   const stageContainerRef = useRef(null);
   const activeTimelineRef = useRef(null);
@@ -439,20 +441,20 @@ export default function LandingPage() {
           <div className="lg:col-span-7 flex flex-col justify-between space-y-8 pr-4">
             <div className="space-y-6">
               <div className="text-label-caps inline-block border border-black px-3 py-1 bg-[#F4F4F0] text-black">
-                [ 💡 AI CHAT HACK: SAVE YOUR MESSAGE LIMITS ]
+                {t('landing.kicker')}
               </div>
               
               <h1 className="text-display-lg font-bold text-left">
-                MarkItDown Online — Local Document to Markdown Converter.
+                {t('landing.h1')}
               </h1>
               
               <h2 className="text-headline-lg text-neutral-600 text-left leading-tight">
-                Stop hitting Claude &amp; ChatGPT&apos;s message limits — Make Your Files AI-Ready.
+                {t('landing.h2')}
               </h2>
               
               <p className="text-body-lg text-left leading-relaxed text-neutral-800">
-                <strong>Raw files waste your AI limits on hidden formatting.</strong><br />
-                MarkItDown by NeoSparkX instantly cleans your documents locally in your browser so you can <strong>chat 14x longer</strong> and get faster answers.
+                <strong>{t('landing.leadBold')}</strong><br />
+                {t('landing.leadBody')}
               </p>
 
               <div className="flex flex-col sm:flex-row gap-4 pt-2">
@@ -463,28 +465,28 @@ export default function LandingPage() {
                   className="inline-flex items-center justify-center gap-3 border border-black bg-black text-white px-5 py-3 font-bold text-label-caps shadow-[4px_4px_0px_0px_#FF6B00] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[2px_2px_0px_0px_#FF6B00] transition-all duration-150"
                 >
                   <span className="material-symbols-outlined text-base">download</span>
-                  DOWNLOAD FOR WINDOWS
+                  {t('landing.downloadWindows')}
                 </Link>
                 <Link
                   to="/pdf-to-markdown"
                   className="inline-flex items-center justify-center gap-3 border border-black bg-[#F4F4F0] text-black px-5 py-3 font-bold text-label-caps hover:bg-black hover:text-white transition-colors duration-150"
                 >
                   <span className="material-symbols-outlined text-base">computer</span>
-                  OPEN FREE CONVERTERS
+                  {t('landing.openConverters')}
                 </Link>
               </div>
 
               <div className="flex flex-wrap items-center gap-4 pt-1">
                 <MicrosoftStoreBadge />
                 <span className="text-code-sm font-mono text-neutral-600">
-                  Official Microsoft Store release for Windows 10 &amp; 11
+                  {t('landing.storeSubtitle')}
                 </span>
               </div>
 
               <div className="border border-black bg-[#FDF4EB] p-4 max-w-2xl">
-                <div className="text-label-caps font-bold text-[#FF6B00] mb-2">NEW: WINDOWS DESKTOP APP</div>
+                <div className="text-label-caps font-bold text-[#FF6B00] mb-2">{t('landing.desktopBoxTitle')}</div>
                 <p className="text-body-md text-neutral-800 leading-relaxed">
-                  The web app stays perfect for fast browser conversions. The Windows desktop companion adds the broader Microsoft MarkItDown engine for ZIP, Outlook, image, audio, OCR, and other formats that do not fit cleanly into a browser-only flow.
+                  {t('landing.desktopBoxBody')}
                 </p>
               </div>
             </div>
@@ -493,35 +495,35 @@ export default function LandingPage() {
             <div className="grid sm:grid-cols-3 border border-black bg-[#F4F4F0] text-left">
               <div className="p-6 border-b sm:border-b-0 sm:border-r border-black">
                 <span className="text-[10px] font-mono font-bold text-neutral-600 block uppercase mb-1">
-                  CHAT MESSAGE CAPACITY
+                  {t('landing.stat1Label')}
                 </span>
                 <span className="text-headline-lg font-bold text-[#FF6B00] font-mono animate-pulse">
-                  14x More
+                  {t('landing.stat1Val')}
                 </span>
                 <span className="text-xs text-neutral-700 block mt-1 font-mono leading-none">
-                  stops fast daily limit blocks
+                  {t('landing.stat1Sub')}
                 </span>
               </div>
               <div className="p-6 border-b sm:border-b-0 sm:border-r border-black">
                 <span className="text-[10px] font-mono font-bold text-neutral-600 block uppercase mb-1">
-                  FILE DE-CLUTTER RATIO
+                  {t('landing.stat2Label')}
                 </span>
                 <span className="text-headline-lg font-bold text-black font-mono">
-                  -93% Junk
+                  {t('landing.stat2Val')}
                 </span>
                 <span className="text-xs text-neutral-700 block mt-1 font-mono leading-none">
-                  strips hidden formatting code
+                  {t('landing.stat2Sub')}
                 </span>
               </div>
               <div className="p-6">
                 <span className="text-[10px] font-mono font-bold text-neutral-600 block uppercase mb-1">
-                  100% PRIVATE & LOCAL
+                  {t('landing.stat3Label')}
                 </span>
                 <span className="text-headline-lg font-bold text-green-600 font-mono whitespace-nowrap tracking-tight">
-                  No Uploads
+                  {t('landing.stat3Val')}
                 </span>
                 <span className="text-xs text-neutral-700 block mt-1 font-mono leading-none">
-                  files never leave your browser
+                  {t('landing.stat3Sub')}
                 </span>
               </div>
             </div>
@@ -530,7 +532,7 @@ export default function LandingPage() {
             <div className="flex items-center space-x-3 text-code-md max-lg:pt-4">
               <span className="w-2.5 h-2.5 bg-green-500 rounded-full animate-ping"></span>
               <span className="font-mono text-neutral-600">
-                Processed locally in your browser. Fully private, safe, and secure.
+                {t('landing.statusBar')}
               </span>
             </div>
           </div>
@@ -559,26 +561,26 @@ export default function LandingPage() {
                 {gatedUploadFile && !isAnalyzing && !hasAudited && (
                   <div className="border-2 border-black bg-[#F4F4F0] p-6 space-y-4 text-left">
                     <div className="text-label-caps inline-block border border-black bg-[#FF6B00] text-black px-2.5 py-0.5">
-                      [ AUTHENTICATION REQUIRED ]
+                      {t('landing.sandboxAuthBadge')}
                     </div>
                     <div className="border border-black bg-white p-3 font-mono text-xs">
                       Selected: <strong>{gatedUploadFile.name}</strong> ({gatedUploadFile.sizeKB} KB)
                     </div>
                     <p className="text-sm text-neutral-800 leading-relaxed">
-                      Sign in or create a free MarkItDown account to de-clutter your document into clean Markdown.
+                      {t('landing.sandboxAuthBody')}
                     </p>
                     <div className="flex flex-col gap-2.5">
                       <Link
                         to="/login?redirect=%2F"
                         className="w-full text-center py-2.5 bg-black text-white border border-black text-label-caps hover:bg-[#FF6B00] hover:text-black transition-colors"
                       >
-                        SIGN IN TO CONVERT FILE →
+                        {t('landing.signInToConvert')}
                       </Link>
                       <Link
                         to="/login?mode=signup&redirect=%2F"
                         className="w-full text-center py-2.5 bg-white text-black border border-black text-label-caps hover:bg-black hover:text-white transition-colors"
                       >
-                        CREATE FREE ACCOUNT
+                        {t('landing.createFreeAccount')}
                       </Link>
                     </div>
                     <button
@@ -586,7 +588,7 @@ export default function LandingPage() {
                       onClick={resetSandbox}
                       className="text-xs font-mono underline text-neutral-600 hover:text-black cursor-pointer"
                     >
-                      Choose a different file
+                      {t('landing.chooseDifferentFile')}
                     </button>
                   </div>
                 )}
@@ -1436,17 +1438,17 @@ Clean Tokens  :  3,100
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
             <div className="space-y-3">
               <div className="text-label-caps inline-block border border-black px-3 py-1 bg-[#F4F4F0]">
-                [ 100% LOCAL IN BROWSER · FREE ACCOUNT SYNC ]
+                {t('landing.formatsBadge')}
               </div>
               <h2 className="text-display-lg font-bold text-black">
-                Dedicated Converters by Format
+                {t('landing.formatsHeading')}
               </h2>
             </div>
             <Link
               to="/docs/supported-formats"
               className="text-label-caps border border-black px-4 py-2 bg-[#F4F4F0] hover:bg-black hover:text-white transition-colors self-start"
             >
-              FULL FORMAT MATRIX →
+              {t('landing.fullFormatMatrix')}
             </Link>
           </div>
 
@@ -1466,7 +1468,7 @@ Clean Tokens  :  3,100
                   <p className="text-sm text-neutral-700 leading-relaxed mb-4">{item.subtitle}</p>
                 </div>
                 <span className="text-label-caps text-black group-hover:text-[#FF6B00] transition-colors">
-                  CONVERT NOW →
+                  {t('landing.convertNow')}
                 </span>
               </Link>
             ))}
@@ -1481,7 +1483,7 @@ Clean Tokens  :  3,100
             [ FAQ ]
           </div>
           <h2 className="text-display-lg font-bold text-black mb-10">
-            Frequently Asked Questions
+            {t('landing.faqHeading')}
           </h2>
           <div className="space-y-4">
             {HOME_FAQS.map((faq) => (
@@ -1497,7 +1499,7 @@ Clean Tokens  :  3,100
       {/* Final CTA */}
       <section className="px-6 py-32 border-t border-black text-center bg-black text-white">
         <h2 className="text-display-lg mb-8">
-          Ready to save chat space?
+          {t('landing.finalCtaTitle')}
         </h2>
         <Link 
           to="/login"

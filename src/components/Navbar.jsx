@@ -1,7 +1,9 @@
 import { NavLink, useNavigate } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
+import { useLanguage } from '../context/LanguageContext'
 import { hasGrowthAdminToken } from '../lib/api'
+import LanguageSwitcher from './LanguageSwitcher'
 
 function getUserInitials(name, email) {
   const cleanName = (name || '').trim()
@@ -21,6 +23,7 @@ export default function Navbar() {
   const [failedAvatarUrl, setFailedAvatarUrl] = useState(null)
   const [isGrowthAdmin, setIsGrowthAdmin] = useState(() => hasGrowthAdminToken())
   const { user, signOut } = useAuth()
+  const { t } = useLanguage()
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -66,37 +69,37 @@ export default function Navbar() {
           {user ? (
             <>
               <NavLink to="/" end className={linkClass}>
-                CONVERTER
+                {t('nav.converter')}
               </NavLink>
               <NavLink to="/history" className={linkClass}>
-                HISTORY
+                {t('nav.history')}
               </NavLink>
               <NavLink to="/download/windows" className={linkClass}>
-                WINDOWS APP
+                {t('nav.windowsApp')}
               </NavLink>
               <NavLink to="/resources" className={linkClass}>
-                GUIDES
+                {t('nav.guides')}
               </NavLink>
               <NavLink to="/docs" className={linkClass}>
-                DOCS
+                {t('nav.docs')}
               </NavLink>
             </>
           ) : (
             <>
               <NavLink to="/pdf-to-markdown" className={linkClass}>
-                CONVERTERS
+                {t('nav.converters')}
               </NavLink>
               <NavLink to="/ai-chat-export" className={linkClass}>
-                EXTENSION
+                {t('nav.extension')}
               </NavLink>
               <NavLink to="/download/windows" className={linkClass}>
-                WINDOWS APP
+                {t('nav.windowsApp')}
               </NavLink>
               <NavLink to="/resources" className={linkClass}>
-                GUIDES
+                {t('nav.guides')}
               </NavLink>
               <NavLink to="/docs" className={linkClass}>
-                DOCS
+                {t('nav.docs')}
               </NavLink>
             </>
           )}
@@ -104,6 +107,7 @@ export default function Navbar() {
 
         {/* Desktop Auth Area */}
         <div className="hidden md:flex items-center gap-sm">
+          <LanguageSwitcher />
           {isGrowthAdmin && (
             <NavLink
               to="/admin/growth"
@@ -115,7 +119,7 @@ export default function Navbar() {
                 }`
               }
             >
-              CONSOLE
+              {t('nav.console')}
             </NavLink>
           )}
           {user ? (
@@ -162,7 +166,7 @@ export default function Navbar() {
                             : 'text-secondary group-hover:text-[#FF6B00]'
                         }`}
                       >
-                        PROFILE
+                        {t('nav.profile')}
                       </span>
                       <span className="font-mono text-xs font-bold truncate max-w-[115px] lg:max-w-[155px] mt-[2px]">
                         {displayName}
@@ -185,7 +189,7 @@ export default function Navbar() {
                 onClick={handleSignOut}
                 className="h-[38px] inline-flex items-center text-label-caps text-primary border border-primary px-3 hover:bg-primary hover:text-on-primary transition-colors duration-200"
               >
-                LOGOUT
+                {t('nav.logout')}
               </button>
             </>
           ) : (
@@ -193,22 +197,25 @@ export default function Navbar() {
               to="/login"
               className="text-label-caps text-on-primary bg-primary border border-primary px-md py-sm hover:bg-surface-container-lowest hover:text-primary transition-colors duration-200"
             >
-              LOGIN / SIGNUP
+              {t('nav.loginSignup')}
             </NavLink>
           )}
         </div>
 
-        {/* Mobile Menu Toggle */}
-        <button
-          className="md:hidden text-primary p-xs border border-primary hover:bg-primary hover:text-on-primary transition-colors"
-          onClick={() => setMobileOpen(!mobileOpen)}
-          aria-label="Toggle menu"
-          id="mobile-menu-toggle"
-        >
-          <span className="material-symbols-outlined">
-            {mobileOpen ? 'close' : 'menu'}
-          </span>
-        </button>
+        {/* Mobile Controls (Language Switcher + Menu Toggle) */}
+        <div className="md:hidden flex items-center gap-xs">
+          <LanguageSwitcher compact />
+          <button
+            className="text-primary p-xs border border-primary hover:bg-primary hover:text-on-primary transition-colors"
+            onClick={() => setMobileOpen(!mobileOpen)}
+            aria-label="Toggle menu"
+            id="mobile-menu-toggle"
+          >
+            <span className="material-symbols-outlined">
+              {mobileOpen ? 'close' : 'menu'}
+            </span>
+          </button>
+        </div>
       </div>
 
       {/* Mobile Menu */}
@@ -223,14 +230,14 @@ export default function Navbar() {
                   onClick={() => setMobileOpen(false)}
                   className="text-label-caps py-sm border-b border-outline-variant text-primary"
                 >
-                  CONVERTER
+                  {t('nav.converter')}
                 </NavLink>
                 <NavLink
                   to="/history"
                   onClick={() => setMobileOpen(false)}
                   className="text-label-caps py-sm border-b border-outline-variant text-secondary"
                 >
-                  HISTORY
+                  {t('nav.history')}
                 </NavLink>
               </>
             ) : (
@@ -254,7 +261,7 @@ export default function Navbar() {
                   onClick={() => setMobileOpen(false)}
                   className="text-label-caps py-sm border-b border-outline-variant text-secondary"
                 >
-                  BROWSER EXTENSION
+                  {t('nav.browserExtension')}
                 </NavLink>
               </>
             )}
@@ -264,14 +271,14 @@ export default function Navbar() {
               onClick={() => setMobileOpen(false)}
               className="text-label-caps py-sm border-b border-outline-variant text-secondary"
             >
-              WINDOWS DESKTOP APP
+              {t('nav.windowsDesktopApp')}
             </NavLink>
             <NavLink
               to="/resources"
               onClick={() => setMobileOpen(false)}
               className="text-label-caps py-sm border-b border-outline-variant text-secondary"
             >
-              GUIDES &amp; TOOLS
+              {t('nav.guidesTools')}
             </NavLink>
             {isGrowthAdmin && (
               <NavLink
@@ -279,7 +286,7 @@ export default function Navbar() {
                 onClick={() => setMobileOpen(false)}
                 className="text-label-caps py-sm border-b border-outline-variant text-[#FF6B00] font-bold"
               >
-                CONSOLE
+                {t('nav.console')}
               </NavLink>
             )}
             <NavLink
@@ -287,7 +294,7 @@ export default function Navbar() {
               onClick={() => setMobileOpen(false)}
               className="text-label-caps py-sm border-b border-outline-variant text-secondary"
             >
-              DOCUMENTATION
+              {t('nav.documentation')}
             </NavLink>
 
             {user ? (
@@ -334,7 +341,7 @@ export default function Navbar() {
                                 : 'text-secondary group-hover:text-[#FF6B00]'
                             }`}
                           >
-                            VIEW PROFILE
+                            {t('nav.viewProfile')}
                           </span>
                           <span className="block font-mono text-xs font-bold truncate">
                             {displayName}
@@ -357,7 +364,7 @@ export default function Navbar() {
                   }}
                   className="w-full text-label-caps text-center text-primary border border-primary py-sm hover:bg-primary hover:text-on-primary transition-colors"
                 >
-                  LOGOUT
+                  {t('nav.logout')}
                 </button>
               </div>
             ) : (
@@ -367,7 +374,7 @@ export default function Navbar() {
                   onClick={() => setMobileOpen(false)}
                   className="block text-label-caps text-center text-on-primary bg-primary py-sm"
                 >
-                  LOGIN / SIGNUP
+                  {t('nav.loginSignup')}
                 </NavLink>
               </div>
             )}

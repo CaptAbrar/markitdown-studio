@@ -1,11 +1,13 @@
 import { useRef, useState, useCallback } from 'react'
 import { getAcceptAttribute, getSupportedFormatsLabel } from '../lib/supportedFormats'
+import { useLanguage } from '../context/LanguageContext'
 
 export default function DropZone({ onFileSelect, disabled }) {
   const [isDragging, setIsDragging] = useState(false)
   const fileInputRef = useRef(null)
   const supportedFormats = getSupportedFormatsLabel()
   const accept = getAcceptAttribute()
+  const { t } = useLanguage()
 
   const handleDragEvent = useCallback((e) => {
     e.preventDefault()
@@ -68,9 +70,9 @@ export default function DropZone({ onFileSelect, disabled }) {
       >
         add
       </span>
-      <span className="text-label-caps text-primary">SELECT FILE</span>
+      <span className="text-label-caps text-primary">{t('converter.selectFile')}</span>
       <p className="text-body-md text-secondary mt-sm text-center max-w-md">
-        Drag and drop your file here, or click to browse. Supports {supportedFormats}.
+        {t('converter.dropPrompt')} {supportedFormats}.
       </p>
 
       <input

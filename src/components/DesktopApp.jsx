@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
+import { useLanguage } from '../context/LanguageContext'
+import LanguageSwitcher from './LanguageSwitcher'
 import ConverterPage from '../pages/ConverterPage'
 import HistoryPage from '../pages/HistoryPage'
 import ProfilePage from '../pages/ProfilePage'
@@ -46,6 +48,7 @@ function DesktopCopyright({ inverted = false }) {
 
 function DesktopLogin() {
   const { completeDesktopSignIn, signOut } = useAuth()
+  const { t } = useLanguage()
   const [status, setStatus] = useState('idle')
   const [error, setError] = useState('')
   const [activeLoginUrl, setActiveLoginUrl] = useState('')
@@ -138,12 +141,15 @@ function DesktopLogin() {
         </div>
       </section>
       <section className="relative flex-1 bg-[#F4F4F0] text-primary flex items-center justify-center p-lg md:p-xxl">
+        <div className="absolute top-md right-md">
+          <LanguageSwitcher compact />
+        </div>
         <div className="w-full max-w-[430px]">
-          <div className="text-label-caps text-secondary mb-md">DESKTOP WORKSPACE</div>
-          <h2 className="text-display-lg-mobile md:text-display-lg mb-md">SIGN IN IN YOUR BROWSER</h2>
+          <div className="text-label-caps text-secondary mb-md">{t('desktop.workspace')}</div>
+          <h2 className="text-display-lg-mobile md:text-display-lg mb-md">{t('desktop.signInHeading')}</h2>
           <div className="border-t border-primary pt-lg">
             <p className="text-body-md text-secondary mb-lg">
-              We’ll open the official MarkItDown login page in your system browser. Your password and Google sign-in never enter this desktop app.
+              {t('desktop.signInDesc')}
             </p>
             {error && (
               <div className="border-2 border-primary bg-primary text-on-primary p-md mb-lg text-body-md">
@@ -162,7 +168,7 @@ function DesktopLogin() {
                   onClick={startLogin}
                   className="w-full bg-primary text-on-primary border-2 border-primary px-lg py-md text-label-caps hover:bg-transparent hover:text-primary transition-colors cursor-pointer"
                 >
-                  {status === 'waiting' ? 'REOPEN BROWSER LOGIN' : 'CONTINUE IN BROWSER'}
+                  {status === 'waiting' ? t('desktop.reopenBrowser') : t('desktop.continueBrowser')}
                 </button>
                 {status === 'waiting' && activeLoginUrl && (
                   <div className="border border-primary bg-white p-md space-y-sm">
@@ -175,14 +181,14 @@ function DesktopLogin() {
                         onClick={copyLoginUrl}
                         className="border border-primary bg-[#F4F4F0] text-primary px-sm py-xs text-[11px] font-mono font-bold hover:bg-primary hover:text-white transition-colors cursor-pointer"
                       >
-                        {copiedUrl ? 'LOGIN URL COPIED!' : 'COPY LOGIN URL'}
+                        {copiedUrl ? t('desktop.copiedLoginUrl') : t('desktop.copyLoginUrl')}
                       </button>
                       <button
                         type="button"
                         onClick={() => setShowManualFallback((prev) => !prev)}
                         className="border border-primary bg-white text-primary px-sm py-xs text-[11px] font-mono font-bold hover:bg-primary hover:text-white transition-colors cursor-pointer"
                       >
-                        {showManualFallback ? 'HIDE CALLBACK PASTE' : 'PASTE CALLBACK URL'}
+                        {showManualFallback ? t('desktop.hideCallback') : t('desktop.pasteCallback')}
                       </button>
                     </div>
                     {showManualFallback && (
@@ -202,7 +208,7 @@ function DesktopLogin() {
                           type="submit"
                           className="w-full bg-primary text-on-primary border border-primary py-xs text-[11px] font-mono font-bold hover:bg-[#FF6B00] hover:text-black transition-colors cursor-pointer"
                         >
-                          COMPLETE SIGN-IN MANUALLY
+                          {t('desktop.completeManual')}
                         </button>
                       </form>
                     )}
@@ -225,16 +231,17 @@ function DesktopLogin() {
 
 function DesktopShell({ children }) {
   const { user, signOut } = useAuth()
+  const { t } = useLanguage()
   const navigate = useNavigate()
   const location = useLocation()
   const title = useMemo(
     () =>
       location.pathname === '/history'
-        ? 'CONVERSION HISTORY'
+        ? t('history.title')
         : location.pathname === '/profile'
-          ? 'ACCOUNT'
-          : 'CONVERTER',
-    [location.pathname]
+          ? t('desktop.account')
+          : t('nav.converter'),
+    [location.pathname, t]
   )
   const logout = async () => {
     await signOut()
@@ -257,13 +264,13 @@ function DesktopShell({ children }) {
         </div>
         <nav className="py-lg flex flex-col gap-xs">
           <NavLink to="/" end className={navLinkClass}>
-            NEW CONVERSION
+            {t('converter.startNew')}
           </NavLink>
           <NavLink to="/history" className={navLinkClass}>
-            HISTORY
+            {t('nav.history')}
           </NavLink>
           <NavLink to="/profile" className={navLinkClass}>
-            ACCOUNT
+            {t('desktop.account')}
           </NavLink>
         </nav>
         <div className="mt-auto border-t border-[#3B3B3B] pt-md">
@@ -274,7 +281,7 @@ function DesktopShell({ children }) {
             onClick={logout}
             className="w-full border border-[#777] px-sm py-sm text-label-caps text-left hover:bg-[#F4F4F0] hover:text-primary"
           >
-            SIGN OUT
+            {t('nav.logout')}
           </button>
         </div>
       </aside>
@@ -285,17 +292,20 @@ function DesktopShell({ children }) {
               <div className="text-label-caps text-secondary truncate">WORKSPACE / {title}</div>
               <nav className="md:hidden flex flex-wrap gap-xs mt-sm">
                 <NavLink to="/" end className={mobileNavLinkClass}>
-                  NEW
+                  {t('nav.converter')}
                 </NavLink>
                 <NavLink to="/history" className={mobileNavLinkClass}>
-                  HISTORY
+                  {t('nav.history')}
                 </NavLink>
                 <NavLink to="/profile" className={mobileNavLinkClass}>
-                  ACCOUNT
+                  {t('desktop.account')}
                 </NavLink>
               </nav>
             </div>
-            <div className="hidden sm:block text-code-sm text-secondary text-right shrink-0">LOCAL ENGINE</div>
+            <div className="flex items-center gap-sm shrink-0">
+              <LanguageSwitcher compact />
+              <div className="hidden sm:block text-code-sm text-secondary text-right">LOCAL ENGINE</div>
+            </div>
           </div>
         </header>
         <main className="flex-1 overflow-y-auto custom-scrollbar">{children}</main>

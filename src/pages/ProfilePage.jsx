@@ -4,7 +4,9 @@ import { useAuth } from '../hooks/useAuth'
 import { fetchConversionStats } from '../lib/api'
 import { formatFileSize, formatDate } from '../lib/utils'
 import { useSEO } from '../hooks/useSEO'
+import { useLanguage } from '../context/LanguageContext'
 import { isElectronApp } from '../lib/desktopAuth'
+import ReviewSection from '../components/ReviewSection'
 
 export default function ProfilePage() {
   useSEO({
@@ -14,6 +16,7 @@ export default function ProfilePage() {
     robots: 'noindex, nofollow',
   })
   const { user, updatePassword, signOut } = useAuth()
+  const { t } = useLanguage()
   const isDesktop = isElectronApp()
   const [stats, setStats] = useState({ count: 0, totalSize: 0, latest: null })
   const [loading, setLoading] = useState(true)
@@ -282,19 +285,19 @@ export default function ProfilePage() {
           </section>
 
           <section>
-            <h2 className="text-headline-md text-primary mb-md">SESSION</h2>
+            <h2 className="text-headline-md text-primary mb-md">{t('profile.session')}</h2>
             <button
               onClick={signOut}
               className="text-label-caps text-primary border border-primary px-md py-sm hover:bg-primary hover:text-on-primary transition-colors w-full md:w-auto text-center"
             >
-              LOG OUT
+              {t('profile.logout')}
             </button>
           </section>
         </div>
 
         {/* Right Column: Stats */}
         <div className="md:col-span-5">
-          <h2 className="text-headline-md text-primary mb-md">USAGE STATS</h2>
+          <h2 className="text-headline-md text-primary mb-md">{t('profile.usageStats')}</h2>
 
           <div className="border border-primary p-md space-y-lg">
             {loading ? (
@@ -302,23 +305,23 @@ export default function ProfilePage() {
             ) : (
               <>
                 <div>
-                  <span className="text-label-caps text-secondary block mb-xs">TOTAL CONVERSIONS</span>
+                  <span className="text-label-caps text-secondary block mb-xs">{t('profile.totalConversions')}</span>
                   <span className="text-display-md text-primary">{stats.count}</span>
                 </div>
 
                 <div className="h-[1px] w-full bg-outline-variant" />
 
                 <div>
-                  <span className="text-label-caps text-secondary block mb-xs">TOTAL DATA PROCESSED</span>
+                  <span className="text-label-caps text-secondary block mb-xs">{t('profile.totalData')}</span>
                   <span className="text-headline-lg text-primary">{formatFileSize(stats.totalSize)}</span>
                 </div>
 
                 <div className="h-[1px] w-full bg-outline-variant" />
 
                 <div>
-                  <span className="text-label-caps text-secondary block mb-xs">LAST CONVERSION</span>
+                  <span className="text-label-caps text-secondary block mb-xs">{t('profile.lastConversion')}</span>
                   <span className="text-body-lg text-primary">
-                    {stats.latest ? formatDate(stats.latest) : 'Never'}
+                    {stats.latest ? formatDate(stats.latest) : t('profile.never')}
                   </span>
                 </div>
               </>
@@ -326,6 +329,8 @@ export default function ProfilePage() {
           </div>
         </div>
       </div>
+
+      <ReviewSection compact={isDesktop} />
     </main>
   )
 }

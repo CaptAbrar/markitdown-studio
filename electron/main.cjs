@@ -88,5 +88,38 @@ ipcMain.handle('open-external', (_event, url) => {
   return openUrlInStandardBrowser(parsed.toString())
 })
 ipcMain.handle('show-open-dialog', async () => { const result = await dialog.showOpenDialog(mainWindow, { properties: ['openFile', 'multiSelections'] }); return result.canceled ? [] : result.filePaths })
-ipcMain.handle('convert-file', async (_event, filePath, options = {}) => { if (typeof filePath !== 'string' || !path.isAbsolute(filePath)) throw new Error('Invalid file path'); const worker = conversionCommand(); const ocrLang = typeof options?.ocrLang === 'string' ? options.ocrLang : ''; return new Promise((resolve, reject) => { const child = spawn(worker.command, [...worker.args, filePath], { windowsHide: true, env: conversionEnvironment(ocrLang) }); let stdout = ''; let stderr = ''; child.stdout.on('data', (chunk) => { stdout += chunk }); child.stderr.on('data', (chunk) => { stderr += chunk }); child.on('error', (error) => reject(new Error(`Could not start the bundled MarkItDown engine. ${error.message}`))); child.on('close', (code) => { if (code !== 0) return reject(new Error(stderr.trim() || `MarkItDown exited with code ${code}`)); try { resolve(JSON.parse(stdout)) } catch { reject(new Error('MarkItDown returned invalid output')) } }) }) })
+ipcMain.handle('convert-file', async (_event, filePath, options = {}) => {
+  if (typeof filePath !== 'string' || !path.isAbsolute(filePath)) throw new Error('Invalid file path')
+  const ocrLang = typeof options?.ocrLang === 'string' ? options.ocrLang.trim().toLowerCase() : ''
+  const ext = path.extname(filePath).toLowerCase()
+  const isImage = ['.jpg', '.jpeg', '.png', '.gif', '.bmp', '.tif', '.tiff', '.webp'].includes(ext)
+  if (isImage && ocrLang && /^[a-z]{3}(\+[a-z]{3})*$/.test(ocrLang)) {
+    const tessdataDir = path.join(conversionRuntimeRoot(), 'tesseract', 'tessdata')
+    if (existsSync(tessdataDir)) {
+      const missing = ocrLang.split('+').filter((code) => !existsSync(path.join(tessdataDir, `${code}.traineddata`)))
+      if (missing.length > 0) {
+        throw new Error(
+          `OCR language pack(s) not installed: ${missing.join(', ')}. Place ${missing.map((c) => `${c}.traineddata`).join(', ')} in "${tessdataDir}" or switch OCR language back to English (eng).`
+        )
+      }
+    }
+  }
+  const worker = conversionCommand()
+  return new Promise((resolve, reject) => {
+    const child = spawn(worker.command, [...worker.args, filePath], { windowsHide: true, env: conversionEnvironment(ocrLang) })
+    let stdout = ''
+    let stderr = ''
+    child.stdout.on('data', (chunk) => { stdout += chunk })
+    child.stderr.on('data', (chunk) => { stderr += chunk })
+    child.on('error', (error) => reject(new Error(`Could not start the bundled MarkItDown engine. ${error.message}`)))
+    child.on('close', (code) => {
+      if (code !== 0) return reject(new Error(stderr.trim() || `MarkItDown exited with code ${code}`))
+      try {
+        resolve(JSON.parse(stdout))
+      } catch {
+        reject(new Error('MarkItDown returned invalid output'))
+      }
+    })
+  })
+})
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit() })

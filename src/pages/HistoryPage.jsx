@@ -3,7 +3,9 @@ import { useConversionHistory } from '../hooks/useConversionHistory'
 import { formatFileSize, formatDate, downloadMarkdown } from '../lib/utils'
 import { useNavigate } from 'react-router-dom'
 import LLMSendButtons from '../components/LLMSendButtons'
+import ReviewSection from '../components/ReviewSection'
 import { useSEO } from '../hooks/useSEO'
+import { useLanguage } from '../context/LanguageContext'
 import { isDesktopEngine } from '../lib/supportedFormats'
 
 export default function HistoryPage() {
@@ -17,6 +19,7 @@ export default function HistoryPage() {
     useConversionHistory()
   const navigate = useNavigate()
   const isDesktop = isDesktopEngine()
+  const { t } = useLanguage()
 
   // Map historical conversions for LLMSendButtons (markdown resolved lazily from R2)
   const llmResults = useMemo(() => {
@@ -108,10 +111,10 @@ export default function HistoryPage() {
       {/* Header */}
       <header className="mb-xl">
         <h1 className="text-display-lg-mobile md:text-display-lg text-primary uppercase border-b border-primary pb-sm mb-sm">
-          CONVERSION HISTORY
+          {t('history.title')}
         </h1>
         <p className="text-xs font-mono text-secondary uppercase">
-          Synced Markdown files are retained automatically for 4 days.
+          {t('history.retentionNote')}
         </p>
       </header>
 
@@ -119,10 +122,10 @@ export default function HistoryPage() {
       <div className="w-full">
         {/* Table Header */}
         <div className="hidden md:grid grid-cols-12 gap-unit border-b border-primary pb-sm mb-sm text-label-caps text-secondary">
-          <div className="col-span-3">FILE NAME</div>
-          <div className="col-span-2">DATE</div>
-          <div className="col-span-2">SIZE</div>
-          <div className="col-span-5 text-right">ACTIONS</div>
+          <div className="col-span-3">{t('history.colFileName')}</div>
+          <div className="col-span-2">{t('history.colDate')}</div>
+          <div className="col-span-2">{t('history.colSize')}</div>
+          <div className="col-span-5 text-right">{t('history.colActions')}</div>
         </div>
 
         {/* Loading State */}
@@ -136,12 +139,12 @@ export default function HistoryPage() {
         {!loading && conversions.length === 0 && (
           <div className="py-xxl flex flex-col items-center justify-center gap-md border-b border-primary">
             <span className="material-symbols-outlined text-[48px] text-secondary">history</span>
-            <p className="text-body-md text-secondary">No conversions yet.</p>
+            <p className="text-body-md text-secondary">{t('history.empty')}</p>
             <button
               onClick={() => navigate('/')}
               className="text-label-caps text-on-primary bg-primary border border-primary px-md py-sm hover:bg-surface-container-lowest hover:text-primary transition-colors"
             >
-              START CONVERTING
+              {t('history.startConverting')}
             </button>
           </div>
         )}
@@ -339,6 +342,8 @@ export default function HistoryPage() {
           </div>
         </div>
       )}
+
+      <ReviewSection compact={isDesktop} />
 
       {/* Premium brutalist toast notification */}
       {toastMessage && (

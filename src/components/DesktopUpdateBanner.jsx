@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { EXTENSION_LINKS, openMicrosoftStore } from '../lib/seoConfig'
+import { useLanguage } from '../context/LanguageContext'
 
 export default function DesktopUpdateBanner() {
   const [dismissed, setDismissed] = useState(false)
+  const { t } = useLanguage()
 
   if (dismissed) return null
 
@@ -18,10 +20,10 @@ export default function DesktopUpdateBanner() {
             <span className="material-symbols-outlined" style={{ fontSize: '13px' }} aria-hidden="true">
               system_update_alt
             </span>
-            DESKTOP UPDATE
+            {t('banner.tag')}
           </span>
           <p className="text-xs sm:text-[13px] font-mono text-primary leading-snug">
-            Our desktop app got updated — please uninstall the previous version and{' '}
+            {t('banner.prefix')}{' '}
             <a
               href={EXTENSION_LINKS.microsoftStore}
               target="_blank"
@@ -30,7 +32,7 @@ export default function DesktopUpdateBanner() {
               title="Download MarkItDown Desktop from Microsoft Store"
               className="font-bold text-[#0A66FF] hover:text-black transition-colors"
             >
-              <span className="underline decoration-2 underline-offset-4">download from here</span>
+              <span className="underline decoration-2 underline-offset-4">{t('banner.link')}</span>
               <span
                 className="material-symbols-outlined align-middle ml-0.5"
                 style={{ fontSize: '14px' }}

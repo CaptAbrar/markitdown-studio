@@ -1,5 +1,6 @@
 import { EXTENSION_LINKS } from '../lib/seoConfig'
 import { trackSeoFunnelEvent } from '../lib/api'
+import { useLanguage } from '../context/LanguageContext'
 
 function detectBrowserExtensionTarget() {
   if (typeof navigator === 'undefined') {
@@ -40,28 +41,29 @@ function detectBrowserExtensionTarget() {
 }
 
 export default function ExtensionTickerBar() {
+  const { t } = useLanguage()
   const target = detectBrowserExtensionTarget()
 
   const items = [
     {
-      headline: 'MARKITDOWN COMPANION EXTENSION:',
-      copy: 'Export ChatGPT, Claude, Gemini, DeepSeek & Grok chats to Markdown or PDF in 1 click',
-      cta: `Get it on ${target.storeName}`,
+      headline: t('ticker.h1'),
+      copy: t('ticker.c1'),
+      cta: `${target.storeName}`,
     },
     {
-      headline: 'STOP HITTING AI MESSAGE LIMITS:',
-      copy: 'Track live token usage with context-limit warnings right inside your browser',
-      cta: `Add to ${target.browser} — Free`,
+      headline: t('ticker.h2'),
+      copy: t('ticker.c2'),
+      cta: `${target.browser}`,
     },
     {
-      headline: '100% LOCAL & PRIVATE:',
-      copy: 'Clean web pages and AI threads and sync them directly to your MarkItDown workspace',
-      cta: `Open ${target.storeName}`,
+      headline: t('ticker.h3'),
+      copy: t('ticker.c3'),
+      cta: `${target.storeName}`,
     },
     {
-      headline: 'ONE-CLICK CONTEXT HANDOFFS:',
-      copy: 'Resume long ChatGPT & Claude sessions in fresh tabs with zero lost context',
-      cta: `Install from ${target.storeName}`,
+      headline: t('ticker.h4'),
+      copy: t('ticker.c4'),
+      cta: `${target.storeName}`,
     },
   ]
 
@@ -131,8 +133,8 @@ export default function ExtensionTickerBar() {
             className="w-[14px] h-[14px]"
           />
         </span>
-        <span className="hidden sm:inline">EXTENSION</span>
-        <span className="sm:hidden">ADD-ON</span>
+        <span className="hidden sm:inline">{t('ticker.extension')}</span>
+        <span className="sm:hidden">{t('ticker.addon')}</span>
       </a>
 
       <div className="flex-1 min-w-0 overflow-hidden h-full flex items-center">

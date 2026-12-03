@@ -131,7 +131,7 @@ export function useFileConverter() {
     setResults(batchResults)
 
     if (batchResults.some((item) => !item.error)) {
-      markConversionCompleted()
+      markConversionCompleted(user?.id)
       trackSeoFunnelEvent(
         'converter_complete',
         typeof window !== 'undefined' ? window.location.pathname || '/' : '/'

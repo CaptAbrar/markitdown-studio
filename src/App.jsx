@@ -1,6 +1,7 @@
 import { useLayoutEffect } from 'react'
 import { BrowserRouter, HashRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './hooks/useAuth'
+import { LanguageProvider } from './context/LanguageContext'
 import ProtectedRoute from './components/ProtectedRoute'
 import Navbar from './components/Navbar'
 import ExtensionTickerBar from './components/ExtensionTickerBar'
@@ -63,20 +64,23 @@ function RootRoute() {
 export default function App() {
   if (isDesktop) {
     return (
-      <HashRouter>
-        <ScrollToTop />
-        <AuthProvider>
-          <DesktopApp />
-        </AuthProvider>
-      </HashRouter>
+      <LanguageProvider>
+        <HashRouter>
+          <ScrollToTop />
+          <AuthProvider>
+            <DesktopApp />
+          </AuthProvider>
+        </HashRouter>
+      </LanguageProvider>
     )
   }
 
   return (
-    <BrowserRouter>
-      <ScrollToTop />
-      <AuthProvider>
-        <div className="min-h-screen flex flex-col bg-[#F4F4F0] text-primary antialiased">
+    <LanguageProvider>
+      <BrowserRouter>
+        <ScrollToTop />
+        <AuthProvider>
+          <div className="min-h-screen flex flex-col bg-[#F4F4F0] text-primary antialiased">
           <Navbar />
           <ExtensionTickerBar />
           <Routes>
@@ -110,9 +114,10 @@ export default function App() {
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
           <Footer />
-          <ExtensionReviewPrompt />
-        </div>
-      </AuthProvider>
-    </BrowserRouter>
+            <ExtensionReviewPrompt />
+          </div>
+        </AuthProvider>
+      </BrowserRouter>
+    </LanguageProvider>
   )
 }

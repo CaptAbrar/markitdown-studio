@@ -12,59 +12,7 @@ import { useSEO } from '../hooks/useSEO'
 import { isDesktopEngine } from '../lib/supportedFormats'
 import { EXTENSION_LINKS, openMicrosoftStore } from '../lib/seoConfig'
 import { trackSeoFunnelEvent } from '../lib/api'
-
-const DESKTOP_UI_LABELS = {
-  en: {
-    readyTag: 'DESKTOP ENGINE READY',
-    readyTitle: 'Everything needed is bundled with the Windows app',
-    readyNote: 'No Python, Tesseract, or FFmpeg setup needed. Raw files stay on this machine.',
-    uiLangLabel: 'UI LANGUAGE',
-    ocrLangLabel: 'TESSERACT OCR LANGUAGE',
-    ocrHelp: 'Default bundle includes English (eng). For Spanish/Korean/Portuguese/Indonesian OCR, place <lang>.traineddata in resources/tesseract/tessdata.',
-    step1: 'Step 1: Select file',
-    step2: 'Step 2: Click CONVERT TO MARKDOWN',
-  },
-  es: {
-    readyTag: 'MOTOR DE ESCRITORIO LISTO',
-    readyTitle: 'Todo lo necesario viene incluido en la app de Windows',
-    readyNote: 'Sin instalar Python, Tesseract ni FFmpeg. Tus archivos permanecen locales.',
-    uiLangLabel: 'IDIOMA DE INTERFAZ',
-    ocrLangLabel: 'IDIOMA OCR (TESSERACT)',
-    ocrHelp: 'Incluye inglés (eng). Para OCR en español (spa), coloca spa.traineddata en resources/tesseract/tessdata.',
-    step1: 'Paso 1: Selecciona un archivo',
-    step2: 'Paso 2: Haz clic en CONVERT TO MARKDOWN',
-  },
-  ko: {
-    readyTag: '데스크톱 엔진 준비됨',
-    readyTitle: 'Windows 앱에 모든 변환 엔진이 내장되어 있습니다',
-    readyNote: 'Python, Tesseract, FFmpeg 별도 설치 불필요. 원본 파일은 PC에 로컬 유지됩니다.',
-    uiLangLabel: 'UI 언어',
-    ocrLangLabel: 'TESSERACT OCR 언어',
-    ocrHelp: '기본 번들은 영어(eng) 포함. 한국어 OCR(kor)은 kor.traineddata를 resources/tesseract/tessdata에 추가하세요.',
-    step1: '1단계: 파일 선택',
-    step2: '2단계: CONVERT TO MARKDOWN 클릭',
-  },
-  pt: {
-    readyTag: 'MOTOR DESKTOP PRONTO',
-    readyTitle: 'Tudo o que você precisa já vem integrado no app Windows',
-    readyNote: 'Sem instalar Python, Tesseract ou FFmpeg. Seus arquivos ficam 100% locais.',
-    uiLangLabel: 'IDIOMA DA INTERFACE',
-    ocrLangLabel: 'IDIOMA OCR (TESSERACT)',
-    ocrHelp: 'Inclui inglês (eng). Para OCR em português (por), adicione por.traineddata em resources/tesseract/tessdata.',
-    step1: 'Passo 1: Selecione o arquivo',
-    step2: 'Passo 2: Clique em CONVERT TO MARKDOWN',
-  },
-  id: {
-    readyTag: 'MESIN DESKTOP SIAP',
-    readyTitle: 'Semua kebutuhan sudah dibundel di aplikasi Windows',
-    readyNote: 'Tanpa install Python, Tesseract, atau FFmpeg. File asli tetap lokal di PC Anda.',
-    uiLangLabel: 'BAHASA ANTARMUKA',
-    ocrLangLabel: 'BAHASA OCR (TESSERACT)',
-    ocrHelp: 'Bawaan menyertakan Inggris (eng). Untuk OCR Indonesia (ind), simpan ind.traineddata di resources/tesseract/tessdata.',
-    step1: 'Langkah 1: Pilih file',
-    step2: 'Langkah 2: Klik CONVERT TO MARKDOWN',
-  },
-}
+import { useLanguage } from '../context/LanguageContext'
 
 const OCR_LANG_OPTIONS = [
   { value: 'eng', label: 'English (eng — bundled)' },
@@ -72,10 +20,14 @@ const OCR_LANG_OPTIONS = [
   { value: 'kor', label: 'Korean (kor)' },
   { value: 'por', label: 'Portuguese (por)' },
   { value: 'ind', label: 'Indonesian (ind)' },
+  { value: 'vie', label: 'Vietnamese (vie)' },
+  { value: 'ita', label: 'Italian (ita)' },
   { value: 'eng+spa', label: 'English + Spanish (eng+spa)' },
   { value: 'eng+kor', label: 'English + Korean (eng+kor)' },
   { value: 'eng+por', label: 'English + Portuguese (eng+por)' },
   { value: 'eng+ind', label: 'English + Indonesian (eng+ind)' },
+  { value: 'eng+vie', label: 'English + Vietnamese (eng+vie)' },
+  { value: 'eng+ita', label: 'English + Italian (eng+ita)' },
 ]
 
 export default function ConverterPage() {
@@ -104,13 +56,7 @@ export default function ConverterPage() {
   } = useFileConverter()
 
   const [selectedResultIndex, setSelectedResultIndex] = useState(0)
-  const [desktopUiLang, setDesktopUiLang] = useState(() => {
-    try {
-      return localStorage.getItem('markitdown.desktop.uiLang') || 'en'
-    } catch {
-      return 'en'
-    }
-  })
+  const { locale, setLocale, t, languages } = useLanguage()
   const [desktopOcrLang, setDesktopOcrLang] = useState(() => {
     try {
       return localStorage.getItem('markitdown.desktop.ocrLang') || 'eng'
@@ -119,16 +65,6 @@ export default function ConverterPage() {
     }
   })
   const isDesktop = isDesktopEngine()
-  const uiCopy = DESKTOP_UI_LABELS[desktopUiLang] || DESKTOP_UI_LABELS.en
-
-  const handleUiLangChange = (lang) => {
-    setDesktopUiLang(lang)
-    try {
-      localStorage.setItem('markitdown.desktop.uiLang', lang)
-    } catch {
-      // Ignore storage errors
-    }
-  }
 
   const handleOcrLangChange = (lang) => {
     setDesktopOcrLang(lang)
@@ -148,7 +84,7 @@ export default function ConverterPage() {
       <main className="flex-grow flex flex-col items-center justify-center p-md">
         <ProcessingLoader status={processingStatus} />
         <div className="mt-md text-label-caps text-secondary">
-          PROCESSING {processedCount} OF {totalCount} FILES
+          {t('converter.processing')} {processedCount} {t('converter.of')} {totalCount} {t('converter.files')}
         </div>
       </main>
     )
@@ -162,7 +98,7 @@ export default function ConverterPage() {
       <main className={pageClassName}>
         {/* Title */}
         <div className={`${isDesktop ? 'p-md border-b border-primary' : 'mb-xl border-t border-primary pt-sm'}`}>
-          <h1 className="text-headline-lg text-primary">CONVERSION RESULTS</h1>
+          <h1 className="text-headline-lg text-primary">{t('converter.resultsTitle')}</h1>
         </div>
 
         {/* Error Toast for partial failures */}
@@ -261,7 +197,7 @@ export default function ConverterPage() {
               id="download-zip-btn"
             >
               <span className="material-symbols-outlined text-[18px]">folder_zip</span>
-              DOWNLOAD ALL (ZIP)
+              {t('converter.downloadZip')}
             </button>
           )}
           <button
@@ -270,11 +206,11 @@ export default function ConverterPage() {
             id="new-conversion-btn"
           >
             <span className="material-symbols-outlined text-[18px]">refresh</span>
-            START NEW CONVERSION
+            {t('converter.startNew')}
           </button>
         </div>
 
-        <ReviewSection compact={isDesktop} />
+        <ReviewSection compact={isDesktop} forceShow />
       </main>
     )
   }
@@ -284,16 +220,17 @@ export default function ConverterPage() {
     <main className={pageClassName}>
       {/* Header */}
       <header className={`${isDesktop ? 'p-md border-b border-primary' : 'mb-xl'}`}>
-        <h1 className="text-headline-lg text-primary mb-md">Markdown Converter For LLMS</h1>
+        <h1 className="text-headline-lg text-primary mb-md">{t('converter.title')}</h1>
         <div className="w-full h-[1px] bg-primary" />
       </header>
 
       {isDesktop && (
         <DesktopSetupGuide
-          uiCopy={uiCopy}
-          uiLang={desktopUiLang}
+          t={t}
+          languages={languages}
+          uiLang={locale}
           ocrLang={desktopOcrLang}
-          onUiLangChange={handleUiLangChange}
+          onUiLangChange={setLocale}
           onOcrLangChange={handleOcrLangChange}
         />
       )}
@@ -386,7 +323,7 @@ export default function ConverterPage() {
       {/* Selected Files Info */}
       {files && files.length > 0 && state === 'file-selected' && (
         <section className={`${isDesktop ? 'px-md pb-md' : 'mb-lg'} space-y-sm`}>
-          <h2 className="text-label-caps text-secondary">SELECTED FILES ({files.length})</h2>
+          <h2 className="text-label-caps text-secondary">{t('converter.selectedFiles')} ({files.length})</h2>
           <div className="flex flex-col gap-sm">
             {files.map((f, idx) => (
               <div key={idx} className="border border-primary p-sm flex justify-between items-center bg-[#F4F4F0]">
@@ -420,7 +357,7 @@ export default function ConverterPage() {
                 : 'bg-[#FF6B00] text-black'
             }`}
           >
-            {uiCopy.step1}
+            {t('converter.step1')}
           </span>
           <span className="text-secondary font-bold">→</span>
           <span
@@ -430,7 +367,7 @@ export default function ConverterPage() {
                 : 'bg-[#F4F4F0] text-secondary'
             }`}
           >
-            {uiCopy.step2}
+            {t('converter.step2')}
           </span>
         </div>
         <button
@@ -445,14 +382,18 @@ export default function ConverterPage() {
           `}
           id="convert-btn"
         >
-          CONVERT {files.length > 0 ? `${files.length} FILE${files.length > 1 ? 'S' : ''} ` : ''}TO MARKDOWN
+          {files.length > 0
+            ? `${t('converter.convertFilesPrefix')} (${files.length}) ${t('converter.convertFilesSuffix')}`
+            : t('converter.convertBtn')}
         </button>
       </section>
+
+      <ReviewSection compact={isDesktop} />
     </main>
   )
 }
 
-function DesktopSetupGuide({ uiCopy, uiLang, ocrLang, onUiLangChange, onOcrLangChange }) {
+function DesktopSetupGuide({ t, languages, uiLang, ocrLang, onUiLangChange, onOcrLangChange }) {
   const setupItems = [
     {
       icon: 'deployed_code',
@@ -478,10 +419,10 @@ function DesktopSetupGuide({ uiCopy, uiLang, ocrLang, onUiLangChange, onOcrLangC
     <section className="border-b border-primary bg-[#F4F4F0]">
       <div className="border-b border-primary p-md flex flex-col md:flex-row md:items-center md:justify-between gap-sm">
         <div>
-          <div className="text-label-caps text-secondary mb-xs">{uiCopy.readyTag}</div>
-          <h2 className="text-headline-md text-primary">{uiCopy.readyTitle}</h2>
+          <div className="text-label-caps text-secondary mb-xs">{t('converter.readyTag')}</div>
+          <h2 className="text-headline-md text-primary">{t('converter.readyTitle')}</h2>
         </div>
-        <div className="text-code-sm text-secondary">{uiCopy.readyNote}</div>
+        <div className="text-code-sm text-secondary">{t('converter.readyNote')}</div>
       </div>
 
       <div className="grid md:grid-cols-3 border-b border-primary">
@@ -500,7 +441,7 @@ function DesktopSetupGuide({ uiCopy, uiLang, ocrLang, onUiLangChange, onOcrLangC
       <div className="p-md grid md:grid-cols-2 gap-md border-b border-primary bg-white">
         <div>
           <label htmlFor="desktop-ui-lang" className="text-label-caps text-secondary block mb-xs">
-            {uiCopy.uiLangLabel}
+            {t('converter.uiLangLabel')}
           </label>
           <select
             id="desktop-ui-lang"
@@ -508,16 +449,16 @@ function DesktopSetupGuide({ uiCopy, uiLang, ocrLang, onUiLangChange, onOcrLangC
             onChange={(e) => onUiLangChange(e.target.value)}
             className="w-full border border-primary bg-[#F4F4F0] px-sm py-xs text-xs font-mono text-primary focus:outline-none focus:bg-white"
           >
-            <option value="en">English (en-US)</option>
-            <option value="es">Español (es-ES)</option>
-            <option value="ko">한국어 (ko-KR)</option>
-            <option value="pt">Português (pt-BR)</option>
-            <option value="id">Bahasa Indonesia (id-ID)</option>
+            {languages.map((lang) => (
+              <option key={lang.code} value={lang.code}>
+                {lang.nativeName} ({lang.short})
+              </option>
+            ))}
           </select>
         </div>
         <div>
           <label htmlFor="desktop-ocr-lang" className="text-label-caps text-secondary block mb-xs">
-            {uiCopy.ocrLangLabel}
+            {t('converter.ocrLangLabel')}
           </label>
           <select
             id="desktop-ocr-lang"
@@ -531,7 +472,7 @@ function DesktopSetupGuide({ uiCopy, uiLang, ocrLang, onUiLangChange, onOcrLangC
               </option>
             ))}
           </select>
-          <p className="text-[11px] font-mono text-secondary mt-xs">{uiCopy.ocrHelp}</p>
+          <p className="text-[11px] font-mono text-secondary mt-xs">{t('converter.ocrHelp')}</p>
         </div>
       </div>
 

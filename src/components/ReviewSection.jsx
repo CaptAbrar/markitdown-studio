@@ -1,10 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
-import { submitReview, trackSeoFunnelEvent } from '../lib/api'
+import { useLanguage } from '../context/LanguageContext'
+import { fetchConversionStats, submitReview, trackSeoFunnelEvent } from '../lib/api'
+import {
+  CONVERSION_COMPLETED_EVENT,
+  hasUserCompletedConversion,
+  markConversionCompleted,
+} from '../lib/extensionReviewPrompt'
 import { EXTENSION_REVIEW_LINKS } from '../lib/seoConfig'
 
 const MIN_MESSAGE_LEN = 10
 const MAX_MESSAGE_LEN = 2000
+const userEligibilityCache = new Map() // userId -> boolean
 
 function formatCountdown(seconds) {
   if (seconds < 60) return `${seconds}s`
@@ -13,8 +20,11 @@ function formatCountdown(seconds) {
   return rem > 0 ? `${mins}m ${rem}s` : `${mins}m`
 }
 
-export default function ReviewSection({ compact = false }) {
+export default function ReviewSection({ compact = false, forceShow = false }) {
   const { user } = useAuth()
+  const { t } = useLanguage()
+  const userId = user?.id || ''
+  const [eligibleByUser, setEligibleByUser] = useState({})
   const accountEmail = (user?.email || '').trim()
   const rawAccountName = (
     user?.user_metadata?.username ||
@@ -22,6 +32,50 @@ export default function ReviewSection({ compact = false }) {
     'MarkItDown User'
   ).trim()
   const accountName = rawAccountName.length >= 2 ? rawAccountName : 'MarkItDown User'
+
+  const cachedEligible = Boolean(
+    forceShow ||
+      (userId && (eligibleByUser[userId] || userEligibilityCache.get(userId) || hasUserCompletedConversion(userId)))
+  )
+
+  useEffect(() => {
+    if (!userId || cachedEligible) return undefined
+    let active = true
+
+    const handleConversionDone = (event) => {
+      const eventUserId = event?.detail?.userId
+      if (!eventUserId || eventUserId === userId) {
+        userEligibilityCache.set(userId, true)
+        if (active) {
+          setEligibleByUser((prev) => ({ ...prev, [userId]: true }))
+        }
+      }
+    }
+
+    window.addEventListener(CONVERSION_COMPLETED_EVENT, handleConversionDone)
+
+    if (userEligibilityCache.get(userId) === undefined) {
+      fetchConversionStats()
+        .then((stats) => {
+          const hasAny = Number(stats?.count || 0) > 0
+          userEligibilityCache.set(userId, hasAny)
+          if (hasAny) {
+            markConversionCompleted(userId)
+            if (active) {
+              setEligibleByUser((prev) => ({ ...prev, [userId]: true }))
+            }
+          }
+        })
+        .catch(() => {
+          // Leave hidden if stats cannot be verified
+        })
+    }
+
+    return () => {
+      active = false
+      window.removeEventListener(CONVERSION_COMPLETED_EVENT, handleConversionDone)
+    }
+  }, [userId, cachedEligible])
 
   const [rating, setRating] = useState(0)
   const [hoveredRating, setHoveredRating] = useState(0)
@@ -92,6 +146,10 @@ export default function ReviewSection({ compact = false }) {
     }
   }
 
+  if (!user || !cachedEligible) {
+    return null
+  }
+
   return (
     <section
       id="review-section"
@@ -105,12 +163,12 @@ export default function ReviewSection({ compact = false }) {
       >
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-sm border-b border-primary pb-md mb-lg">
           <div>
-            <div className="text-label-caps text-[#FF6B00] mb-xs">[ PRODUCT FEEDBACK &amp; REVIEWS ]</div>
+            <div className="text-label-caps text-[#FF6B00] mb-xs">{t('review.kicker')}</div>
             <h2 id="review-section-heading" className="text-headline-md text-primary">
-              Leave a Review
+              {t('review.heading')}
             </h2>
             <p className="text-body-md text-secondary mt-xs">
-              <strong>Product Feedback Only (Not an AI prompt box)</strong> — share bugs, rating, or requested formats directly with{' '}
+              <strong>{t('review.helperBold')}</strong> {t('review.helperRest')}{' '}
               <a
                 href="mailto:hello@neosparkx.com"
                 className="font-mono text-primary font-bold underline underline-offset-4 hover:text-[#FF6B00] transition-colors"
@@ -124,7 +182,7 @@ export default function ReviewSection({ compact = false }) {
             <span className="material-symbols-outlined" style={{ fontSize: '14px' }} aria-hidden="true">
               verified_user
             </span>
-            DIRECT TO NEOSPARKX
+            {t('review.directBadge')}
           </div>
         </div>
 
@@ -278,7 +336,7 @@ export default function ReviewSection({ compact = false }) {
           <div>
             <div className="flex items-center justify-between mb-xs">
               <label htmlFor="review-message" className="text-label-caps text-secondary">
-                MESSAGE *
+                {t('review.messageLabel')}
               </label>
               <span className="text-[11px] font-mono text-secondary">
                 {message.length} / {MAX_MESSAGE_LEN}
@@ -293,7 +351,7 @@ export default function ReviewSection({ compact = false }) {
               maxLength={MAX_MESSAGE_LEN}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              placeholder="Product Feedback Only (Not an AI prompt box) — share bugs, rating, or requested formats with NeoSparkX."
+              placeholder={t('review.placeholder')}
               disabled={submitting}
               className="w-full border border-primary bg-[#F4F4F0] text-primary px-sm py-sm text-body-md resize-y focus:outline-none focus:bg-white focus:ring-1 focus:ring-primary disabled:opacity-60"
             />
@@ -301,7 +359,7 @@ export default function ReviewSection({ compact = false }) {
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-md pt-xs">
             <p className="text-[11px] font-mono text-secondary">
-              Rate-limited &amp; spam-protected · Sent using your signed-in account name and email.
+              {t('review.footerNote')}
             </p>
             <button
               type="submit"
@@ -313,10 +371,10 @@ export default function ReviewSection({ compact = false }) {
                 send
               </span>
               {submitting
-                ? 'SENDING...'
+                ? t('review.sendingBtn')
                 : cooldownSeconds > 0
                   ? `WAIT ${formatCountdown(cooldownSeconds)}`
-                  : 'SEND REVIEW'}
+                  : t('review.sendBtn')}
             </button>
           </div>
         </form>
@@ -325,10 +383,10 @@ export default function ReviewSection({ compact = false }) {
         <div className={`border-t border-primary bg-[#F4F4F0] ${compact ? 'mt-md p-sm' : 'mt-lg p-md'} flex flex-col sm:flex-row sm:items-center justify-between gap-sm`}>
           <div>
             <div className="text-[11px] font-mono font-bold text-[#FF6B00] tracking-wider uppercase">
-              [ USING MARKITDOWN COMPANION? ]
+              {t('review.extKicker')}
             </div>
             <p className="text-xs font-mono text-secondary mt-0.5">
-              Rate the browser extension on your browser&apos;s web store too:
+              {t('review.extCopy')}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-xs">

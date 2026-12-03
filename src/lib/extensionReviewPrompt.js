@@ -3,23 +3,36 @@ import { EXTENSION_REVIEW_LINKS } from './seoConfig'
 export const CONVERSION_COMPLETED_EVENT = 'markitdown:conversion-completed'
 
 const CONVERTED_KEY = 'markitdown.extension-review.converted'
+const CONVERTED_USER_KEY_PREFIX = 'markitdown.user-converted:'
 const REVIEWED_KEY = 'markitdown.extension-review.completed'
 const SESSION_DISMISSED_KEY = 'markitdown.extension-review.session-dismissed'
 
-export function markConversionCompleted() {
+export function markConversionCompleted(userId) {
   if (typeof window === 'undefined') return
   try {
     localStorage.setItem(CONVERTED_KEY, '1')
+    if (userId) {
+      localStorage.setItem(`${CONVERTED_USER_KEY_PREFIX}${userId}`, '1')
+    }
   } catch {
     // Ignore storage quota / privacy mode errors
   }
-  window.dispatchEvent(new CustomEvent(CONVERSION_COMPLETED_EVENT))
+  window.dispatchEvent(new CustomEvent(CONVERSION_COMPLETED_EVENT, { detail: { userId: userId || null } }))
 }
 
 export function hasCompletedConversion() {
   if (typeof window === 'undefined') return false
   try {
     return localStorage.getItem(CONVERTED_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+export function hasUserCompletedConversion(userId) {
+  if (typeof window === 'undefined' || !userId) return false
+  try {
+    return localStorage.getItem(`${CONVERTED_USER_KEY_PREFIX}${userId}`) === '1'
   } catch {
     return false
   }
