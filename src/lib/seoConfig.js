@@ -953,12 +953,12 @@ export function getRouteSEO(rawPathname = '/') {
 
   // 1. Homepage
   if (pathname === '/') {
-    const title = 'MarkItDown Online — Local Document to Markdown Converter'
+    const title = 'MarkItDown Online Local Document to Markdown Converter'
     const fullTitle = `${title} | NeoSparkX`
     const description =
       'MarkItDown Online by NeoSparkX converts PDF, DOCX, PPTX, XLSX, CSV, EPUB, and HTML to clean LLM-ready Markdown 100% locally in your browser. Zero uploads, plus Windows Desktop OCR and Chrome/Firefox/Edge extension.'
     const preRenderHtml = buildPreRenderShell(`
-      <h1>MarkItDown Online — Local Document to Markdown Converter</h1>
+      <h1>MarkItDown Online Local Document to Markdown Converter</h1>
       <p><strong>Stop hitting Claude &amp; ChatGPT&apos;s message limits.</strong> MarkItDown Online by NeoSparkX converts PDF, DOCX, PPTX, XLSX, CSV, JSON, XML, HTML, TXT, and EPUB files into clean, structured Markdown 100% locally in your browser so you can chat up to 14x longer with zero file uploads.</p>
       <section>
         <h2>Free Browser-Local Document Converters</h2>
@@ -1016,14 +1016,14 @@ export function getRouteSEO(rawPathname = '/') {
       <section>
         <h2>Key Capabilities</h2>
         <ul>${page.highlights
-          .map((h) => `<li><strong>${escapeHtml(h.title)}:</strong> ${escapeHtml(h.body)}</li>`)
-          .join('')}</ul>
+        .map((h) => `<li><strong>${escapeHtml(h.title)}:</strong> ${escapeHtml(h.body)}</li>`)
+        .join('')}</ul>
       </section>
       <section>
         <h2>How to Convert ${escapeHtml(page.formatName)} to Markdown</h2>
         <ol>${page.steps
-          .map((s) => `<li><strong>${escapeHtml(s.name)}:</strong> ${escapeHtml(s.text)}</li>`)
-          .join('')}</ol>
+        .map((s) => `<li><strong>${escapeHtml(s.name)}:</strong> ${escapeHtml(s.text)}</li>`)
+        .join('')}</ol>
       </section>
       <section>
         <h2>Example Output (${escapeHtml(page.sampleInputName)})</h2>
@@ -1033,8 +1033,8 @@ export function getRouteSEO(rawPathname = '/') {
         <h2>Offline Desktop &amp; More Converters</h2>
         <p>${escapeHtml(page.desktopNote)} <a href="/download/windows">Download MarkItDown for Windows</a> or read the <a href="/docs/supported-formats">Supported Formats documentation</a>.</p>
         <ul>${siblings
-          .map((s) => `<li><a href="${s.slug}">${escapeHtml(s.shortLabel)} Converter</a></li>`)
-          .join('')}</ul>
+        .map((s) => `<li><a href="${s.slug}">${escapeHtml(s.shortLabel)} Converter</a></li>`)
+        .join('')}</ul>
       </section>
       ${renderFaqHtml(page.faqs)}
     `)
@@ -1215,17 +1215,16 @@ export function getRouteSEO(rawPathname = '/') {
     const crumbs =
       docMatch.id === 'getting-started'
         ? [
-            { name: 'Home', url: `${SITE_URL}/` },
-            { name: 'Documentation', url: `${SITE_URL}/docs` },
-          ]
+          { name: 'Home', url: `${SITE_URL}/` },
+          { name: 'Documentation', url: `${SITE_URL}/docs` },
+        ]
         : [
-            { name: 'Home', url: `${SITE_URL}/` },
-            { name: 'Documentation', url: `${SITE_URL}/docs` },
-            { name: docMatch.label, url: canonical },
-          ]
+          { name: 'Home', url: `${SITE_URL}/` },
+          { name: 'Documentation', url: `${SITE_URL}/docs` },
+          { name: docMatch.label, url: canonical },
+        ]
     const preRenderHtml = buildPreRenderShell(`
-      <nav aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/docs">Documentation</a>${
-        docMatch.id !== 'getting-started' ? ` / <span>${escapeHtml(docMatch.label)}</span>` : ''
+      <nav aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/docs">Documentation</a>${docMatch.id !== 'getting-started' ? ` / <span>${escapeHtml(docMatch.label)}</span>` : ''
       }</nav>
       <h1>${escapeHtml(docMatch.h1)}</h1>
       <p>${escapeHtml(docMatch.summary)}</p>
@@ -1236,8 +1235,8 @@ export function getRouteSEO(rawPathname = '/') {
       <section>
         <h2>Try Browser Converters Directly</h2>
         <ul>${FORMAT_PAGE_LIST.map(
-          (f) => `<li><a href="${f.slug}">${escapeHtml(f.shortLabel)}</a></li>`
-        ).join('')}<li><a href="/ai-chat-export">MarkItDown Companion Extension</a></li><li><a href="/download/windows">Download Windows Desktop App</a></li></ul>
+        (f) => `<li><a href="${f.slug}">${escapeHtml(f.shortLabel)}</a></li>`
+      ).join('')}<li><a href="/ai-chat-export">MarkItDown Companion Extension</a></li><li><a href="/download/windows">Download Windows Desktop App</a></li></ul>
       </section>
     `)
     return {
@@ -1349,8 +1348,8 @@ export function getRouteSEO(rawPathname = '/') {
       <section>
         <h2>Core Browser-Local Converters</h2>
         <ul>${FORMAT_PAGE_LIST.map(
-          (f) => `<li><a href="${f.slug}">${escapeHtml(f.shortLabel)}</a> — ${escapeHtml(f.description)}</li>`
-        ).join('')}<li><a href="/ai-chat-export">AI Chat Export Extension</a></li><li><a href="/download/windows">Windows Desktop App with Local OCR</a></li></ul>
+      (f) => `<li><a href="${f.slug}">${escapeHtml(f.shortLabel)}</a> — ${escapeHtml(f.description)}</li>`
+    ).join('')}<li><a href="/ai-chat-export">AI Chat Export Extension</a></li><li><a href="/download/windows">Windows Desktop App with Local OCR</a></li></ul>
       </section>
     `)
     return {

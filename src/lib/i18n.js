@@ -160,9 +160,9 @@ export const TRANSLATIONS = {
       link: 'download from here',
     },
     landing: {
-      kicker: '[ 💡 AI CHAT HACK: SAVE YOUR MESSAGE LIMITS ]',
-      h1: 'MarkItDown Online — Local Document to Markdown Converter.',
-      h2: "Stop hitting Claude & ChatGPT's message limits — Make Your Files AI-Ready.",
+      kicker: '[ AI CHAT HACK: SAVE YOUR MESSAGE LIMITS ]',
+      h1: 'MarkItDown Online Local Document to Markdown Converter.',
+      h2: "Stop hitting Claude & ChatGPT's message limits - Make Your Files AI-Ready.",
       leadBold: 'Raw files waste your AI limits on hidden formatting.',
       leadBody: 'MarkItDown by NeoSparkX instantly cleans your documents locally in your browser so you can chat 14x longer and get faster answers.',
       downloadWindows: 'DOWNLOAD FOR WINDOWS',
@@ -354,7 +354,7 @@ export const TRANSLATIONS = {
     },
     landing: {
       kicker: '[ 💡 TRUCO DE IA: AHORRA TUS LÍMITES DE MENSAJES ]',
-      h1: 'MarkItDown Online — Conversor Local de Documentos a Markdown.',
+      h1: 'MarkItDown Online Conversor Local de Documentos a Markdown.',
       h2: 'Deja de agotar los límites de Claude y ChatGPT — Prepara tus archivos para IA.',
       leadBold: 'Los archivos sin limpiar desperdician tus límites de IA en formato oculto.',
       leadBody: 'MarkItDown de NeoSparkX limpia tus documentos localmente en el navegador para chatear hasta 14 veces más y obtener respuestas más rápidas.',
@@ -547,7 +547,7 @@ export const TRANSLATIONS = {
     },
     landing: {
       kicker: '[ 💡 DICA DE IA: ECONOMIZE SEUS LIMITES DE MENSAGENS ]',
-      h1: 'MarkItDown Online — Conversor Local de Documentos para Markdown.',
+      h1: 'MarkItDown Online Conversor Local de Documentos para Markdown.',
       h2: 'Pare de estourar os limites do Claude e ChatGPT — Deixe seus arquivos prontos para IA.',
       leadBold: 'Arquivos brutos desperdiçam seus limites de IA com formatação oculta.',
       leadBody: 'O MarkItDown da NeoSparkX limpa seus documentos localmente no navegador para você conversar até 14x mais com respostas mais rápidas.',
@@ -740,7 +740,7 @@ export const TRANSLATIONS = {
     },
     landing: {
       kicker: '[ 💡 AI 채팅 팁: 메시지 한도를 아끼세요 ]',
-      h1: 'MarkItDown Online — 로컬 문서를 Markdown으로 변환.',
+      h1: 'MarkItDown Online 로컬 문서를 Markdown으로 변환.',
       h2: 'Claude와 ChatGPT의 메시지 한도 초과를 멈추세요 — AI에 최적화된 파일 변환.',
       leadBold: '원본 파일의 숨겨진 서식이 AI 사용 한도를 낭비합니다.',
       leadBody: 'NeoSparkX의 MarkItDown은 브라우저에서 문서를 100% 로컬로 정리해 최대 14배 더 길게 대화하고 더 빠른 답변을 얻게 해줍니다.',
@@ -933,7 +933,7 @@ export const TRANSLATIONS = {
     },
     landing: {
       kicker: '[ 💡 MẸO CHAT AI: TIẾT KIỆM GIỚI HẠN TIN NHẮN ]',
-      h1: 'MarkItDown Online — Chuyển Tài Liệu Sang Markdown Cục Bộ.',
+      h1: 'MarkItDown Online Chuyển Tài Liệu Sang Markdown Cục Bộ.',
       h2: 'Không còn chạm giới hạn tin nhắn Claude & ChatGPT — Chuẩn hóa tệp cho AI.',
       leadBold: 'Tệp gốc lãng phí giới hạn AI vì mã định dạng ẩn.',
       leadBody: 'MarkItDown của NeoSparkX làm sạch tài liệu 100% cục bộ ngay trên trình duyệt để bạn trò chuyện dài hơn gấp 14 lần với câu trả lời nhanh hơn.',
@@ -1126,7 +1126,7 @@ export const TRANSLATIONS = {
     },
     landing: {
       kicker: '[ 💡 TRIK CHAT AI: HEMAT BATAS PESAN ANDA ]',
-      h1: 'MarkItDown Online — Konverter Dokumen ke Markdown Lokal.',
+      h1: 'MarkItDown Online Konverter Dokumen ke Markdown Lokal.',
       h2: 'Berhenti kehabisan batas pesan Claude & ChatGPT — Siapkan File untuk AI.',
       leadBold: 'File mentah memboroskan batas AI Anda dengan kode format tersembunyi.',
       leadBody: 'MarkItDown dari NeoSparkX membersihkan dokumen secara lokal di browser sehingga Anda bisa mengobrol hingga 14x lebih lama dengan jawaban lebih cepat.',
@@ -1319,7 +1319,7 @@ export const TRANSLATIONS = {
     },
     landing: {
       kicker: '[ 💡 TRUCCO AI: RISPARMIA I LIMITI DI MESSAGGI ]',
-      h1: 'MarkItDown Online — Convertitore Locale di Documenti in Markdown.',
+      h1: 'MarkItDown Online Convertitore Locale di Documenti in Markdown.',
       h2: 'Smetti di esaurire i limiti di Claude e ChatGPT — Prepara i tuoi file per l’AI.',
       leadBold: 'I file grezzi sprecano i tuoi limiti AI con formattazione nascosta.',
       leadBody: 'MarkItDown di NeoSparkX pulisce i tuoi documenti localmente nel browser per chattare fino a 14x più a lungo con risposte più rapide.',
