@@ -78,7 +78,7 @@ function ExtensionFunnelCard({ pathname }) {
       </div>
       <p className="text-sm text-neutral-800 leading-relaxed">
         Track live <code className="font-mono text-xs bg-white border border-black px-1">o200k_base</code> tokens
-        and export full ChatGPT, Claude, Gemini, DeepSeek, and Grok threads to clean Markdown or PDF — 100% locally.
+        and export full ChatGPT, Claude, Gemini, DeepSeek, and Grok threads to clean Markdown or PDF, 100% locally.
       </p>
       <div className="flex flex-wrap items-center gap-3">
         <a
@@ -459,7 +459,7 @@ export default function DynamicSeoPage() {
                 accept=".pdf,.docx,.pptx,.xlsx,.csv,.epub,.html"
                 formatName="DOCUMENT"
                 pathname={pathname}
-                compactTitle="[ TRY IT RIGHT NOW — ZERO UPLOAD ]"
+                compactTitle="[ TRY IT RIGHT NOW · ZERO UPLOAD ]"
               />
             )}
           </div>

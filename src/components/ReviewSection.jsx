@@ -20,6 +20,16 @@ function formatCountdown(seconds) {
   return rem > 0 ? `${mins}m ${rem}s` : `${mins}m`
 }
 
+function looksLikeConversionPrompt(text) {
+  const value = String(text || '').trim()
+  if (value.length < 8) return false
+  return (
+    /\b(please\s+(review|convert|summarize|translate|extract|analyze|rewrite)|convert\s+(this|the|my|file|pdf|doc)\s+(to|into)|pasar\s+.*\s+a\s+(md|markdown)|para\s+subirlo\s+a\s+(claude|chatgpt)|summarize\s+(this|the)|extract\s+(text|data|tables)|act\s+as\s+a|you\s+are\s+a\s+|rfp|curricula)\b/i.test(
+      value
+    ) || /(حول|لخص|ترجم|استخرج)/.test(value)
+  )
+}
+
 export default function ReviewSection({ compact = false, forceShow = false }) {
   const { user } = useAuth()
   const { t } = useLanguage()
@@ -231,7 +241,7 @@ export default function ReviewSection({ compact = false, forceShow = false }) {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-md" noValidate>
-          {/* Hidden honeypot field — traps automated form bots */}
+          {/* Hidden honeypot field - traps automated form bots */}
           <div
             aria-hidden="true"
             className="absolute -left-[9999px] top-auto w-px h-px overflow-hidden"
@@ -355,6 +365,17 @@ export default function ReviewSection({ compact = false, forceShow = false }) {
               disabled={submitting}
               className="w-full border border-primary bg-[#F4F4F0] text-primary px-sm py-sm text-body-md resize-y focus:outline-none focus:bg-white focus:ring-1 focus:ring-primary disabled:opacity-60"
             />
+            {looksLikeConversionPrompt(message) && (
+              <div
+                role="status"
+                className="mt-xs border border-[#FF6B00] bg-[#FFFBEB] text-primary px-sm py-xs text-xs font-mono flex items-start gap-xs"
+              >
+                <span className="material-symbols-outlined text-[#FF6B00] shrink-0 mt-0.5" style={{ fontSize: '16px' }} aria-hidden="true">
+                  warning
+                </span>
+                <span>{t('review.promptWarning')}</span>
+              </div>
+            )}
           </div>
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-md pt-xs">

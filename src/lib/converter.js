@@ -241,7 +241,7 @@ async function convertPdf(file) {
 
   if (totalExtractedChars === 0) {
     const err = new Error(
-      'This PDF appears to be scanned or image-only (0 selectable text characters found). Browser PDF parsing cannot run OCR — use the free MarkItDown Windows Desktop app with bundled offline Tesseract OCR.'
+      'This PDF appears to be scanned or image-only (0 selectable text characters found). Browser PDF parsing cannot run OCR, so please use the free MarkItDown Windows Desktop app with bundled offline Tesseract OCR.'
     )
     err.code = 'SCANNED_PDF_REQUIRES_OCR'
     throw err

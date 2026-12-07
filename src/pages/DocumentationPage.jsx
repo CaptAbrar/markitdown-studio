@@ -534,7 +534,7 @@ function Security() {
           {[
             'Browser file size capped at 16MB to prevent tab memory exhaustion',
             'Strict file type validation across all supported browser and desktop formats',
-            'No server-side source file storage — client-side or local desktop parsing only',
+            'No server-side source file storage (client-side or local desktop parsing only)',
             'Optional synced Markdown history authenticated via Clerk and isolated per-user in Cloudflare R2 with automatic 4-day retention',
             'Strict origin CORS allowlists and verified JWT checks on all Worker API endpoints',
           ].map((item, i) => (

@@ -137,7 +137,7 @@ export default function ExtensionReviewPrompt() {
             Enjoying MarkItDown?
           </h3>
           <p className="text-xs text-[#C7C7BF] leading-relaxed mt-1">
-            Leave a quick review on the {target.storeName} — it takes 15 seconds and helps others find the extension.
+            Leave a quick review on the {target.storeName}. It takes 15 seconds and helps others find the extension.
           </p>
         </div>
 

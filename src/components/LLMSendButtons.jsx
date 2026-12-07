@@ -2,7 +2,7 @@ import { useState, useCallback, useMemo } from 'react'
 import { LLM_PROVIDERS, openLLMChat, sendToExtension, queueInjectionsToExtension, buildLLMPayload } from '../lib/llmUrls'
 
 /**
- * LLMSendButtons — Renders branded buttons for sending markdown results to LLM providers.
+ * LLMSendButtons: Renders branded buttons for sending markdown results to LLM providers.
  * Also includes a "Save to Extension" button for the MarkItDown Companion.
  *
  * Props:
@@ -73,7 +73,7 @@ export default function LLMSendButtons({ results, resolveMarkdown }) {
       } else if (result.fallback) {
         setStatus({
           type: 'fallback',
-          message: `Content too large for Gemini URL — copied to clipboard instead. Paste it into the new Gemini chat.`,
+          message: `Content too large for Gemini URL, so it was copied to your clipboard instead. Paste it into the new Gemini chat.`,
         })
       } else if (result.method === 'clipboard') {
         setStatus({
@@ -308,7 +308,7 @@ export default function LLMSendButtons({ results, resolveMarkdown }) {
               {status.type === 'error'
                 ? 'ERROR'
                 : status.type === 'fallback'
-                  ? 'FALLBACK — CONTENT COPIED'
+                  ? 'FALLBACK: CONTENT COPIED'
                   : 'READY TO PASTE'}
             </span>
             <p className="text-body-md">{status.message}</p>

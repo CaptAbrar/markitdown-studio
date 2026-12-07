@@ -92,8 +92,8 @@ ipcMain.handle('convert-file', async (_event, filePath, options = {}) => {
   if (typeof filePath !== 'string' || !path.isAbsolute(filePath)) throw new Error('Invalid file path')
   const ocrLang = typeof options?.ocrLang === 'string' ? options.ocrLang.trim().toLowerCase() : ''
   const ext = path.extname(filePath).toLowerCase()
-  const isImage = ['.jpg', '.jpeg', '.png', '.gif', '.bmp', '.tif', '.tiff', '.webp'].includes(ext)
-  if (isImage && ocrLang && /^[a-z]{3}(\+[a-z]{3})*$/.test(ocrLang)) {
+  const isOcrEligible = ['.jpg', '.jpeg', '.png', '.gif', '.bmp', '.tif', '.tiff', '.webp', '.pdf'].includes(ext)
+  if (isOcrEligible && ocrLang && /^[a-z]{3}(\+[a-z]{3})*$/.test(ocrLang)) {
     const tessdataDir = path.join(conversionRuntimeRoot(), 'tesseract', 'tessdata')
     if (existsSync(tessdataDir)) {
       const missing = ocrLang.split('+').filter((code) => !existsSync(path.join(tessdataDir, `${code}.traineddata`)))

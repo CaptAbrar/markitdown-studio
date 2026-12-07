@@ -4,8 +4,8 @@ export default function FileMetaCard({ result }) {
   const meta = [
     { label: 'FILE', value: result.fileName?.toUpperCase() || 'N/A' },
     { label: 'SIZE', value: formatFileSize(result.fileSize || 0) },
-    { label: 'PAGES', value: result.pageCount ?? '—' },
-    { label: 'TIME', value: result.processingTimeMs ? `${(result.processingTimeMs / 1000).toFixed(1)}s` : '—' },
+    { label: 'PAGES', value: result.pageCount ?? '-' },
+    { label: 'TIME', value: result.processingTimeMs ? `${(result.processingTimeMs / 1000).toFixed(1)}s` : '-' },
     {
       label: 'STATUS',
       value: (

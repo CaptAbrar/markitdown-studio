@@ -97,7 +97,7 @@ export default function ThankYouPage() {
 
           <p className="text-body-md text-secondary leading-relaxed mb-lg">
             We are genuinely grateful that you took the time to try the MarkItDown Companion extension.
-            MarkItDown is open and actively evolving — your honest feedback helps us prioritize the features,
+            MarkItDown is open and actively evolving. Your honest feedback helps us prioritize the features,
             bug fixes, and integrations that matter most to users like you.
           </p>
 

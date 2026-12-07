@@ -1,12 +1,11 @@
 {
   "manifest_version": 3,
   "name": "MarkItDown Companion",
-  "version": "3.9.0",
+  "version": "3.9.1",
   "description": "Sync markdown files from MarkItDown, track AI token usage, and export chats from Claude, ChatGPT, Gemini, DeepSeek & Grok.",
   "permissions": [
     "storage",
     "unlimitedStorage",
-    "tabs",
     "downloads",
     "offscreen",
     "declarativeNetRequest",
@@ -23,7 +22,6 @@
   },
   "host_permissions": [
     "https://claude.ai/*",
-    "https://claude.nexustool.in/*",
     "https://chatgpt.com/*",
     "https://gemini.google.com/*",
     "https://chat.deepseek.com/*",
@@ -35,13 +33,15 @@
     "https://*.chatgpt.com/*",
     "https://*.oaiusercontent.com/*",
     "https://*.oaistatic.com/*",
+    "https://*.anthropic.com/*"
+  ],
+  "optional_host_permissions": [
     "https://*.blob.core.windows.net/*",
     "https://*.oaidalleapiprodscus.blob.core.windows.net/*",
     "https://*.shutterstock.com/*",
     "https://*.unsplash.com/*",
     "https://*.cloudfront.net/*",
-    "https://*.amazonaws.com/*",
-    "https://*.anthropic.com/*"
+    "https://*.amazonaws.com/*"
   ],
   "action": {
     "default_popup": "popup/popup.html",
@@ -56,7 +56,7 @@
   },
   "content_scripts": [
     {
-      "matches": ["https://claude.ai/*", "https://claude.nexustool.in/*"],
+      "matches": ["https://claude.ai/*"],
       "js": ["content-scripts/claude-bridge.js"],
       "run_at": "document_start",
       "world": "MAIN"
@@ -68,7 +68,7 @@
       "world": "MAIN"
     },
     {
-      "matches": ["https://claude.ai/*", "https://claude.nexustool.in/*"],
+      "matches": ["https://claude.ai/*"],
       "js": [
         "lib/jszip.min.js",
         "lib/docx.min.js",
@@ -152,14 +152,23 @@
   "web_accessible_resources": [
     {
       "resources": [
-        "icons/*",
-        "preview/*",
-        "welcome/*",
-        "lib/*",
-        "content-scripts/*",
-        "rules/*"
+        "icons/ChatGPT-Logo.png",
+        "icons/claude-ai-icon.svg",
+        "icons/gemini.svg",
+        "icons/deepseek.svg",
+        "icons/grok-light.svg",
+        "icons/icon16.png",
+        "icons/icon48.png",
+        "icons/icon128.png"
       ],
-      "matches": ["<all_urls>"]
+      "matches": [
+        "https://claude.ai/*",
+        "https://chatgpt.com/*",
+        "https://gemini.google.com/*",
+        "https://chat.deepseek.com/*",
+        "https://grok.com/*",
+        "https://markitdown.neosparkx.com/*"
+      ]
     }
   ],
   "icons": {

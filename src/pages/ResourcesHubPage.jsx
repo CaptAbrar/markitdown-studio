@@ -129,7 +129,7 @@ export default function ResourcesHubPage() {
           {filteredDynamic.length === 0 ? (
             <div className="border border-black bg-white p-8 font-mono text-sm text-neutral-700">
               {pages.length === 0
-                ? 'The autonomous growth team has not published dynamic workflow pages yet — core converters below are live.'
+                ? 'The autonomous growth team has not published dynamic workflow pages yet. Core converters below are live.'
                 : 'No matching resources found for your filter.'}
             </div>
           ) : (

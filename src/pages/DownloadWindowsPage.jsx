@@ -147,7 +147,7 @@ export default function DownloadWindowsPage() {
             WHAT&apos;S BUNDLED INSIDE THE WINDOWS APP
           </h2>
           <p className="text-body-md text-secondary mb-md">
-            Everything runs 100% locally on your PC — raw documents, scanned images, Outlook messages, and audio files never leave your machine.
+            Everything runs 100% locally on your PC. Raw documents, scanned images, Outlook messages, and audio files never leave your machine.
           </p>
           <div className="flex flex-wrap gap-2 mb-lg">
             {DESKTOP_FORMATS.map((fmt) => (
@@ -159,7 +159,7 @@ export default function DownloadWindowsPage() {
           <div className="grid sm:grid-cols-3 gap-4">
             <div className="border border-primary p-4 bg-[#F4F4F0]">
               <h3 className="text-label-caps text-primary mb-1">MICROSOFT MARKITDOWN</h3>
-              <p className="text-sm text-secondary">Packaged worker executable — no Python or pip commands needed.</p>
+              <p className="text-sm text-secondary">Packaged worker executable with no Python or pip commands needed.</p>
             </div>
             <div className="border border-primary p-4 bg-[#F4F4F0]">
               <h3 className="text-label-caps text-primary mb-1">OFFLINE TESSERACT OCR</h3>

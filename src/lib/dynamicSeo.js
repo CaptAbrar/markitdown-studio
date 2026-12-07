@@ -161,7 +161,7 @@ export function validateGrowthPageDoc(rawDoc, existingIndexPages = []) {
     )
   ) {
     errors.push(
-      'Capability truthfulness failure: all MarkItDown converters require account authentication — never claim no-signup or zero-login.'
+      'Capability truthfulness failure: all MarkItDown converters require account authentication. Never claim no-signup or zero-login.'
     )
   }
 
@@ -389,7 +389,7 @@ function renderRelatedLinksHtml(doc, indexPages = []) {
     (f) => `<li><a href="${f.slug}">${escapeHtml(f.shortLabel)}</a></li>`
   )
   const dynLinks = prioritized.map(
-    (p) => `<li><a href="${escapeHtml(p.path)}">${escapeHtml(p.shortLabel)}</a> — ${escapeHtml(p.description)}</li>`
+    (p) => `<li><a href="${escapeHtml(p.path)}">${escapeHtml(p.shortLabel)}</a>: ${escapeHtml(p.description)}</li>`
   )
 
   return `<section>
@@ -588,7 +588,7 @@ export function buildDynamicRouteSEO(doc, indexPages = []) {
     robots: INDEX_ROBOTS,
     ogType: doc.category === 'convert' ? 'website' : 'article',
     ogImage: DEFAULT_OG_IMAGE,
-    ogImageAlt: `${doc.shortLabel || doc.title} — ${SITE_NAME}`,
+    ogImageAlt: `${doc.shortLabel || doc.title} | ${SITE_NAME}`,
     schemas,
     preRenderHtml: buildPreRenderShell(bodyHtml),
     embeddedData: {
@@ -616,7 +616,7 @@ export function buildResourcesHubSEO(indexPages = []) {
       ? `<ul>${items
           .map(
             (p) =>
-              `<li><a href="${escapeHtml(p.path)}">${escapeHtml(p.shortLabel)}</a> — ${escapeHtml(p.description)}</li>`
+              `<li><a href="${escapeHtml(p.path)}">${escapeHtml(p.shortLabel)}</a>: ${escapeHtml(p.description)}</li>`
           )
           .join('')}</ul>`
       : '<p>New workflow resources are published daily by the MarkItDown team.</p>'
@@ -628,7 +628,7 @@ export function buildResourcesHubSEO(indexPages = []) {
     <section>
       <h2>Core Browser-Local Converters</h2>
       <ul>${FORMAT_PAGE_LIST.map(
-        (f) => `<li><a href="${f.slug}">${escapeHtml(f.shortLabel)}</a> — ${escapeHtml(f.description)}</li>`
+        (f) => `<li><a href="${f.slug}">${escapeHtml(f.shortLabel)}</a>: ${escapeHtml(f.description)}</li>`
       ).join('')}<li><a href="/ai-chat-export">AI Chat Export Extension</a></li><li><a href="/download/windows">Windows Desktop App with Local OCR</a></li></ul>
     </section>
     <section>
@@ -656,7 +656,7 @@ export function buildResourcesHubSEO(indexPages = []) {
     robots: INDEX_ROBOTS,
     ogType: 'website',
     ogImage: DEFAULT_OG_IMAGE,
-    ogImageAlt: `MarkItDown Resources Hub — ${SITE_NAME}`,
+    ogImageAlt: `MarkItDown Resources Hub | ${SITE_NAME}`,
     schemas: [
       {
         '@context': 'https://schema.org',

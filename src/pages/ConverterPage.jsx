@@ -15,13 +15,15 @@ import { trackSeoFunnelEvent } from '../lib/api'
 import { useLanguage } from '../context/LanguageContext'
 
 const OCR_LANG_OPTIONS = [
-  { value: 'eng', label: 'English (eng — bundled)' },
+  { value: 'eng', label: 'English (eng, bundled)' },
+  { value: 'ara', label: 'Arabic (ara)' },
   { value: 'spa', label: 'Spanish (spa)' },
   { value: 'kor', label: 'Korean (kor)' },
   { value: 'por', label: 'Portuguese (por)' },
   { value: 'ind', label: 'Indonesian (ind)' },
   { value: 'vie', label: 'Vietnamese (vie)' },
   { value: 'ita', label: 'Italian (ita)' },
+  { value: 'eng+ara', label: 'English + Arabic (eng+ara)' },
   { value: 'eng+spa', label: 'English + Spanish (eng+spa)' },
   { value: 'eng+kor', label: 'English + Korean (eng+kor)' },
   { value: 'eng+por', label: 'English + Portuguese (eng+por)' },
@@ -181,7 +183,42 @@ export default function ConverterPage() {
                 <p className="text-body-md text-[#B71C1C] max-w-md">{activeResult.error}</p>
               </div>
             ) : (
-              <CodeViewer code={activeResult?.markdown || ''} />
+              <div className="space-y-md">
+                {isDesktop &&
+                  activeResult &&
+                  /\.(pdf|jpe?g|png|gif|bmp|tiff?|webp)$/i.test(activeResult.fileName || '') &&
+                  (activeResult?.markdown || '').trim().length < 20 && (
+                    <div
+                      id="empty-md-diagnostic"
+                      role="status"
+                      className="border-2 border-primary bg-[#FFFBEB] text-primary p-md"
+                    >
+                      <div className="text-label-caps text-[#FF6B00] mb-xs flex items-center gap-xs">
+                        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">info</span>
+                        LOW OR EMPTY MARKDOWN OUTPUT
+                      </div>
+                      <p className="text-body-md text-primary mb-xs">
+                        This file produced very little or no selectable text. If this is a scanned or image-only PDF or photo, verify your{' '}
+                        <code className="font-mono font-bold">TESSERACT_LANG</code> setting (currently{' '}
+                        <code className="font-mono font-bold">{desktopOcrLang}</code>).
+                      </p>
+                      <p className="text-sm font-mono text-secondary mb-sm">
+                        Bundled Desktop OCR includes English (<code className="font-bold">eng</code>). For Arabic or other languages, place{' '}
+                        <code className="font-bold">&lt;lang&gt;.traineddata</code> (such as <code className="font-bold">ara.traineddata</code>) in{' '}
+                        <code className="font-bold">resources/tesseract/tessdata</code>, select that language on the converter screen, and convert again.
+                      </p>
+                      <a
+                        href="https://markitdown.neosparkx.com/convert/scanned-pdf-ocr-to-markdown"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-xs font-mono font-bold underline underline-offset-4 text-primary hover:text-[#FF6B00] transition-colors"
+                      >
+                        Read the Scanned PDF &amp; Tesseract OCR setup guide →
+                      </a>
+                    </div>
+                  )}
+                <CodeViewer code={activeResult?.markdown || ''} />
+              </div>
             )}
           </div>
         </div>
@@ -387,8 +424,6 @@ export default function ConverterPage() {
             : t('converter.convertBtn')}
         </button>
       </section>
-
-      <ReviewSection compact={isDesktop} />
     </main>
   )
 }

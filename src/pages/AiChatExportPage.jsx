@@ -55,7 +55,7 @@ export default function AiChatExportPage() {
                 Export ChatGPT, Claude, Gemini, DeepSeek &amp; Grok Chats to Markdown
               </h1>
               <p className="text-body-lg text-neutral-800 leading-relaxed max-w-2xl">
-                Track live AI token usage before hitting chat limits and export entire conversations into clean GitHub Flavored Markdown or PDF — 100% locally in your browser.
+                Track live AI token usage before hitting chat limits and export entire conversations into clean GitHub Flavored Markdown or PDF, 100% locally in your browser.
               </p>
 
               <div className="flex flex-wrap gap-4 pt-2">

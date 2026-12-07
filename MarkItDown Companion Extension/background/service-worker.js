@@ -428,8 +428,10 @@ function handleOpenCustomExport(message, sendResponse) {
 
     chrome.tabs.query({ url: previewUrl }, (tabs) => {
       if (chrome.runtime.lastError) {
-        console.error('[MarkItDown] Tab query error:', chrome.runtime.lastError)
-        sendResponse({ success: false, error: chrome.runtime.lastError.message })
+        console.warn('[MarkItDown] Tab query fallback to create:', chrome.runtime.lastError.message)
+        chrome.tabs.create({ url: previewUrl }, () => {
+          sendResponse({ success: true })
+        })
         return
       }
 
@@ -516,6 +518,32 @@ function detectImageMimeType(contentTypeHeader, bytes) {
   return null
 }
 
+const OPTIONAL_IMAGE_CDN_SUFFIXES = [
+  ['.oaidalleapiprodscus.blob.core.windows.net', 'https://*.oaidalleapiprodscus.blob.core.windows.net/*'],
+  ['.blob.core.windows.net', 'https://*.blob.core.windows.net/*'],
+  ['.shutterstock.com', 'https://*.shutterstock.com/*'],
+  ['.unsplash.com', 'https://*.unsplash.com/*'],
+  ['.cloudfront.net', 'https://*.cloudfront.net/*'],
+  ['.amazonaws.com', 'https://*.amazonaws.com/*'],
+]
+
+function getOptionalImageOriginPattern(rawUrl) {
+  try {
+    const parsed = new URL(rawUrl)
+    if (parsed.protocol !== 'https:') return null
+    const host = parsed.hostname.toLowerCase()
+    for (const [suffix, pattern] of OPTIONAL_IMAGE_CDN_SUFFIXES) {
+      const bareDomain = suffix.slice(1)
+      if (host === bareDomain || host.endsWith(suffix)) {
+        return pattern
+      }
+    }
+  } catch {
+    return null
+  }
+  return null
+}
+
 /**
  * Fetch an image URL and return it as a base64 data URI.
  * Runs in the service worker context which has access to host_permissions
@@ -584,6 +612,23 @@ async function handleFetchImageAsBase64(message, sendResponse) {
     const base64 = await Promise.race([fetchPromise, timeoutPromise])
     sendResponse({ success: true, base64 })
   } catch (e) {
+    const optionalPattern = getOptionalImageOriginPattern(url)
+    if (optionalPattern && chrome.permissions?.contains) {
+      chrome.permissions.contains({ origins: [optionalPattern] }, (hasPermission) => {
+        if (!chrome.runtime.lastError && !hasPermission) {
+          chrome.storage.local.set({ pendingImagePermissionOrigin: optionalPattern })
+          sendResponse({
+            success: false,
+            permissionRequired: true,
+            origin: optionalPattern,
+            error: e.message,
+          })
+        } else {
+          sendResponse({ success: false, error: e.message })
+        }
+      })
+      return
+    }
     sendResponse({ success: false, error: e.message })
   }
 }

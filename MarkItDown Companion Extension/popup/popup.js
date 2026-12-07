@@ -273,34 +273,109 @@
   })
 
   // ===== Export Tab =====
+  const OPTIONAL_IMAGE_CDN_ORIGINS = [
+    'https://*.blob.core.windows.net/*',
+    'https://*.oaidalleapiprodscus.blob.core.windows.net/*',
+    'https://*.shutterstock.com/*',
+    'https://*.unsplash.com/*',
+    'https://*.cloudfront.net/*',
+    'https://*.amazonaws.com/*',
+  ]
+
+  let optionalImagePermsPrompted = false
+  let pendingImagePermissionOrigin = null
+
   function detectPlatform() {
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
       if (!tabs[0]) return
       const url = tabs[0].url || ''
       const platformEl = document.getElementById('detected-platform')
 
-      if (url.includes('claude.ai') || url.includes('claude.nexustool.in')) {
-        platformEl.textContent = 'CLAUDE — DETECTED'
+      if (url.includes('claude.ai')) {
+        platformEl.textContent = 'CLAUDE - DETECTED'
       } else if (url.includes('chatgpt.com')) {
-        platformEl.textContent = 'CHATGPT — DETECTED'
+        platformEl.textContent = 'CHATGPT - DETECTED'
       } else if (url.includes('gemini.google.com')) {
-        platformEl.textContent = 'GEMINI — DETECTED'
+        platformEl.textContent = 'GEMINI - DETECTED'
       } else if (url.includes('chat.deepseek.com')) {
-        platformEl.textContent = 'DEEPSEEK — DETECTED'
+        platformEl.textContent = 'DEEPSEEK - DETECTED'
       } else if (url.includes('grok.com')) {
-        platformEl.textContent = 'GROK — DETECTED'
+        platformEl.textContent = 'GROK - DETECTED'
       } else {
         platformEl.textContent = 'NO AI PLATFORM DETECTED'
       }
     })
   }
 
-  function exportWithPermissions(format) {
+  function ensureOriginPermissions(origins, callback) {
+    if (!chrome.permissions || !origins || origins.length === 0) {
+      callback(true)
+      return
+    }
+    chrome.permissions.contains({ origins }, (hasPermission) => {
+      if (chrome.runtime.lastError || hasPermission) {
+        callback(true)
+        return
+      }
+      chrome.permissions.request({ origins }, (granted) => {
+        if (chrome.runtime.lastError) {
+          callback(false)
+          return
+        }
+        callback(Boolean(granted))
+      })
+    })
+  }
+
+  function ensureOptionalImagePermissions(callback) {
+    if (!chrome.permissions) {
+      callback()
+      return
+    }
+    const targetOrigins = pendingImagePermissionOrigin
+      ? [pendingImagePermissionOrigin]
+      : OPTIONAL_IMAGE_CDN_ORIGINS
+
+    if (!pendingImagePermissionOrigin && optionalImagePermsPrompted) {
+      callback()
+      return
+    }
+
+    chrome.permissions.contains({ origins: targetOrigins }, (hasPermission) => {
+      if (chrome.runtime.lastError || hasPermission) {
+        optionalImagePermsPrompted = true
+        pendingImagePermissionOrigin = null
+        chrome.storage.local.set({
+          optionalImagePermsPrompted: true,
+          pendingImagePermissionOrigin: null,
+        })
+        callback()
+        return
+      }
+
+      chrome.permissions.request({ origins: targetOrigins }, () => {
+        optionalImagePermsPrompted = true
+        pendingImagePermissionOrigin = null
+        chrome.storage.local.set({
+          optionalImagePermsPrompted: true,
+          pendingImagePermissionOrigin: null,
+        })
+        callback()
+      })
+    })
+  }
+
+  function runExportWithPermissions(onReady) {
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
       const tab = tabs[0]
       if (!tab) return
 
       const url = tab.url || ''
+      if (!url) {
+        showExportStatus({ success: false, error: 'OPEN AN AI CHAT TAB FIRST' })
+        return
+      }
+
       let origin
       try {
         origin = new URL(url).origin + '/*'
@@ -309,21 +384,21 @@
         return
       }
 
-      // Check if we already have permission for this origin
-      chrome.permissions.contains({ origins: [origin] }, (hasPermission) => {
-        if (!hasPermission) {
-          // Request permission from the user dynamically
-          chrome.permissions.request({ origins: [origin] }, (granted) => {
-            if (granted) {
-              executeExport(tab.id, format)
-            } else {
-              showExportStatus({ success: false, error: 'PERMISSION DENIED' })
-            }
-          })
-        } else {
-          executeExport(tab.id, format)
+      ensureOriginPermissions([origin], (granted) => {
+        if (!granted) {
+          showExportStatus({ success: false, error: 'PERMISSION DENIED' })
+          return
         }
+        ensureOptionalImagePermissions(() => {
+          onReady(tab.id)
+        })
       })
+    })
+  }
+
+  function exportWithPermissions(format) {
+    runExportWithPermissions((tabId) => {
+      executeExport(tabId, format)
     })
   }
 
@@ -360,32 +435,8 @@
   })
 
   document.getElementById('export-custom-btn').addEventListener('click', () => {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      const tab = tabs[0]
-      if (!tab) return
-
-      const url = tab.url || ''
-      let origin
-      try {
-        origin = new URL(url).origin + '/*'
-      } catch {
-        showExportStatus({ success: false, error: 'INVALID URL' })
-        return
-      }
-
-      chrome.permissions.contains({ origins: [origin] }, (hasPermission) => {
-        if (!hasPermission) {
-          chrome.permissions.request({ origins: [origin] }, (granted) => {
-            if (granted) {
-              triggerCustomExport(tab.id)
-            } else {
-              showExportStatus({ success: false, error: 'PERMISSION DENIED' })
-            }
-          })
-        } else {
-          triggerCustomExport(tab.id)
-        }
-      })
+    runExportWithPermissions((tabId) => {
+      triggerCustomExport(tabId)
     })
   })
 
@@ -458,9 +509,27 @@
   chrome.storage.onChanged.addListener((changes) => {
     if (changes.savedFiles) renderFiles()
     if (changes.tokenUsage) updateMonitorUI()
+    if (changes.optionalImagePermsPrompted) {
+      optionalImagePermsPrompted = Boolean(changes.optionalImagePermsPrompted.newValue)
+    }
+    if (changes.pendingImagePermissionOrigin) {
+      pendingImagePermissionOrigin = changes.pendingImagePermissionOrigin.newValue || null
+    }
   })
 
   // ===== Init =====
+  const versionEl = document.querySelector('.footer-version')
+  if (versionEl && chrome.runtime?.getManifest) {
+    const version = chrome.runtime.getManifest().version
+    if (version) versionEl.textContent = `v${version}`
+  }
+  chrome.storage.local.get(
+    { optionalImagePermsPrompted: false, pendingImagePermissionOrigin: null },
+    (data) => {
+      optionalImagePermsPrompted = Boolean(data.optionalImagePermsPrompted)
+      pendingImagePermissionOrigin = data.pendingImagePermissionOrigin || null
+    }
+  )
   renderFiles()
   updateMonitorUI()
   detectPlatform()

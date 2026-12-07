@@ -2,7 +2,7 @@ export const SITE_URL = 'https://markitdown.neosparkx.com'
 export const SITE_NAME = 'MarkItDown'
 export const DEFAULT_OG_IMAGE = `${SITE_URL}/og-image.png`
 export const DEFAULT_OG_IMAGE_ALT =
-  'MarkItDown — Privacy-first document to Markdown converter for PDF, DOCX, PPTX, XLSX, EPUB, OCR, and AI chats'
+  'MarkItDown: Privacy-first document to Markdown converter for PDF, DOCX, PPTX, XLSX, EPUB, OCR, and AI chats'
 export const INDEX_ROBOTS =
   'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
 export const NOINDEX_ROBOTS = 'noindex, nofollow'
@@ -48,7 +48,7 @@ export const FORMAT_PAGES = {
     badge: 'PDF_CONVERTER',
     formatName: 'PDF',
     accept: '.pdf',
-    title: 'PDF to Markdown Converter Online — 100% Local & Private',
+    title: 'PDF to Markdown Converter Online | 100% Local & Private',
     description:
       'Convert PDF files to clean, structured Markdown directly in your browser. Zero uploads, automatic table detection, page separators, and ready for ChatGPT, Claude, and RAG.',
     keywords:
@@ -137,7 +137,7 @@ Key takeaways for engineering and product teams:
     badge: 'WORD_CONVERTER',
     formatName: 'DOCX',
     accept: '.docx',
-    title: 'Word (DOCX) to Markdown Converter Online — Clean LLM Output',
+    title: 'Word (DOCX) to Markdown Converter Online | Clean LLM Output',
     description:
       'Convert Microsoft Word (.docx) files to clean Markdown in your browser with zero uploads. Preserves H1-H6 headings, bullet lists, and tables while stripping XML bloat.',
     keywords:
@@ -175,7 +175,7 @@ We are launching a **local-first document pipeline** with zero external uploads.
       },
       {
         title: 'Zero Cloud Exposure',
-        body: 'Ideal for legal drafts, HR policies, and client proposals — conversion runs entirely inside your local browser session.',
+        body: 'Ideal for legal drafts, HR policies, and client proposals: conversion runs entirely inside your local browser session.',
       },
       {
         title: 'Ready for Docs, Git, or LLMs',
@@ -223,14 +223,14 @@ We are launching a **local-first document pipeline** with zero external uploads.
     badge: 'SLIDE_CONVERTER',
     formatName: 'PPTX',
     accept: '.pptx',
-    title: 'PowerPoint (PPTX) to Markdown Converter — Slide-by-Slide Online',
+    title: 'PowerPoint (PPTX) to Markdown Converter | Slide-by-Slide Online',
     description:
       'Convert PowerPoint (.pptx) decks to clean slide-by-slide Markdown locally in your browser. Extracts slide titles, bullet text, and DrawingML tables with zero uploads.',
     keywords:
       'pptx to markdown, powerpoint to markdown converter, convert slides to markdown, pptx to markdown for chatgpt, extract text from powerpoint to markdown, markitdown pptx',
     h1: 'Free PowerPoint (PPTX) to Markdown Converter',
     subtitle:
-      'Unpack .pptx slide decks slide-by-slide into structured Markdown headings and tables — 100% client-side in your browser.',
+      'Unpack .pptx slide decks slide-by-slide into structured Markdown headings and tables, 100% client-side in your browser.',
     engineDetail:
       'Decompresses the .pptx package locally with JSZip, sorts every ppt/slides/slideN.xml file in exact deck order, extracts title placeholders as H2 headings, parses DrawingML tables into Markdown tables, and separates slides cleanly with --- horizontal rules.',
     tokenWhy:
@@ -265,7 +265,7 @@ Global document automation demand grew 3.4x as teams adopted LLM knowledge workf
       },
       {
         title: 'Private Deck Processing',
-        body: 'Board decks, investor updates, and exam lecture slides are unzipped solely in your browser memory — zero server uploads.',
+        body: 'Board decks, investor updates, and exam lecture slides are unzipped solely in your browser memory with zero server uploads.',
       },
       {
         title: 'Built for Study & Executive Summaries',
@@ -320,7 +320,7 @@ Global document automation demand grew 3.4x as teams adopted LLM knowledge workf
       'xlsx to markdown, excel to markdown table, csv to markdown converter, convert excel to markdown for chatgpt, spreadsheet to markdown online, multi-sheet excel markdown',
     h1: 'Free Excel (XLSX) & CSV to Markdown Table Converter',
     subtitle:
-      'Turn multi-sheet Excel workbooks (.xlsx, .xls) and CSV exports into clean, aligned Markdown tables — 100% locally in your browser.',
+      'Turn multi-sheet Excel workbooks (.xlsx, .xls) and CSV exports into clean, aligned Markdown tables, 100% locally in your browser.',
     engineDetail:
       'Powered by SheetJS (xlsx) for Excel workbooks and a quote-aware CSV parser that auto-detects commas, tabs, and semicolons. Each worksheet becomes its own ## Sheet: Name section with empty rows pruned and pipe characters safely escaped.',
     tokenWhy:
@@ -394,7 +394,7 @@ Global document automation demand grew 3.4x as teams adopted LLM knowledge workf
     badge: 'EBOOK_CONVERTER',
     formatName: 'EPUB',
     accept: '.epub',
-    title: 'EPUB to Markdown Converter Online — Chapter-by-Chapter Local Tool',
+    title: 'EPUB to Markdown Converter Online | Chapter-by-Chapter Local Tool',
     description:
       'Convert DRM-free EPUB ebooks into clean chapter-by-chapter Markdown directly in your browser. Reads OPF spine order locally with zero file uploads.',
     keywords:
@@ -473,7 +473,7 @@ Consistent Markdown headings and tables make long technical manuals searchable a
     badge: 'WEB_DATA_CONVERTER',
     formatName: 'HTML / JSON / XML',
     accept: '.html,.htm,.json,.xml,.txt,.md',
-    title: 'HTML, JSON & XML to Markdown Converter Online — Strip Scripts & Bloat',
+    title: 'HTML, JSON & XML to Markdown Converter Online | Strip Scripts & Bloat',
     description:
       'Convert HTML web pages, XML trees, and JSON payloads to clean LLM-ready Markdown locally in your browser. Strips scripts, styles, and tags automatically.',
     keywords:
@@ -567,7 +567,7 @@ export const DOC_SECTIONS = {
     id: 'supported-formats',
     path: '/docs/supported-formats',
     label: 'SUPPORTED FORMATS',
-    title: 'Supported Formats — Web & Windows Desktop Conversion Matrix',
+    title: 'Supported Formats | Web & Windows Desktop Conversion Matrix',
     description:
       'Complete list of document, spreadsheet, presentation, ebook, image OCR, and audio formats supported by MarkItDown Web and Windows Desktop.',
     keywords:
@@ -580,14 +580,14 @@ export const DOC_SECTIONS = {
     id: 'windows-app',
     path: '/docs/windows-app',
     label: 'WINDOWS APP',
-    title: 'Windows Desktop App Guide — Bundled Microsoft MarkItDown, OCR & FFmpeg',
+    title: 'Windows Desktop App Guide | Bundled Microsoft MarkItDown, OCR & FFmpeg',
     description:
       'Documentation for Markitdown Desktop on Windows 10 and 11. Bundled Microsoft MarkItDown Python engine, free offline Tesseract OCR, FFmpeg audio helper, and synced history.',
     keywords:
       'markitdown windows app docs, microsoft markitdown gui, local tesseract ocr windows, offline markdown desktop app',
     h1: 'MarkItDown Windows Desktop App Guide',
     summary:
-      'Markitdown Desktop bundles the Microsoft MarkItDown executable, offline Tesseract OCR, and FFmpeg/FFprobe inside one Windows installer and Microsoft Store release — no separate Python, pip, OCR, or FFmpeg installation required.',
+      'Markitdown Desktop bundles the Microsoft MarkItDown executable, offline Tesseract OCR, and FFmpeg/FFprobe inside one Windows installer and Microsoft Store release, with no separate Python, pip, OCR, or FFmpeg installation required.',
   },
   'api-reference': {
     id: 'api-reference',
@@ -606,7 +606,7 @@ export const DOC_SECTIONS = {
     id: 'security',
     path: '/docs/security',
     label: 'SECURITY',
-    title: 'Security & Privacy Architecture — Zero-Upload Local Processing',
+    title: 'Security & Privacy Architecture | Zero-Upload Local Processing',
     description:
       'How MarkItDown keeps your documents private: 100% local browser and desktop parsing, Clerk authentication, private Cloudflare R2 history with 4-day retention, and strict CORS.',
     keywords:
@@ -619,7 +619,7 @@ export const DOC_SECTIONS = {
     id: 'extensions',
     path: '/docs/extensions',
     label: 'EXTENSIONS',
-    title: 'Browser Extension Guide — Chrome, Firefox & Edge Companion',
+    title: 'Browser Extension Guide | Chrome, Firefox & Edge Companion',
     description:
       'Install and use the MarkItDown Companion extension on Chrome, Firefox, and Edge to export ChatGPT, Claude, Gemini, DeepSeek, and Grok chats to Markdown or PDF with live token tracking.',
     keywords:
@@ -641,7 +641,7 @@ export const HOME_FAQS = [
   },
   {
     q: 'What is the difference between the Web App and the Windows Desktop App?',
-    a: 'The Web App is instant and zero-install for 10+ common document formats in any browser. The Windows Desktop App (available on the Microsoft Store and as a direct installer) bundles the full Microsoft MarkItDown engine, offline Tesseract OCR for images, and FFmpeg for audio, plus ZIP and Outlook .msg support — with zero Python setup.',
+    a: 'The Web App is instant and zero-install for 10+ common document formats in any browser. The Windows Desktop App (available on the Microsoft Store and as a direct installer) bundles the full Microsoft MarkItDown engine, offline Tesseract OCR for images, and FFmpeg for audio, plus ZIP and Outlook .msg support with zero Python setup.',
   },
   {
     q: 'How does the MarkItDown Companion browser extension work?',
@@ -963,12 +963,12 @@ export function getRouteSEO(rawPathname = '/') {
       <section>
         <h2>Free Browser-Local Document Converters</h2>
         <ul>
-          <li><a href="/pdf-to-markdown">PDF to Markdown Converter</a> — coordinate-based table detection and page boundaries.</li>
-          <li><a href="/docx-to-markdown">Word (DOCX) to Markdown Converter</a> — preserves Word heading styles, lists, and tables.</li>
-          <li><a href="/pptx-to-markdown">PowerPoint (PPTX) to Markdown Converter</a> — slide-by-slide titles, text, and tables.</li>
-          <li><a href="/xlsx-to-markdown">Excel (XLSX) &amp; CSV to Markdown Table Converter</a> — multi-sheet GFM tables.</li>
-          <li><a href="/epub-to-markdown">EPUB to Markdown Converter</a> — chapter-by-chapter spine order extraction.</li>
-          <li><a href="/html-to-markdown">HTML, JSON &amp; XML to Markdown Converter</a> — strips scripts and formatting bloat.</li>
+          <li><a href="/pdf-to-markdown">PDF to Markdown Converter</a>: coordinate-based table detection and page boundaries.</li>
+          <li><a href="/docx-to-markdown">Word (DOCX) to Markdown Converter</a>: preserves Word heading styles, lists, and tables.</li>
+          <li><a href="/pptx-to-markdown">PowerPoint (PPTX) to Markdown Converter</a>: slide-by-slide titles, text, and tables.</li>
+          <li><a href="/xlsx-to-markdown">Excel (XLSX) &amp; CSV to Markdown Table Converter</a>: multi-sheet GFM tables.</li>
+          <li><a href="/epub-to-markdown">EPUB to Markdown Converter</a>: chapter-by-chapter spine order extraction.</li>
+          <li><a href="/html-to-markdown">HTML, JSON &amp; XML to Markdown Converter</a>: strips scripts and formatting bloat.</li>
         </ul>
       </section>
       <section>
@@ -1048,7 +1048,7 @@ export function getRouteSEO(rawPathname = '/') {
       robots: INDEX_ROBOTS,
       ogType: 'website',
       ogImage: DEFAULT_OG_IMAGE,
-      ogImageAlt: `${page.shortLabel} Converter — ${SITE_NAME}`,
+      ogImageAlt: `${page.shortLabel} Converter | ${SITE_NAME}`,
       schemas: [
         {
           ...WEB_APP_SCHEMA,
@@ -1081,11 +1081,11 @@ export function getRouteSEO(rawPathname = '/') {
       <section>
         <h2>Supported AI Platforms</h2>
         <ul>
-          <li>Claude (claude.ai) — export full threads, code blocks, and live context meter</li>
-          <li>ChatGPT (chatgpt.com) — one-click Markdown or printable PDF chat archive</li>
-          <li>Gemini (gemini.google.com) — structured prompt and response extraction</li>
-          <li>DeepSeek (chat.deepseek.com) — clean local Markdown archive</li>
-          <li>Grok (grok.com) — private local conversation export</li>
+          <li>Claude (claude.ai): export full threads, code blocks, and live context meter</li>
+          <li>ChatGPT (chatgpt.com): one-click Markdown or printable PDF chat archive</li>
+          <li>Gemini (gemini.google.com): structured prompt and response extraction</li>
+          <li>DeepSeek (chat.deepseek.com): clean local Markdown archive</li>
+          <li>Grok (grok.com): private local conversation export</li>
         </ul>
       </section>
       <section>
@@ -1125,7 +1125,7 @@ export function getRouteSEO(rawPathname = '/') {
 
   // 4. Windows Desktop Download page
   if (pathname === '/download/windows') {
-    const title = 'MarkItDown Desktop for Windows — Offline PDF & OCR to Markdown'
+    const title = 'MarkItDown Desktop for Windows | Offline PDF & OCR to Markdown'
     const fullTitle = `${title} | ${SITE_NAME}`
     const description =
       'Convert PDF, Word, Excel, PowerPoint, Outlook MSG, scanned images (offline OCR), and audio to clean Markdown locally on Windows 10 & 11 via Microsoft Store or x64 installer.'
@@ -1133,12 +1133,12 @@ export function getRouteSEO(rawPathname = '/') {
     const preRenderHtml = buildPreRenderShell(`
       <nav aria-label="Breadcrumb"><a href="/">Home</a> / <span>Download for Windows</span></nav>
       <h1>Download MarkItDown for Windows (Offline Converter + Local OCR)</h1>
-      <p>Run the full Microsoft MarkItDown engine locally on Windows 10 and 11 with a clean desktop interface. Includes bundled Python worker, free offline Tesseract OCR for images, and FFmpeg/FFprobe for audio — zero command-line setup required.</p>
+      <p>Run the full Microsoft MarkItDown engine locally on Windows 10 and 11 with a clean desktop interface. Includes bundled Python worker, free offline Tesseract OCR for images, and FFmpeg/FFprobe for audio, with zero command-line setup required.</p>
       <section>
         <h2>Install Options</h2>
         <ul>
-          <li><a href="${EXTENSION_LINKS.microsoftStore}">Install from the Official Microsoft Store</a> — automatic updates and zero SmartScreen warning.</li>
-          <li><a href="${EXTENSION_LINKS.windowsInstaller}">Direct Windows x64 Installer (MarkItDown Setup 1.1.1.exe, 352.2 MB)</a> — standalone local installer with SmartScreen walkthrough.</li>
+          <li><a href="${EXTENSION_LINKS.microsoftStore}">Install from the Official Microsoft Store</a>: automatic updates and zero SmartScreen warning.</li>
+          <li><a href="${EXTENSION_LINKS.windowsInstaller}">Direct Windows x64 Installer (MarkItDown Setup 1.1.1.exe, 352.2 MB)</a>: standalone local installer with SmartScreen walkthrough.</li>
         </ul>
       </section>
       <section>
@@ -1249,7 +1249,7 @@ export function getRouteSEO(rawPathname = '/') {
       robots: INDEX_ROBOTS,
       ogType: 'article',
       ogImage: DEFAULT_OG_IMAGE,
-      ogImageAlt: `${docMatch.h1} — ${SITE_NAME}`,
+      ogImageAlt: `${docMatch.h1} | ${SITE_NAME}`,
       schemas: [
         {
           '@context': 'https://schema.org',
@@ -1348,7 +1348,7 @@ export function getRouteSEO(rawPathname = '/') {
       <section>
         <h2>Core Browser-Local Converters</h2>
         <ul>${FORMAT_PAGE_LIST.map(
-      (f) => `<li><a href="${f.slug}">${escapeHtml(f.shortLabel)}</a> — ${escapeHtml(f.description)}</li>`
+      (f) => `<li><a href="${f.slug}">${escapeHtml(f.shortLabel)}</a>: ${escapeHtml(f.description)}</li>`
     ).join('')}<li><a href="/ai-chat-export">AI Chat Export Extension</a></li><li><a href="/download/windows">Windows Desktop App with Local OCR</a></li></ul>
       </section>
     `)
@@ -1363,7 +1363,7 @@ export function getRouteSEO(rawPathname = '/') {
       robots: INDEX_ROBOTS,
       ogType: 'website',
       ogImage: DEFAULT_OG_IMAGE,
-      ogImageAlt: `MarkItDown Resources Hub — ${SITE_NAME}`,
+      ogImageAlt: `MarkItDown Resources Hub | ${SITE_NAME}`,
       schemas: [
         { '@context': 'https://schema.org', '@type': 'CollectionPage', name: title, url: canonical, description },
         breadcrumbSchema([
@@ -1410,7 +1410,7 @@ export function getRouteSEO(rawPathname = '/') {
     ogImageAlt: SITE_NAME,
     schemas: [],
     preRenderHtml: buildPreRenderShell(
-      `<h1>404 — Page Not Found</h1><p>This page does not exist. Start from the <a href="/">MarkItDown homepage</a>, try the <a href="/pdf-to-markdown">PDF to Markdown converter</a>, or browse the <a href="/docs">documentation</a>.</p>`
+      `<h1>404: Page Not Found</h1><p>This page does not exist. Start from the <a href="/">MarkItDown homepage</a>, try the <a href="/pdf-to-markdown">PDF to Markdown converter</a>, or browse the <a href="/docs">documentation</a>.</p>`
     ),
   }
 }
