@@ -42,6 +42,8 @@ release-*/
 
 # Local runtimes and build work dirs
 runtime/
-.agents/
+.agents/*
+!.agents/environment.json
+!.agents/skills/
 .clerk/
 .dev.vars
