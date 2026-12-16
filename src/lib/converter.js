@@ -125,6 +125,256 @@ function convertTableElement(tableNode) {
 
 const PARTIAL_NUMBERING_RE = /^\.\d+$/
 
+const PDF_PAGE_NUMBER_LINE_RE =
+  /^(?:[-–—•·|]*\s*)?(?:(?:page|p\.?|pg\.?)\s*\d+(?:\s*(?:of|\/)\s*\d+)?|\d{1,4}(?:\s*(?:\/|of)\s*\d{1,4})?|[ivxlcdm]{1,6})(?:\s*[-–—•·|]*)?$/i
+
+const PDF_DATE_TOKEN_RE =
+  /\b(?:\d{1,4}[/\-.]\d{1,2}[/\-.]\d{1,4}|\d{1,2}\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+\d{2,4}|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+\d{1,2},?\s+\d{2,4}|\d{1,2}:\d{2}(?::\d{2})?(?:\s*[ap]\.?m\.?)?)\b/gi
+
+const PDF_PAGE_TOKEN_RE = /\b(?:page|pg\.?|p\.?)\s*\d+(?:\s*(?:of|\/)\s*\d+)?\b/gi
+const PDF_URL_TOKEN_RE = /https?:\/\/\S+/gi
+
+function isPdfHeaderOrPageNoiseLine(rawLine) {
+  const line = String(rawLine || '').trim().replace(/\s+/g, ' ')
+  if (!line) return true
+  if (PDF_PAGE_NUMBER_LINE_RE.test(line)) return true
+
+  const nonWhitespaceLen = line.replace(/\s+/g, '').length
+  if (nonWhitespaceLen <= 60) {
+    const stripped = line
+      .replace(PDF_URL_TOKEN_RE, ' ')
+      .replace(PDF_DATE_TOKEN_RE, ' ')
+      .replace(PDF_PAGE_TOKEN_RE, ' ')
+      .replace(/\d+/g, ' ')
+      .replace(/[^\p{L}\s]/gu, ' ')
+      .trim()
+
+    const remainingLetters = (stripped.match(/\p{L}/gu) || []).length
+    if (remainingLetters <= 4) {
+      return true
+    }
+  }
+
+  return false
+}
+
+export function isLikelyScannedPdf({ totalPages, totalExtractedChars, pageLines = [] }) {
+  if (totalExtractedChars === 0) {
+    return true
+  }
+
+  const safePages = Math.max(1, totalPages || pageLines.length || 1)
+  const avgCharsPerPage = totalExtractedChars / safePages
+  if (safePages >= 2 && avgCharsPerPage <= 35) {
+    return true
+  }
+
+  // Detect repeated short running headers/footers across pages (e.g., journal title + date/page number)
+  const repeatedHeaderKeys = new Set()
+  if (safePages >= 2 && pageLines.length > 0) {
+    const linePageCounts = new Map()
+    const repeatThreshold = Math.max(2, Math.ceil(safePages * 0.5))
+
+    for (const linesOnPage of pageLines) {
+      const seenOnPage = new Set()
+      for (const rawLine of linesOnPage) {
+        const normalized = String(rawLine || '').trim().replace(/\s+/g, ' ').toLowerCase()
+        if (!normalized || normalized.length > 80 || seenOnPage.has(normalized)) continue
+        seenOnPage.add(normalized)
+        linePageCounts.set(normalized, (linePageCounts.get(normalized) || 0) + 1)
+      }
+    }
+
+    for (const [key, count] of linePageCounts.entries()) {
+      if (count >= repeatThreshold) {
+        repeatedHeaderKeys.add(key)
+      }
+    }
+  }
+
+  let substantiveLineCount = 0
+  let substantiveChars = 0
+
+  for (const linesOnPage of pageLines) {
+    for (const rawLine of linesOnPage) {
+      const normalized = String(rawLine || '').trim().replace(/\s+/g, ' ')
+      if (!normalized) continue
+      if (isPdfHeaderOrPageNoiseLine(normalized)) continue
+      if (repeatedHeaderKeys.has(normalized.toLowerCase())) continue
+
+      substantiveLineCount += 1
+      substantiveChars += normalized.replace(/\s+/g, '').length
+    }
+  }
+
+  if (pageLines.length > 0) {
+    if (substantiveLineCount === 0) {
+      return true
+    }
+    if (safePages >= 2 && substantiveChars / safePages <= 20) {
+      return true
+    }
+  }
+
+  return false
+}
+
+const PDF_COMPOUND_PREFIXES = new Set([
+  'co',
+  'pre',
+  'non',
+  'self',
+  'anti',
+  'sub',
+  'ex',
+  'auto',
+  'multi',
+  'e',
+  're',
+  'vice',
+  'bem',
+  'mal',
+  'post',
+  'semi',
+  'pré',
+  'pós',
+  'recém',
+  'além',
+])
+
+const FENCE_LINE_RE = /^(`{3,}|~{3,})/
+const PROTECTED_MARKDOWN_LINE_RE = /^(?:\||#|<!--|>|[-*+]\s+|\d+[.)]\s+|(?:[-*_]\s*){3,}$)/
+const URL_OR_PATH_TOKEN_RE = /(?:https?:\/\/|ftp:\/\/|www\.|\/|@)/i
+const CONT_URL_RE = /^(?:https?:\/\/|ftp:\/\/|www\.)/i
+
+function isProtectedPdfMarkdownLine(line) {
+  const trimmed = line.trim()
+  if (!trimmed) return true
+  return PROTECTED_MARKDOWN_LINE_RE.test(trimmed)
+}
+
+function canRejoinTrailingHyphen(trimmedLine) {
+  // Soft hyphen at end of line is an explicit discretionary wrap marker
+  if (trimmedLine.endsWith('\u00AD')) {
+    const beforeSoft = trimmedLine.slice(0, -1).replace(/\u00AD/g, '')
+    const tokenMatch = beforeSoft.match(/(\S+)$/)
+    if (!tokenMatch) return false
+    const token = tokenMatch[1]
+    if (URL_OR_PATH_TOKEN_RE.test(token)) return false
+    return /\p{L}$/u.test(token)
+  }
+
+  // Hard ASCII hyphen (-) or Unicode hyphen (\u2010)
+  const hardMatch = trimmedLine.match(/(\S+)([-\u2010])$/)
+  if (!hardMatch) return false
+
+  const tokenBody = hardMatch[1].replace(/\u00AD/g, '')
+  if (URL_OR_PATH_TOKEN_RE.test(tokenBody)) return false
+
+  const cleaned = tokenBody.replace(/^[\p{Ps}\p{Pi}"'«]+/u, '')
+  if (!/^(?:[\p{L}]+['\u2019-])?[\p{L}]+$/u.test(cleaned)) return false
+
+  const fragmentMatch = cleaned.match(/([\p{L}]+)$/u)
+  if (!fragmentMatch) return false
+
+  const leftFragment = fragmentMatch[1]
+  // Require at least 3 Unicode letters to avoid false joins on short prefixes
+  if (Array.from(leftFragment).length < 3) return false
+  // Preserve all-caps acronyms (e.g., COVID-, PDF-, LLM-, HTTP-)
+  if (!/\p{Ll}/u.test(leftFragment)) return false
+  // Preserve conservative English and Portuguese compound prefixes
+  if (PDF_COMPOUND_PREFIXES.has(leftFragment.toLowerCase())) return false
+
+  return true
+}
+
+export function dehyphenatePdfLines(text) {
+  if (typeof text !== 'string' || !text) {
+    return typeof text === 'string' ? text : ''
+  }
+
+  const lines = text.split(/\r?\n/)
+  const result = []
+  let inFence = false
+  let fenceChar = ''
+  let fenceLen = 0
+  let i = 0
+
+  while (i < lines.length) {
+    const rawLine = lines[i]
+    const trimmed = rawLine.trim()
+    const fenceMatch = trimmed.match(FENCE_LINE_RE)
+
+    if (fenceMatch) {
+      const marker = fenceMatch[1]
+      if (!inFence) {
+        inFence = true
+        fenceChar = marker[0]
+        fenceLen = marker.length
+      } else if (marker[0] === fenceChar && marker.length >= fenceLen && trimmed === marker) {
+        inFence = false
+        fenceChar = ''
+        fenceLen = 0
+      }
+      result.push(rawLine)
+      i++
+      continue
+    }
+
+    if (inFence || isProtectedPdfMarkdownLine(rawLine)) {
+      result.push(rawLine)
+      i++
+      continue
+    }
+
+    let current = rawLine
+    while (true) {
+      const trimmedRight = current.replace(/[ \t]+$/, '')
+      if (!canRejoinTrailingHyphen(trimmedRight)) {
+        break
+      }
+
+      let nextIdx = i + 1
+      while (nextIdx < lines.length && !lines[nextIdx].trim()) {
+        nextIdx++
+      }
+      if (nextIdx >= lines.length) {
+        break
+      }
+
+      const nextRaw = lines[nextIdx]
+      const nextTrimmed = nextRaw.trim()
+      if (FENCE_LINE_RE.test(nextTrimmed) || isProtectedPdfMarkdownLine(nextRaw)) {
+        break
+      }
+
+      if (!/^\p{Ll}/u.test(nextTrimmed)) {
+        break
+      }
+
+      const contMatch = nextTrimmed.match(/^(\S+)(?:\s+([\s\S]+))?$/)
+      if (!contMatch) {
+        break
+      }
+
+      const firstWord = contMatch[1]
+      if (CONT_URL_RE.test(firstWord)) {
+        break
+      }
+
+      const rest = contMatch[2] ? contMatch[2].trim() : ''
+      const joinedLeft = trimmedRight.slice(0, -1).replace(/\u00AD/g, '') + firstWord
+      current = rest ? `${joinedLeft} ${rest}` : joinedLeft
+      i = nextIdx
+    }
+
+    result.push(current.replace(/\u00AD/g, ''))
+    i++
+  }
+
+  return result.join('\n')
+}
+
 function mergePartialNumberingLines(text) {
   const lines = text.split('\n')
   const result = []
@@ -157,6 +407,8 @@ async function convertPdf(file) {
   const totalPages = pdf.numPages
   const markdownLines = []
   let totalExtractedChars = 0
+  const pageCharCounts = []
+  const pageLines = []
 
   markdownLines.push(`# ${file.name.replace(/\.pdf$/i, '')}`)
   markdownLines.push('')
@@ -165,11 +417,15 @@ async function convertPdf(file) {
     const page = await pdf.getPage(i)
     const textContent = await page.getTextContent()
 
+    let pageChars = 0
     for (const item of textContent.items) {
       if (item.str) {
-        totalExtractedChars += item.str.replace(/\s+/g, '').length
+        const count = item.str.replace(/\s+/g, '').length
+        pageChars += count
+        totalExtractedChars += count
       }
     }
+    pageCharCounts.push(pageChars)
 
     markdownLines.push(`<!-- Page ${i} -->`)
     markdownLines.push('')
@@ -192,6 +448,11 @@ async function convertPdf(file) {
       const items = rowsByY.get(yKey).sort((a, b) => a.transform[4] - b.transform[4])
       return items.map(it => it.str.trim()).filter(Boolean)
     })
+
+    const currentPageLines = rowData
+      .map(cells => cells.join(' ').trim())
+      .filter(Boolean)
+    pageLines.push(currentPageLines)
 
     const multiColumnRows = rowData.filter(r => r.length >= 2)
     const isTabular = multiColumnRows.length >= 3 &&
@@ -217,19 +478,24 @@ async function convertPdf(file) {
       }
     } else {
       // Standard text extraction with line-break detection
+      const pageProseLines = []
       let lastY = null
       let line = ''
 
       for (const item of textContent.items) {
         if (item.str.trim() === '') continue
         if (lastY !== null && Math.abs(item.transform[5] - lastY) > 2) {
-          if (line.trim()) markdownLines.push(line.trim())
+          if (line.trim()) pageProseLines.push(line.trim())
           line = ''
         }
         line += item.str + ' '
         lastY = item.transform[5]
       }
-      if (line.trim()) markdownLines.push(line.trim())
+      if (line.trim()) pageProseLines.push(line.trim())
+
+      if (pageProseLines.length > 0) {
+        markdownLines.push(dehyphenatePdfLines(pageProseLines.join('\n')))
+      }
     }
 
     if (i < totalPages) {
@@ -239,9 +505,9 @@ async function convertPdf(file) {
     }
   }
 
-  if (totalExtractedChars === 0) {
+  if (isLikelyScannedPdf({ totalPages, totalExtractedChars, pageCharCounts, pageLines })) {
     const err = new Error(
-      'This PDF appears to be scanned or image-only (0 selectable text characters found). Browser PDF parsing cannot run OCR, so please use the free MarkItDown Windows Desktop app with bundled offline Tesseract OCR.'
+      'This PDF appears to be scanned or image-only (no selectable body text found beyond minimal headers, dates, or page numbers). Browser PDF parsing cannot run OCR, so install the free MarkItDown Desktop app from the Microsoft Store for bundled offline Tesseract OCR.'
     )
     err.code = 'SCANNED_PDF_REQUIRES_OCR'
     throw err
