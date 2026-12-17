@@ -15,22 +15,30 @@ import { trackSeoFunnelEvent } from '../lib/api'
 import { useLanguage } from '../context/LanguageContext'
 
 const OCR_LANG_OPTIONS = [
-  { value: 'eng', label: 'English (eng, bundled)' },
-  { value: 'ara', label: 'Arabic (ara)' },
-  { value: 'spa', label: 'Spanish (spa)' },
-  { value: 'kor', label: 'Korean (kor)' },
-  { value: 'por', label: 'Portuguese (por)' },
-  { value: 'ind', label: 'Indonesian (ind)' },
-  { value: 'vie', label: 'Vietnamese (vie)' },
-  { value: 'ita', label: 'Italian (ita)' },
-  { value: 'eng+ara', label: 'English + Arabic (eng+ara)' },
-  { value: 'eng+spa', label: 'English + Spanish (eng+spa)' },
-  { value: 'eng+kor', label: 'English + Korean (eng+kor)' },
-  { value: 'eng+por', label: 'English + Portuguese (eng+por)' },
-  { value: 'eng+ind', label: 'English + Indonesian (eng+ind)' },
-  { value: 'eng+vie', label: 'English + Vietnamese (eng+vie)' },
-  { value: 'eng+ita', label: 'English + Italian (eng+ita)' },
+  { value: 'eng', codes: ['eng'], bundled: true },
+  { value: 'ara', codes: ['ara'] },
+  { value: 'spa', codes: ['spa'] },
+  { value: 'kor', codes: ['kor'] },
+  { value: 'por', codes: ['por'] },
+  { value: 'ind', codes: ['ind'] },
+  { value: 'vie', codes: ['vie'] },
+  { value: 'ita', codes: ['ita'] },
+  { value: 'eng+ara', codes: ['eng', 'ara'] },
+  { value: 'eng+spa', codes: ['eng', 'spa'] },
+  { value: 'eng+kor', codes: ['eng', 'kor'] },
+  { value: 'eng+por', codes: ['eng', 'por'] },
+  { value: 'eng+ind', codes: ['eng', 'ind'] },
+  { value: 'eng+vie', codes: ['eng', 'vie'] },
+  { value: 'eng+ita', codes: ['eng', 'ita'] },
 ]
+
+function formatOcrLangLabel(option, t) {
+  const names = option.codes.map((code) => t(`converter.ocrLanguages.${code}`)).join(' + ')
+  if (option.bundled) {
+    return `${names} (${option.value}, ${t('converter.ocrBundledTag')})`
+  }
+  return `${names} (${option.value})`
+}
 
 export default function ConverterPage() {
   useSEO({
@@ -45,6 +53,7 @@ export default function ConverterPage() {
     error,
     fileSizeLimitExceeded,
     scannedPdfRequiresOcr,
+    unsupportedDesktopFormat,
     uploadSuccess,
     processingStatus,
     processedCount,
@@ -58,6 +67,10 @@ export default function ConverterPage() {
   } = useFileConverter()
 
   const [selectedResultIndex, setSelectedResultIndex] = useState(0)
+  const [hasExportedResult, setHasExportedResult] = useState(false)
+  const [resultOverrides, setResultOverrides] = useState({})
+  const [retryingOcrIndex, setRetryingOcrIndex] = useState(null)
+  const [retryOcrError, setRetryOcrError] = useState(null)
   const { locale, setLocale, t, languages } = useLanguage()
   const [desktopOcrLang, setDesktopOcrLang] = useState(() => {
     try {
@@ -67,6 +80,8 @@ export default function ConverterPage() {
     }
   })
   const isDesktop = isDesktopEngine()
+  const canOpenTessdataFolder =
+    isDesktop && typeof window !== 'undefined' && typeof window.markitdown?.openTessdataFolder === 'function'
 
   const handleOcrLangChange = (lang) => {
     setDesktopOcrLang(lang)
@@ -74,6 +89,73 @@ export default function ConverterPage() {
       localStorage.setItem('markitdown.desktop.ocrLang', lang)
     } catch {
       // Ignore storage errors
+    }
+  }
+  const handleOpenTessdataFolder = async () => {
+    if (!canOpenTessdataFolder) return
+    try {
+      await window.markitdown.openTessdataFolder()
+    } catch (err) {
+      console.error('Failed to open tessdata folder:', err)
+    }
+  }
+  const handleConvert = () => {
+    setHasExportedResult(false)
+    setSelectedResultIndex(0)
+    setResultOverrides({})
+    setRetryingOcrIndex(null)
+    setRetryOcrError(null)
+    convert()
+  }
+  const handleReset = () => {
+    setHasExportedResult(false)
+    setSelectedResultIndex(0)
+    setResultOverrides({})
+    setRetryingOcrIndex(null)
+    setRetryOcrError(null)
+    reset()
+  }
+  const handleDownloadSingle = (res) => {
+    if (!res || res.error || !res.markdown) return
+    downloadMarkdown(res.markdown, res.fileName)
+    setHasExportedResult(true)
+  }
+  const displayResults = results.map((res, idx) => resultOverrides[idx] || res)
+  const handleDownloadZip = () => {
+    downloadAllAsZip(displayResults)
+    setHasExportedResult(true)
+  }
+  const handleForceOcrRetry = async (targetIndex, targetResult) => {
+    const sourceFile = files[targetIndex] || files.find((f) => f.name === targetResult?.fileName)
+    if (
+      !isDesktop ||
+      !sourceFile ||
+      !/\.pdf$/i.test(targetResult?.fileName || sourceFile.name || '') ||
+      typeof window === 'undefined' ||
+      typeof window.markitdown?.convertFile !== 'function'
+    ) {
+      return
+    }
+    setRetryingOcrIndex(targetIndex)
+    setRetryOcrError(null)
+    try {
+      const nativeResult = await window.markitdown.convertFile(sourceFile, {
+        ocrLang: desktopOcrLang,
+        forceOcr: true,
+      })
+      const updatedResult = {
+        ...targetResult,
+        ...nativeResult,
+        error: undefined,
+        fileName: sourceFile.name,
+        fileSize: sourceFile.size,
+        fileType: sourceFile.type || targetResult?.fileType || '',
+      }
+      setResultOverrides((prev) => ({ ...prev, [targetIndex]: updatedResult }))
+    } catch (err) {
+      setRetryOcrError(err?.message || t('converter.emptyDiagnosticRetryFailed'))
+    } finally {
+      setRetryingOcrIndex(null)
     }
   }
   const pageClassName = isDesktop
@@ -93,8 +175,29 @@ export default function ConverterPage() {
   }
 
   // Result State
-  if (state === 'result' && results && results.length > 0) {
-    const activeResult = results[selectedResultIndex]
+  if (state === 'result' && displayResults && displayResults.length > 0) {
+    const activeIndex = displayResults[selectedResultIndex] ? selectedResultIndex : 0
+    const activeResult = displayResults[activeIndex]
+    const successfulResults = displayResults.filter((r) => !r.error && r.markdown)
+    const singleSuccessfulResult = successfulResults.length === 1 ? successfulResults[0] : null
+    const activeSourceFile = files[activeIndex] || files.find((f) => f.name === activeResult?.fileName)
+    const activeMarkdownTrimmed = (activeResult?.markdown || '').trim()
+    const isEmptyOcrPlaceholder =
+      activeResult?.ocrEngine === 'tesseract' &&
+      (activeMarkdownTrimmed.includes('*[No readable text found by local Tesseract OCR]*') ||
+        activeMarkdownTrimmed.includes('*[No readable pages found in PDF for local Tesseract OCR]*'))
+    const showEmptyMdDiagnostic =
+      isDesktop &&
+      activeResult &&
+      /\.(pdf|jpe?g|png|gif|bmp|tiff?|webp)$/i.test(activeResult.fileName || '') &&
+      (activeMarkdownTrimmed.length < 20 || isEmptyOcrPlaceholder)
+    const canRetryPdfForceOcr =
+      isDesktop &&
+      Boolean(activeSourceFile) &&
+      /\.pdf$/i.test(activeResult?.fileName || '') &&
+      typeof window !== 'undefined' &&
+      typeof window.markitdown?.convertFile === 'function'
+    const isRetryingActiveOcr = retryingOcrIndex === activeIndex
 
     return (
       <main className={pageClassName}>
@@ -126,14 +229,17 @@ export default function ConverterPage() {
         <div className={`grid grid-cols-1 md:grid-cols-12 items-start ${isDesktop ? 'gap-0 p-md' : 'gap-gutter'}`}>
           {/* Left Column: File List & Details */}
           <div className="md:col-span-4 flex flex-col gap-md">
-            <h2 className="text-label-caps text-secondary mb-xs">PROCESSED FILES ({results.length})</h2>
+            <h2 className="text-label-caps text-secondary mb-xs">PROCESSED FILES ({displayResults.length})</h2>
             
             <div className="flex flex-col gap-sm">
-              {results.map((res, idx) => (
+              {displayResults.map((res, idx) => (
                 <div 
                   key={idx} 
-                  className={`border p-md cursor-pointer transition-colors ${selectedResultIndex === idx ? 'border-primary bg-surface-container-low' : 'border-outline-variant hover:border-primary'}`}
-                  onClick={() => setSelectedResultIndex(idx)}
+                  className={`border p-md cursor-pointer transition-colors ${activeIndex === idx ? 'border-primary bg-surface-container-low' : 'border-outline-variant hover:border-primary'}`}
+                  onClick={() => {
+                    setSelectedResultIndex(idx)
+                    setRetryOcrError(null)
+                  }}
                 >
                   <div className="flex items-center gap-sm mb-sm">
                     <span className={`material-symbols-outlined ${res.error ? 'text-[#D32F2F]' : 'text-primary'}`}>
@@ -152,14 +258,17 @@ export default function ConverterPage() {
                         {formatFileSize(res.fileSize)}
                       </span>
                       <button
+                        type="button"
                         onClick={(e) => {
                           e.stopPropagation()
-                          downloadMarkdown(res.markdown, res.fileName)
+                          handleDownloadSingle(res)
                         }}
-                        className="text-primary hover:bg-primary hover:text-on-primary p-xs border border-primary transition-colors flex items-center"
-                        title="Download Markdown"
+                        aria-label={`Download ${res.fileName} as Markdown`}
+                        className="text-label-caps text-primary hover:bg-primary hover:text-on-primary px-sm py-xs border border-primary transition-colors flex items-center gap-xs cursor-pointer"
+                        title={`Download ${res.fileName} as Markdown`}
                       >
-                        <span className="material-symbols-outlined text-[16px]">download</span>
+                        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">download</span>
+                        <span>DOWNLOAD .MD</span>
                       </button>
                     </div>
                   )}
@@ -184,10 +293,7 @@ export default function ConverterPage() {
               </div>
             ) : (
               <div className="space-y-md">
-                {isDesktop &&
-                  activeResult &&
-                  /\.(pdf|jpe?g|png|gif|bmp|tiff?|webp)$/i.test(activeResult.fileName || '') &&
-                  (activeResult?.markdown || '').trim().length < 20 && (
+                {showEmptyMdDiagnostic && (
                     <div
                       id="empty-md-diagnostic"
                       role="status"
@@ -195,59 +301,133 @@ export default function ConverterPage() {
                     >
                       <div className="text-label-caps text-[#FF6B00] mb-xs flex items-center gap-xs">
                         <span className="material-symbols-outlined text-[16px]" aria-hidden="true">info</span>
-                        LOW OR EMPTY MARKDOWN OUTPUT
+                        {t('converter.emptyDiagnosticTitle')}
                       </div>
                       <p className="text-body-md text-primary mb-xs">
-                        This file produced very little or no selectable text. If this is a scanned or image-only PDF or photo, verify your{' '}
-                        <code className="font-mono font-bold">TESSERACT_LANG</code> setting (currently{' '}
-                        <code className="font-mono font-bold">{desktopOcrLang}</code>).
+                        {t('converter.emptyDiagnosticBody').replace('{lang}', desktopOcrLang)}
                       </p>
+                      {activeResult.ocrEngine === 'tesseract' && (
+                        <p className="text-xs font-mono text-primary bg-white border border-primary px-sm py-xs mb-xs">
+                          {t('converter.emptyDiagnosticOcrRanHint').replace('{lang}', desktopOcrLang)}
+                        </p>
+                      )}
                       <p className="text-sm font-mono text-secondary mb-sm">
-                        Bundled Desktop OCR includes English (<code className="font-bold">eng</code>). For Arabic or other languages, place{' '}
-                        <code className="font-bold">&lt;lang&gt;.traineddata</code> (such as <code className="font-bold">ara.traineddata</code>) in{' '}
-                        <code className="font-bold">resources/tesseract/tessdata</code>, select that language on the converter screen, and convert again.
+                        {t('converter.emptyDiagnosticTessdataHint')}
                       </p>
-                      <a
-                        href="https://markitdown.neosparkx.com/convert/scanned-pdf-ocr-to-markdown"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-xs font-mono font-bold underline underline-offset-4 text-primary hover:text-[#FF6B00] transition-colors"
-                      >
-                        Read the Scanned PDF &amp; Tesseract OCR setup guide →
-                      </a>
+                      {retryOcrError && (
+                        <p role="alert" className="text-xs font-mono text-[#B71C1C] bg-[#FFEBEE] border border-[#D32F2F] px-sm py-xs mb-sm">
+                          {retryOcrError}
+                        </p>
+                      )}
+                      <div className="flex flex-wrap items-center gap-sm">
+                        {canRetryPdfForceOcr && (
+                          <button
+                            type="button"
+                            id="force-ocr-retry-btn"
+                            disabled={isRetryingActiveOcr}
+                            onClick={() => handleForceOcrRetry(activeIndex, activeResult)}
+                            className="inline-flex items-center gap-xs bg-primary text-on-primary border-2 border-primary px-sm py-xs text-label-caps hover:bg-[#FF6B00] hover:text-black transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                          >
+                            <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                              document_scanner
+                            </span>
+                            {isRetryingActiveOcr
+                              ? t('converter.emptyDiagnosticRetryingBtn')
+                              : t('converter.emptyDiagnosticRetryBtn')}
+                          </button>
+                        )}
+                        {canOpenTessdataFolder && (
+                          <button
+                            type="button"
+                            onClick={handleOpenTessdataFolder}
+                            className="inline-flex items-center gap-xs bg-white text-primary border border-primary px-sm py-xs text-xs font-mono font-bold hover:bg-primary hover:text-on-primary transition-colors cursor-pointer"
+                            title="%LOCALAPPDATA%\MarkItDown\tessdata"
+                          >
+                            <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                              folder_open
+                            </span>
+                            {t('converter.openTessdataFolder')}
+                          </button>
+                        )}
+                        <a
+                          href="https://markitdown.neosparkx.com/convert/scanned-pdf-ocr-to-markdown"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-xs font-mono font-bold underline underline-offset-4 text-primary hover:text-[#FF6B00] transition-colors"
+                        >
+                          {t('converter.emptyDiagnosticGuideLink')}
+                        </a>
+                      </div>
                     </div>
                   )}
-                <CodeViewer code={activeResult?.markdown || ''} />
+                <CodeViewer
+                  code={activeResult?.markdown || ''}
+                  fileName={activeResult?.fileName}
+                  onCopy={() => setHasExportedResult(true)}
+                  onDownload={
+                    activeResult && !activeResult.error && activeResult.markdown
+                      ? () => handleDownloadSingle(activeResult)
+                      : undefined
+                  }
+                />
               </div>
             )}
           </div>
         </div>
 
-        {!isDesktop && <LLMSendButtons results={results} />}
+        {!isDesktop && (
+          <div
+            onClick={(e) => {
+              const btn = e.target?.closest?.('button')
+              if (!btn) return
+              if (
+                btn.id === 'save-to-extension-btn' ||
+                btn.textContent?.trim().toUpperCase() === 'SEND NOW'
+              ) {
+                setHasExportedResult(true)
+              }
+            }}
+          >
+            <LLMSendButtons results={displayResults} />
+          </div>
+        )}
 
         {/* Bottom Action Area */}
         <div className={`${isDesktop ? 'border-t border-primary p-md' : 'mt-xl border-t border-primary pt-xl'} flex flex-col sm:flex-row justify-end gap-md`}>
-          {results.filter(r => !r.error && r.markdown).length > 1 && (
+          {singleSuccessfulResult && (
             <button
-              onClick={() => downloadAllAsZip(results)}
-              className="text-label-caps flex items-center justify-center gap-xs text-primary bg-surface-container-lowest border-2 border-primary px-md py-sm hover:bg-primary hover:text-on-primary transition-colors duration-200"
+              type="button"
+              onClick={() => handleDownloadSingle(singleSuccessfulResult)}
+              className="text-label-caps flex items-center justify-center gap-xs bg-primary text-on-primary border-2 border-primary px-lg py-sm shadow-[4px_4px_0px_0px_#FF6B00] hover:bg-[#FF6B00] hover:text-black transition-colors duration-200 cursor-pointer"
+              id="download-md-btn"
+            >
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">download</span>
+              DOWNLOAD .MD
+            </button>
+          )}
+          {successfulResults.length > 1 && (
+            <button
+              type="button"
+              onClick={handleDownloadZip}
+              className="text-label-caps flex items-center justify-center gap-xs text-primary bg-surface-container-lowest border-2 border-primary px-md py-sm hover:bg-primary hover:text-on-primary transition-colors duration-200 cursor-pointer"
               id="download-zip-btn"
             >
-              <span className="material-symbols-outlined text-[18px]">folder_zip</span>
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">folder_zip</span>
               {t('converter.downloadZip')}
             </button>
           )}
           <button
-            onClick={reset}
-            className="text-label-caps flex items-center justify-center gap-xs text-primary bg-transparent border-2 border-primary px-md py-sm hover:bg-primary hover:text-on-primary transition-colors duration-200"
+            type="button"
+            onClick={handleReset}
+            className="text-label-caps flex items-center justify-center gap-xs text-primary bg-transparent border-2 border-primary px-md py-sm hover:bg-primary hover:text-on-primary transition-colors duration-200 cursor-pointer"
             id="new-conversion-btn"
           >
-            <span className="material-symbols-outlined text-[18px]">refresh</span>
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">refresh</span>
             {t('converter.startNew')}
           </button>
         </div>
 
-        <ReviewSection compact={isDesktop} forceShow />
+        {hasExportedResult && <ReviewSection compact={isDesktop} />}
       </main>
     )
   }
@@ -269,6 +449,7 @@ export default function ConverterPage() {
           ocrLang={desktopOcrLang}
           onUiLangChange={setLocale}
           onOcrLangChange={handleOcrLangChange}
+          onOpenTessdataFolder={canOpenTessdataFolder ? handleOpenTessdataFolder : undefined}
         />
       )}
 
@@ -316,7 +497,10 @@ export default function ConverterPage() {
                   href={EXTENSION_LINKS.microsoftStore}
                   target="_blank"
                   rel="noopener noreferrer"
-                  onClick={openMicrosoftStore}
+                  onClick={(e) => {
+                    trackSeoFunnelEvent('windows_cta_click', '/')
+                    openMicrosoftStore(e)
+                  }}
                   className="underline underline-offset-4 font-bold text-on-primary hover:opacity-80 transition-opacity"
                 >
                   MarkItDown desktop app on Microsoft Store
@@ -324,14 +508,57 @@ export default function ConverterPage() {
                 .
               </p>
             )}
+            {unsupportedDesktopFormat && !isDesktop && (
+              <div className="mt-sm border border-white/30 bg-white/10 p-sm space-y-xs">
+                <p className="text-body-md text-on-primary/95">
+                  ZIP archives, Outlook <code>.msg</code> emails, scanned images (OCR), and audio files are supported offline in{' '}
+                  <strong>MarkItDown Desktop</strong> with bundled Tesseract OCR and FFmpeg (zero Python setup).
+                </p>
+                <div className="flex flex-wrap items-center gap-sm pt-xs">
+                  <a
+                    href={EXTENSION_LINKS.microsoftStore}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => {
+                      trackSeoFunnelEvent('windows_cta_click', '/')
+                      openMicrosoftStore(e)
+                    }}
+                    className="group inline-flex items-center gap-xs bg-[#FF6B00] text-black border border-white px-sm py-xs text-label-caps font-bold shadow-[3px_3px_0px_0px_#fff] hover:-translate-y-0.5 hover:bg-white transition-all duration-200 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+                  >
+                    <span className="w-2 h-2 bg-black animate-pulse motion-reduce:animate-none" aria-hidden="true" />
+                    GET MARKITDOWN DESKTOP ON MICROSOFT STORE →
+                  </a>
+                  <Link
+                    to="/download/windows"
+                    onClick={() => trackSeoFunnelEvent('windows_cta_click', '/')}
+                    className="underline underline-offset-4 text-xs font-mono text-on-primary hover:opacity-80"
+                  >
+                    See all Windows Desktop formats
+                  </Link>
+                </div>
+              </div>
+            )}
             {scannedPdfRequiresOcr && !isDesktop && (
               <div className="mt-sm flex flex-wrap items-center gap-sm">
+                <a
+                  href={EXTENSION_LINKS.microsoftStore}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => {
+                    trackSeoFunnelEvent('windows_cta_click', '/')
+                    openMicrosoftStore(e)
+                  }}
+                  className="group inline-flex items-center gap-xs bg-[#FF6B00] text-black border border-white px-sm py-xs text-label-caps font-bold shadow-[3px_3px_0px_0px_#fff] hover:-translate-y-0.5 hover:bg-white transition-all duration-200 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+                >
+                  <span className="w-2 h-2 bg-black animate-pulse motion-reduce:animate-none" aria-hidden="true" />
+                  GET WINDOWS DESKTOP ON MICROSOFT STORE (OFFLINE OCR) →
+                </a>
                 <Link
                   to="/download/windows"
                   onClick={() => trackSeoFunnelEvent('windows_cta_click', '/')}
-                  className="inline-block bg-[#FF6B00] text-black border border-white px-sm py-xs text-label-caps font-bold hover:bg-white transition-colors"
+                  className="underline underline-offset-4 text-xs font-mono text-on-primary hover:opacity-80"
                 >
-                  GET WINDOWS DESKTOP (OFFLINE TESSERACT OCR) →
+                  Windows Desktop overview
                 </Link>
                 <Link
                   to="/convert/scanned-pdf-ocr-to-markdown"
@@ -354,6 +581,50 @@ export default function ConverterPage() {
 
       {/* Drop Zone */}
       <section className={isDesktop ? 'p-md' : 'mb-xl'}>
+        {isDesktop && (
+          <div
+            id="desktop-dropzone-ocr-bar"
+            className="mb-md border border-primary bg-[#F4F4F0] px-sm py-xs flex flex-wrap items-center justify-between gap-sm"
+          >
+            <div className="flex flex-wrap items-center gap-sm">
+              <label
+                htmlFor="dropzone-ocr-lang"
+                className="text-label-caps text-secondary flex items-center gap-xs"
+              >
+                <span className="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">
+                  document_scanner
+                </span>
+                {t('converter.ocrActiveLabel')}
+              </label>
+              <select
+                id="dropzone-ocr-lang"
+                value={desktopOcrLang}
+                onChange={(e) => handleOcrLangChange(e.target.value)}
+                className="border border-primary bg-white px-sm py-[3px] text-xs font-mono text-primary focus:outline-none"
+              >
+                {OCR_LANG_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {formatOcrLangLabel(opt, t)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {canOpenTessdataFolder && (
+              <button
+                type="button"
+                id="open-tessdata-folder-btn"
+                onClick={handleOpenTessdataFolder}
+                className="text-label-caps text-primary bg-white border border-primary px-sm py-[3px] hover:bg-primary hover:text-on-primary transition-colors flex items-center gap-xs cursor-pointer"
+                title="%LOCALAPPDATA%\MarkItDown\tessdata"
+              >
+                <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                  folder_open
+                </span>
+                {t('converter.openTessdataFolder')}
+              </button>
+            )}
+          </div>
+        )}
         <DropZone onFileSelect={selectFiles} disabled={false} />
       </section>
 
@@ -408,7 +679,7 @@ export default function ConverterPage() {
           </span>
         </div>
         <button
-          onClick={convert}
+          onClick={handleConvert}
           disabled={state !== 'file-selected' || files.length === 0}
           className={`
             text-label-caps px-xl py-md border-2 border-primary transition-all duration-200
@@ -428,7 +699,15 @@ export default function ConverterPage() {
   )
 }
 
-function DesktopSetupGuide({ t, languages, uiLang, ocrLang, onUiLangChange, onOcrLangChange }) {
+function DesktopSetupGuide({
+  t,
+  languages,
+  uiLang,
+  ocrLang,
+  onUiLangChange,
+  onOcrLangChange,
+  onOpenTessdataFolder,
+}) {
   const setupItems = [
     {
       icon: 'deployed_code',
@@ -503,11 +782,28 @@ function DesktopSetupGuide({ t, languages, uiLang, ocrLang, onUiLangChange, onOc
           >
             {OCR_LANG_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
-                {opt.label}
+                {formatOcrLangLabel(opt, t)}
               </option>
             ))}
           </select>
-          <p className="text-[11px] font-mono text-secondary mt-xs">{t('converter.ocrHelp')}</p>
+          <div className="mt-xs flex flex-wrap items-center justify-between gap-xs">
+            <p className="text-[11px] font-mono text-secondary">
+              {t('converter.ocrHelp')}
+            </p>
+            {onOpenTessdataFolder && (
+              <button
+                type="button"
+                onClick={onOpenTessdataFolder}
+                className="text-[11px] font-mono font-bold text-primary underline underline-offset-4 hover:text-[#FF6B00] transition-colors inline-flex items-center gap-1 cursor-pointer shrink-0"
+                title="%LOCALAPPDATA%\MarkItDown\tessdata"
+              >
+                <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                  folder_open
+                </span>
+                {t('converter.openTessdataFolder')}
+              </button>
+            )}
+          </div>
         </div>
       </div>
 

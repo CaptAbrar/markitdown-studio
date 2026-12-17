@@ -1,6 +1,6 @@
 const { app, BrowserWindow, Menu, dialog, ipcMain, shell } = require('electron')
 const { spawn } = require('node:child_process')
-const { existsSync } = require('node:fs')
+const { existsSync, mkdirSync } = require('node:fs')
 const path = require('node:path')
 const isDev = !app.isPackaged
 const PROTOCOL = 'markitdown'
@@ -8,6 +8,16 @@ let mainWindow
 let pendingAuthUrl
 function appIconPath() { return app.isPackaged ? path.join(__dirname, '..', 'dist', 'markitdown.png') : path.join(__dirname, '..', 'public', 'markitdown.png') }
 function conversionRuntimeRoot() { return app.isPackaged ? process.resourcesPath : path.join(__dirname, '..', 'runtime') }
+function userTessdataDir() {
+  const baseDir = process.env.LOCALAPPDATA || app.getPath('userData')
+  const dir = path.join(baseDir, 'MarkItDown', 'tessdata')
+  try {
+    mkdirSync(dir, { recursive: true })
+  } catch {
+    // Ignore directory creation failures if permissions prevent writing.
+  }
+  return dir
+}
 function conversionCommand() {
   const workerExe = path.join(conversionRuntimeRoot(), 'worker', 'markitdown_worker.exe')
   const devWorkerExe = path.join(__dirname, '..', 'runtime', 'worker', 'markitdown_worker', 'markitdown_worker.exe')
@@ -17,12 +27,16 @@ function conversionCommand() {
   if (app.isPackaged && existsSync(bundled)) return { command: process.platform === 'win32' ? 'python.exe' : 'python3', args: [bundled] }
   return { command: process.platform === 'win32' ? 'python' : 'python3', args: [path.join(__dirname, '..', 'python', 'markitdown_worker.py')] }
 }
-function conversionEnvironment(ocrLang) {
+function conversionEnvironment(ocrLang, forceOcr = false) {
   const env = { ...process.env }
+  env.PYTHONUTF8 = '1'
+  env.PYTHONIOENCODING = 'utf-8'
+
   const runtimeRoot = conversionRuntimeRoot()
   const tesseractDir = path.join(runtimeRoot, 'tesseract')
   const tesseractExe = path.join(tesseractDir, 'tesseract.exe')
   const tessdataDir = path.join(tesseractDir, 'tessdata')
+  const writableTessdataDir = userTessdataDir()
   const ffmpegBin = path.join(runtimeRoot, 'ffmpeg', 'bin')
   const pathParts = []
 
@@ -30,9 +44,18 @@ function conversionEnvironment(ocrLang) {
     env.TESSERACT_CMD = tesseractExe
     pathParts.push(tesseractDir)
   }
-  if (existsSync(tessdataDir)) env.TESSDATA_PREFIX = tessdataDir
+  env.MARKITDOWN_USER_TESSDATA_DIR = writableTessdataDir
+  if (existsSync(tessdataDir)) {
+    env.MARKITDOWN_BUNDLED_TESSDATA_DIR = tessdataDir
+    env.TESSDATA_PREFIX = tessdataDir
+  }
   if (typeof ocrLang === 'string' && /^[a-z]{3}(\+[a-z]{3})*$/i.test(ocrLang.trim())) {
     env.TESSERACT_LANG = ocrLang.trim().toLowerCase()
+  }
+  if (forceOcr === true) {
+    env.MARKITDOWN_FORCE_OCR = '1'
+  } else {
+    delete env.MARKITDOWN_FORCE_OCR
   }
   if (existsSync(ffmpegBin)) pathParts.push(ffmpegBin)
   if (pathParts.length) env.PATH = [...pathParts, env.PATH || ''].join(path.delimiter)
@@ -87,28 +110,41 @@ ipcMain.handle('open-external', (_event, url) => {
   if (parsed.protocol !== 'https:' || parsed.hostname !== 'markitdown.neosparkx.com') throw new Error('External navigation is restricted to the MarkItDown login site')
   return openUrlInStandardBrowser(parsed.toString())
 })
+ipcMain.handle('open-tessdata-folder', async () => {
+  const dir = userTessdataDir()
+  const errorMessage = await shell.openPath(dir)
+  if (errorMessage) throw new Error(errorMessage)
+  return dir
+})
 ipcMain.handle('show-open-dialog', async () => { const result = await dialog.showOpenDialog(mainWindow, { properties: ['openFile', 'multiSelections'] }); return result.canceled ? [] : result.filePaths })
 ipcMain.handle('convert-file', async (_event, filePath, options = {}) => {
   if (typeof filePath !== 'string' || !path.isAbsolute(filePath)) throw new Error('Invalid file path')
   const ocrLang = typeof options?.ocrLang === 'string' ? options.ocrLang.trim().toLowerCase() : ''
+  const forceOcr = Boolean(options?.forceOcr)
   const ext = path.extname(filePath).toLowerCase()
   const isOcrEligible = ['.jpg', '.jpeg', '.png', '.gif', '.bmp', '.tif', '.tiff', '.webp', '.pdf'].includes(ext)
   if (isOcrEligible && ocrLang && /^[a-z]{3}(\+[a-z]{3})*$/.test(ocrLang)) {
-    const tessdataDir = path.join(conversionRuntimeRoot(), 'tesseract', 'tessdata')
-    if (existsSync(tessdataDir)) {
-      const missing = ocrLang.split('+').filter((code) => !existsSync(path.join(tessdataDir, `${code}.traineddata`)))
+    const bundledTessdataDir = path.join(conversionRuntimeRoot(), 'tesseract', 'tessdata')
+    const writableTessdataDir = userTessdataDir()
+    if (existsSync(bundledTessdataDir) || existsSync(writableTessdataDir)) {
+      const missing = ocrLang.split('+').filter((code) => (
+        !existsSync(path.join(writableTessdataDir, `${code}.traineddata`)) &&
+        !existsSync(path.join(bundledTessdataDir, `${code}.traineddata`))
+      ))
       if (missing.length > 0) {
         throw new Error(
-          `OCR language pack(s) not installed: ${missing.join(', ')}. Place ${missing.map((c) => `${c}.traineddata`).join(', ')} in "${tessdataDir}" or switch OCR language back to English (eng).`
+          `OCR language pack(s) not installed: ${missing.join(', ')}. Place ${missing.map((c) => `${c}.traineddata`).join(', ')} in "${writableTessdataDir}" or switch OCR language back to English (eng).`
         )
       }
     }
   }
   const worker = conversionCommand()
   return new Promise((resolve, reject) => {
-    const child = spawn(worker.command, [...worker.args, filePath], { windowsHide: true, env: conversionEnvironment(ocrLang) })
+    const child = spawn(worker.command, [...worker.args, filePath], { windowsHide: true, env: conversionEnvironment(ocrLang, forceOcr) })
     let stdout = ''
     let stderr = ''
+    child.stdout.setEncoding('utf8')
+    child.stderr.setEncoding('utf8')
     child.stdout.on('data', (chunk) => { stdout += chunk })
     child.stderr.on('data', (chunk) => { stderr += chunk })
     child.on('error', (error) => reject(new Error(`Could not start the bundled MarkItDown engine. ${error.message}`)))

@@ -11,7 +11,32 @@ import { EXTENSION_REVIEW_LINKS } from '../lib/seoConfig'
 
 const MIN_MESSAGE_LEN = 10
 const MAX_MESSAGE_LEN = 2000
+const REVIEW_STATE_KEY_PREFIX = 'markitdown.review-section.state:'
 const userEligibilityCache = new Map() // userId -> boolean
+
+function getReviewStateStorageKey(userId) {
+  return `${REVIEW_STATE_KEY_PREFIX}${userId || 'device'}`
+}
+
+function readReviewSectionState(userId) {
+  if (typeof window === 'undefined') return null
+  try {
+    const value = window.localStorage.getItem(getReviewStateStorageKey(userId))
+    return value === 'submitted' || value === 'dismissed' ? value : null
+  } catch {
+    return null
+  }
+}
+
+function writeReviewSectionState(userId, value) {
+  if (typeof window === 'undefined') return
+  if (value !== 'submitted' && value !== 'dismissed') return
+  try {
+    window.localStorage.setItem(getReviewStateStorageKey(userId), value)
+  } catch {
+    // Ignore storage errors in private or restricted quota modes
+  }
+}
 
 function formatCountdown(seconds) {
   if (seconds < 60) return `${seconds}s`
@@ -96,6 +121,25 @@ export default function ReviewSection({ compact = false, forceShow = false }) {
   const [successMessage, setSuccessMessage] = useState(null)
   const [cooldownSeconds, setCooldownSeconds] = useState(0)
 
+  const storageUserKey = userId || 'device'
+  const [collapsedStateOverrides, setCollapsedStateOverrides] = useState({})
+  const [expandedOverrides, setExpandedOverrides] = useState({})
+
+  const collapsedState = collapsedStateOverrides[storageUserKey] ?? readReviewSectionState(userId)
+  const isExpanded = forceShow || (expandedOverrides[storageUserKey] ?? !collapsedState)
+
+  const handleDismiss = () => {
+    if (collapsedState !== 'submitted') {
+      writeReviewSectionState(userId, 'dismissed')
+      setCollapsedStateOverrides((prev) => ({ ...prev, [storageUserKey]: 'dismissed' }))
+    }
+    setExpandedOverrides((prev) => ({ ...prev, [storageUserKey]: false }))
+  }
+
+  const handleReopen = () => {
+    setExpandedOverrides((prev) => ({ ...prev, [storageUserKey]: true }))
+  }
+
   const formLoadedAtRef = useRef(0)
 
   useEffect(() => {
@@ -143,6 +187,9 @@ export default function ReviewSection({ compact = false, forceShow = false }) {
       setMessage('')
       setRating(0)
       setHoveredRating(0)
+      writeReviewSectionState(userId, 'submitted')
+      setCollapsedStateOverrides((prev) => ({ ...prev, [storageUserKey]: 'submitted' }))
+      setExpandedOverrides((prev) => ({ ...prev, [storageUserKey]: true }))
       setSuccessMessage(res?.message || 'Review sent to hello@neosparkx.com. Thank you for your feedback!')
       setCooldownSeconds(120)
       formLoadedAtRef.current = Date.now()
@@ -158,6 +205,47 @@ export default function ReviewSection({ compact = false, forceShow = false }) {
 
   if (!user || !cachedEligible) {
     return null
+  }
+
+  if (!isExpanded && !forceShow) {
+    const isSubmitted = collapsedState === 'submitted'
+    return (
+      <section
+        id="review-section-collapsed"
+        aria-label={t('review.kicker')}
+        className={compact ? 'border-t border-primary p-md' : 'mt-xxl pt-xl border-t border-primary'}
+      >
+        <div
+          className={`border-2 border-primary bg-[#F4F4F0] px-md py-sm flex flex-col sm:flex-row sm:items-center justify-between gap-sm ${
+            compact ? '' : 'shadow-[4px_4px_0px_0px_#000]'
+          }`}
+        >
+          <div className="flex items-center gap-xs text-xs font-mono text-primary">
+            <span
+              className={`material-symbols-outlined shrink-0 ${isSubmitted ? 'text-green-700' : 'text-[#FF6B00]'}`}
+              style={{ fontSize: '16px' }}
+              aria-hidden="true"
+            >
+              {isSubmitted ? 'check_circle' : 'rate_review'}
+            </span>
+            <span className="font-bold">
+              {isSubmitted ? t('review.collapsedSubmittedNote') : t('review.collapsedDismissedNote')}
+            </span>
+          </div>
+          <button
+            type="button"
+            id="review-section-reopen-btn"
+            onClick={handleReopen}
+            className="inline-flex items-center justify-center gap-1.5 border border-primary bg-white px-sm py-xs text-[11px] font-mono font-bold text-primary hover:bg-primary hover:text-on-primary transition-colors cursor-pointer shrink-0 self-start sm:self-auto"
+          >
+            <span className="material-symbols-outlined" style={{ fontSize: '14px' }} aria-hidden="true">
+              edit_note
+            </span>
+            {t('review.reopenBtn')}
+          </button>
+        </div>
+      </section>
+    )
   }
 
   return (
@@ -188,11 +276,26 @@ export default function ReviewSection({ compact = false, forceShow = false }) {
               .
             </p>
           </div>
-          <div className="inline-flex items-center gap-1.5 border border-primary bg-[#F4F4F0] px-2.5 py-1 text-[10px] font-mono font-bold text-primary shrink-0 self-start sm:self-auto">
-            <span className="material-symbols-outlined" style={{ fontSize: '14px' }} aria-hidden="true">
-              verified_user
-            </span>
-            {t('review.directBadge')}
+          <div className="flex items-center gap-xs shrink-0 self-start sm:self-auto">
+            <div className="inline-flex items-center gap-1.5 border border-primary bg-[#F4F4F0] px-2.5 py-1 text-[10px] font-mono font-bold text-primary">
+              <span className="material-symbols-outlined" style={{ fontSize: '14px' }} aria-hidden="true">
+                verified_user
+              </span>
+              {t('review.directBadge')}
+            </div>
+            {!forceShow && (
+              <button
+                type="button"
+                id="review-section-dismiss-btn"
+                onClick={handleDismiss}
+                className="inline-flex items-center gap-1 border border-primary bg-white px-2.5 py-1 text-[10px] font-mono font-bold text-primary hover:bg-primary hover:text-on-primary transition-colors cursor-pointer"
+              >
+                <span className="material-symbols-outlined" style={{ fontSize: '14px' }} aria-hidden="true">
+                  visibility_off
+                </span>
+                {t('review.dismissBtn')}
+              </button>
+            )}
           </div>
         </div>
 
