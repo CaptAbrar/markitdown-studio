@@ -7,10 +7,13 @@ import sys
 import tempfile
 import time
 import warnings
+import xml.etree.ElementTree as ET
+import zipfile
 from pathlib import Path
 
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".bmp", ".tif", ".tiff", ".webp"}
 PDF_EXTENSIONS = {".pdf"}
+DOCX_EXTENSIONS = {".docx"}
 TEXT_FALLBACK_EXTENSIONS = {
     ".txt",
     ".md",
@@ -75,6 +78,18 @@ PAGE_TOKEN_RE = re.compile(
 )
 URL_TOKEN_RE = re.compile(r"https?://\S+", re.IGNORECASE)
 PAGE_MARKER_RE = re.compile(r"^\s*(?:<!--\s*page\s+\d+\s*-->|-{3,})\s*$", re.IGNORECASE)
+FENCE_LINE_RE = re.compile(r"^\s*(`{3,}|~{3,})")
+DOCX_BASE64_IMAGE_RE = re.compile(
+    r"!\[(?P<alt>[^\]]*)\]\(\s*<?data:image/(?P<fmt>[a-zA-Z0-9.+-]+);base64[^)]*\)",
+    re.IGNORECASE,
+)
+DOCX_LIST_ITEM_RE = re.compile(
+    r"^(?P<indent>[ \t]*)(?P<marker>(?:[-*+]\s+)+\d+\\?[.)]\s+|(?:[-*+]\s+)|\d+\\?[.)]\s+)(?P<body>.+)$"
+)
+DOCX_EMBEDDED_IMAGE_PLACEHOLDER_RE = re.compile(r"\*\[Embedded Image #\d+[^\]]*\]\*")
+DOCX_MULTILEVEL_PREFIX_RE = re.compile(r"^\d+(?:\.\d+)+(?:\.)?$")
+OOXML_W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+OOXML_W = f"{{{OOXML_W_NS}}}"
 
 warnings.filterwarnings(
     "ignore",
@@ -99,6 +114,512 @@ def is_image_file(file_path: str) -> bool:
 
 def is_pdf_file(file_path: str) -> bool:
     return Path(file_path).suffix.lower() in PDF_EXTENSIONS
+
+
+def is_docx_file(file_path: str) -> bool:
+    return Path(file_path).suffix.lower() in DOCX_EXTENSIONS
+
+
+def _normalize_image_format(raw_fmt: str) -> str:
+    cleaned = (raw_fmt or "").strip().lower()
+    if cleaned == "svg+xml":
+        return "SVG"
+    if cleaned.startswith("x-"):
+        cleaned = cleaned[2:]
+    if "+" in cleaned:
+        cleaned = cleaned.split("+", 1)[0]
+    return (cleaned or "IMAGE").upper()
+
+
+def _split_fenced_segments(text: str) -> list[tuple[bool, str]]:
+    if not text:
+        return []
+    lines = text.splitlines(keepends=True)
+    segments: list[tuple[bool, str]] = []
+    buf: list[str] = []
+    in_fence = False
+    fence_char = ""
+    fence_len = 0
+
+    for line in lines:
+        stripped = line.strip()
+        fence_match = FENCE_LINE_RE.match(stripped)
+        if fence_match:
+            marker = fence_match.group(1)
+            if not in_fence:
+                if buf:
+                    segments.append((False, "".join(buf)))
+                    buf = []
+                in_fence = True
+                fence_char = marker[0]
+                fence_len = len(marker)
+                buf.append(line)
+                continue
+            if marker[0] == fence_char and len(marker) >= fence_len and stripped == marker:
+                buf.append(line)
+                segments.append((True, "".join(buf)))
+                buf = []
+                in_fence = False
+                fence_char = ""
+                fence_len = 0
+                continue
+        buf.append(line)
+
+    if buf:
+        segments.append((in_fence, "".join(buf)))
+    return segments
+
+
+def replace_docx_base64_images(text_content: str) -> str:
+    if not text_content:
+        return text_content or ""
+
+    counter = 0
+
+    def _replace(match: re.Match[str]) -> str:
+        nonlocal counter
+        counter += 1
+        fmt = _normalize_image_format(match.group("fmt"))
+        alt_clean = " ".join((match.group("alt") or "").split()).replace("*", "").strip()
+        if alt_clean:
+            return f"*[Embedded Image #{counter} ({fmt}): {alt_clean}]*"
+        return f"*[Embedded Image #{counter} ({fmt}) omitted from text-only Markdown]*"
+
+    out_parts: list[str] = []
+    for is_fence, chunk in _split_fenced_segments(text_content):
+        if is_fence:
+            out_parts.append(chunk)
+        else:
+            out_parts.append(DOCX_BASE64_IMAGE_RE.sub(_replace, chunk))
+    return "".join(out_parts)
+
+
+def _format_ooxml_counter(value: int, num_fmt: str) -> str:
+    n = max(1, value)
+    fmt = (num_fmt or "decimal").strip()
+    if fmt == "decimalZero":
+        return f"{n:02d}"
+    if fmt in ("lowerLetter", "upperLetter"):
+        chars: list[str] = []
+        rem = n
+        while rem > 0:
+            rem, mod = divmod(rem - 1, 26)
+            chars.append(chr(ord("a") + mod))
+        label = "".join(reversed(chars))
+        return label.upper() if fmt == "upperLetter" else label
+    if fmt in ("lowerRoman", "upperRoman"):
+        numerals = (
+            (1000, "M"),
+            (900, "CM"),
+            (500, "D"),
+            (400, "CD"),
+            (100, "C"),
+            (90, "XC"),
+            (50, "L"),
+            (40, "XL"),
+            (10, "X"),
+            (9, "IX"),
+            (5, "V"),
+            (4, "IV"),
+            (1, "I"),
+        )
+        rem = n
+        roman_parts: list[str] = []
+        for arabic, symbol in numerals:
+            while rem >= arabic:
+                roman_parts.append(symbol)
+                rem -= arabic
+        roman = "".join(roman_parts)
+        return roman.lower() if fmt == "lowerRoman" else roman
+    return str(n)
+
+
+def _normalize_docx_match_text(text: str) -> str:
+    cleaned = DOCX_EMBEDDED_IMAGE_PLACEHOLDER_RE.sub(" ", text or "")
+    cleaned = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", cleaned)
+    cleaned = re.sub(r"\\([\\`*_{}\[\]()#+\-.!|])", r"\1", cleaned)
+    cleaned = cleaned.replace("**", "").replace("__", "").replace("`", "")
+    cleaned = re.sub(r"(?<!\w)[*_]+|[*_]+(?!\w)", "", cleaned)
+    return " ".join(cleaned.split()).strip().lower()
+
+
+def _parse_docx_style_numbering(zf: zipfile.ZipFile) -> dict[str, tuple[str | None, int | None]]:
+    if "word/styles.xml" not in zf.namelist():
+        return {}
+    root = ET.fromstring(zf.read("word/styles.xml"))
+    direct: dict[str, tuple[str | None, int | None]] = {}
+    based_on: dict[str, str] = {}
+
+    for style in root.findall(f"{OOXML_W}style"):
+        style_id = style.attrib.get(f"{OOXML_W}styleId")
+        if not style_id:
+            continue
+        parent_el = style.find(f"{OOXML_W}basedOn")
+        if parent_el is not None:
+            parent_id = parent_el.attrib.get(f"{OOXML_W}val")
+            if parent_id:
+                based_on[style_id] = parent_id
+
+        p_pr = style.find(f"{OOXML_W}pPr")
+        num_pr = p_pr.find(f"{OOXML_W}numPr") if p_pr is not None else None
+        if num_pr is not None:
+            num_id_el = num_pr.find(f"{OOXML_W}numId")
+            ilvl_el = num_pr.find(f"{OOXML_W}ilvl")
+            num_id = num_id_el.attrib.get(f"{OOXML_W}val") if num_id_el is not None else None
+            ilvl: int | None = None
+            if ilvl_el is not None:
+                try:
+                    ilvl = int(ilvl_el.attrib.get(f"{OOXML_W}val", "0"))
+                except ValueError:
+                    ilvl = 0
+            direct[style_id] = (num_id, ilvl)
+
+    resolved: dict[str, tuple[str | None, int | None]] = {}
+
+    def resolve(sid: str, seen: set[str]) -> tuple[str | None, int | None]:
+        if sid in resolved:
+            return resolved[sid]
+        if sid in seen:
+            return (None, None)
+        seen.add(sid)
+        num_id, ilvl = direct.get(sid, (None, None))
+        if (num_id is None or ilvl is None) and sid in based_on:
+            p_num_id, p_ilvl = resolve(based_on[sid], seen)
+            if num_id is None:
+                num_id = p_num_id
+            if ilvl is None:
+                ilvl = p_ilvl
+        resolved[sid] = (num_id, ilvl)
+        return resolved[sid]
+
+    for sid in set(direct.keys()) | set(based_on.keys()):
+        resolve(sid, set())
+    return resolved
+
+
+def _extract_ooxml_paragraph_text(p_el: ET.Element) -> str:
+    parts: list[str] = []
+    for elem in p_el.iter():
+        tag = elem.tag
+        if tag == f"{OOXML_W}t" and elem.text:
+            parts.append(elem.text)
+        elif tag in (f"{OOXML_W}tab", f"{OOXML_W}br", f"{OOXML_W}cr"):
+            parts.append(" ")
+    return " ".join("".join(parts).split()).strip()
+
+
+def extract_docx_outline_entries(file_path: str | None) -> list[dict[str, object]]:
+    if not file_path or not os.path.isfile(file_path):
+        return []
+
+    try:
+        with zipfile.ZipFile(file_path, "r") as zf:
+            names = set(zf.namelist())
+            if "word/document.xml" not in names or "word/numbering.xml" not in names:
+                return []
+
+            numbering_root = ET.fromstring(zf.read("word/numbering.xml"))
+            abstract_levels: dict[str, dict[int, dict[str, object]]] = {}
+            for abstract_num in numbering_root.findall(f"{OOXML_W}abstractNum"):
+                abs_id = abstract_num.attrib.get(f"{OOXML_W}abstractNumId")
+                if abs_id is None:
+                    continue
+                levels: dict[int, dict[str, object]] = {}
+                for lvl in abstract_num.findall(f"{OOXML_W}lvl"):
+                    try:
+                        ilvl = int(lvl.attrib.get(f"{OOXML_W}ilvl", "0"))
+                    except ValueError:
+                        continue
+                    start_el = lvl.find(f"{OOXML_W}start")
+                    fmt_el = lvl.find(f"{OOXML_W}numFmt")
+                    text_el = lvl.find(f"{OOXML_W}lvlText")
+                    restart_el = lvl.find(f"{OOXML_W}lvlRestart")
+
+                    start_val = 1
+                    if start_el is not None:
+                        try:
+                            start_val = int(start_el.attrib.get(f"{OOXML_W}val", "1"))
+                        except ValueError:
+                            start_val = 1
+
+                    num_fmt = fmt_el.attrib.get(f"{OOXML_W}val", "decimal") if fmt_el is not None else "decimal"
+                    lvl_text = text_el.attrib.get(f"{OOXML_W}val", f"%{ilvl + 1}.") if text_el is not None else f"%{ilvl + 1}."
+
+                    lvl_restart: int | None = None
+                    if restart_el is not None:
+                        try:
+                            lvl_restart = int(restart_el.attrib.get(f"{OOXML_W}val", ""))
+                        except ValueError:
+                            lvl_restart = None
+
+                    levels[ilvl] = {
+                        "start": start_val,
+                        "numFmt": num_fmt,
+                        "lvlText": lvl_text,
+                        "lvlRestart": lvl_restart,
+                    }
+                abstract_levels[abs_id] = levels
+
+            num_to_abstract: dict[str, str] = {}
+            num_start_overrides: dict[str, dict[int, int]] = {}
+            for num_el in numbering_root.findall(f"{OOXML_W}num"):
+                num_id = num_el.attrib.get(f"{OOXML_W}numId")
+                abs_el = num_el.find(f"{OOXML_W}abstractNumId")
+                if num_id is None or abs_el is None:
+                    continue
+                abs_id = abs_el.attrib.get(f"{OOXML_W}val")
+                if abs_id is None:
+                    continue
+                num_to_abstract[num_id] = abs_id
+                overrides: dict[int, int] = {}
+                for lvl_override in num_el.findall(f"{OOXML_W}lvlOverride"):
+                    start_ov = lvl_override.find(f"{OOXML_W}startOverride")
+                    if start_ov is None:
+                        continue
+                    try:
+                        ov_ilvl = int(lvl_override.attrib.get(f"{OOXML_W}ilvl", "0"))
+                        ov_start = int(start_ov.attrib.get(f"{OOXML_W}val", "1"))
+                        overrides[ov_ilvl] = ov_start
+                    except ValueError:
+                        continue
+                if overrides:
+                    num_start_overrides[num_id] = overrides
+
+            style_numbering = _parse_docx_style_numbering(zf)
+            doc_root = ET.fromstring(zf.read("word/document.xml"))
+            body = doc_root.find(f"{OOXML_W}body")
+            if body is None:
+                return []
+
+            counters_by_num: dict[str, dict[int, int]] = {}
+            entries: list[dict[str, object]] = []
+
+            def walk_paragraphs(container: ET.Element) -> list[ET.Element]:
+                collected: list[ET.Element] = []
+                for child in list(container):
+                    if child.tag == f"{OOXML_W}p":
+                        collected.append(child)
+                    elif child.tag == f"{OOXML_W}tbl":
+                        continue
+                    elif child.tag in (f"{OOXML_W}sdt", f"{OOXML_W}sdtContent"):
+                        collected.extend(walk_paragraphs(child))
+                return collected
+
+            for p_el in walk_paragraphs(body):
+                p_pr = p_el.find(f"{OOXML_W}pPr")
+                num_id: str | None = None
+                ilvl: int | None = None
+
+                if p_pr is not None:
+                    num_pr = p_pr.find(f"{OOXML_W}numPr")
+                    if num_pr is not None:
+                        num_id_el = num_pr.find(f"{OOXML_W}numId")
+                        ilvl_el = num_pr.find(f"{OOXML_W}ilvl")
+                        if num_id_el is not None:
+                            num_id = num_id_el.attrib.get(f"{OOXML_W}val")
+                        if ilvl_el is not None:
+                            try:
+                                ilvl = int(ilvl_el.attrib.get(f"{OOXML_W}val", "0"))
+                            except ValueError:
+                                ilvl = 0
+
+                    if num_id is None:
+                        p_style = p_pr.find(f"{OOXML_W}pStyle")
+                        if p_style is not None:
+                            sid = p_style.attrib.get(f"{OOXML_W}val")
+                            if sid and sid in style_numbering:
+                                s_num_id, s_ilvl = style_numbering[sid]
+                                num_id = s_num_id
+                                if ilvl is None:
+                                    ilvl = s_ilvl
+
+                if not num_id or num_id == "0":
+                    continue
+                if ilvl is None:
+                    ilvl = 0
+
+                abs_id = num_to_abstract.get(num_id)
+                if abs_id is None:
+                    continue
+                levels = abstract_levels.get(abs_id)
+                if not levels or ilvl not in levels:
+                    continue
+
+                para_text = _extract_ooxml_paragraph_text(p_el)
+                if not para_text:
+                    continue
+
+                lvl_def = levels[ilvl]
+                num_fmt = str(lvl_def.get("numFmt", "decimal"))
+                if num_fmt in ("bullet", "none"):
+                    continue
+
+                counters = counters_by_num.setdefault(num_id, {})
+                overrides = num_start_overrides.get(num_id, {})
+                start_val = overrides.get(ilvl, int(lvl_def.get("start", 1)))
+
+                if ilvl in counters:
+                    counters[ilvl] += 1
+                else:
+                    counters[ilvl] = start_val
+
+                # Reset deeper levels according to OOXML lvlRestart rules
+                for deeper_lvl in list(counters.keys()):
+                    if deeper_lvl <= ilvl:
+                        continue
+                    deeper_def = levels.get(deeper_lvl, {})
+                    restart_rule = deeper_def.get("lvlRestart")
+                    if restart_rule == 0:
+                        continue
+                    if restart_rule is None or ilvl < int(restart_rule):
+                        del counters[deeper_lvl]
+
+                # Ensure higher levels referenced by lvlText have initialized values
+                lvl_text = str(lvl_def.get("lvlText", f"%{ilvl + 1}."))
+
+                def _subst_level(m: re.Match[str]) -> str:
+                    ref_idx = int(m.group(1)) - 1
+                    ref_def = levels.get(ref_idx, {})
+                    ref_fmt = str(ref_def.get("numFmt", "decimal"))
+                    ref_start = overrides.get(ref_idx, int(ref_def.get("start", 1)))
+                    ref_val = counters.get(ref_idx, ref_start)
+                    return _format_ooxml_counter(ref_val, ref_fmt)
+
+                rendered_prefix = re.sub(r"%([1-9])", _subst_level, lvl_text).strip()
+                if not rendered_prefix:
+                    continue
+
+                is_multilevel = bool(DOCX_MULTILEVEL_PREFIX_RE.match(rendered_prefix))
+                if is_multilevel and rendered_prefix.endswith("."):
+                    rendered_prefix = rendered_prefix[:-1]
+
+                norm_text = _normalize_docx_match_text(para_text)
+                if not norm_text:
+                    continue
+
+                entries.append(
+                    {
+                        "prefix": rendered_prefix,
+                        "ilvl": ilvl,
+                        "is_multilevel": is_multilevel,
+                        "norm_text": norm_text,
+                    }
+                )
+
+            return entries
+    except Exception:
+        return []
+
+
+def restore_docx_outline_numbering(text_content: str, outline_entries: list[dict[str, object]]) -> str:
+    if not text_content or not outline_entries:
+        return text_content or ""
+
+    out_lines: list[str] = []
+    in_fence = False
+    fence_char = ""
+    fence_len = 0
+    entry_cursor = 0
+    prev_was_multilevel = False
+
+    for raw_line in text_content.splitlines():
+        stripped = raw_line.strip()
+        fence_match = FENCE_LINE_RE.match(stripped)
+        if fence_match:
+            marker = fence_match.group(1)
+            if not in_fence:
+                in_fence = True
+                fence_char = marker[0]
+                fence_len = len(marker)
+            elif marker[0] == fence_char and len(marker) >= fence_len and stripped == marker:
+                in_fence = False
+                fence_char = ""
+                fence_len = 0
+            out_lines.append(raw_line)
+            prev_was_multilevel = False
+            continue
+
+        if in_fence or not stripped or stripped.startswith(("#", "|", ">", "<!--")):
+            out_lines.append(raw_line)
+            prev_was_multilevel = False
+            continue
+
+        list_match = DOCX_LIST_ITEM_RE.match(raw_line)
+        if not list_match:
+            out_lines.append(raw_line)
+            prev_was_multilevel = False
+            continue
+
+        body = list_match.group("body").strip()
+        norm_body = _normalize_docx_match_text(body)
+        if not norm_body:
+            out_lines.append(raw_line)
+            prev_was_multilevel = False
+            continue
+
+        matched_idx: int | None = None
+        search_limit = min(len(outline_entries), entry_cursor + 30)
+        for idx in range(entry_cursor, search_limit):
+            candidate_norm = str(outline_entries[idx]["norm_text"])
+            if candidate_norm == norm_body:
+                matched_idx = idx
+                break
+            if len(norm_body) >= 16 and (
+                candidate_norm.startswith(norm_body) or norm_body.startswith(candidate_norm)
+            ):
+                matched_idx = idx
+                break
+
+        if matched_idx is None:
+            out_lines.append(raw_line)
+            prev_was_multilevel = False
+            continue
+
+        entry = outline_entries[matched_idx]
+        entry_cursor = matched_idx + 1
+        prefix = str(entry["prefix"])
+        is_multilevel = bool(entry["is_multilevel"])
+
+        # Avoid double-prefixing if the body already starts with this outline prefix
+        if re.match(rf"^(?:\*\*|__)?{re.escape(prefix)}\.?(?:\*\*|__)?\s+", body):
+            out_lines.append(raw_line)
+            prev_was_multilevel = False
+            continue
+
+        if is_multilevel:
+            if prev_was_multilevel and out_lines and out_lines[-1].strip():
+                out_lines.append("")
+            out_lines.append(f"{prefix} {body}")
+            prev_was_multilevel = True
+        else:
+            marker_prefix = prefix if prefix.endswith((".", ")")) else f"{prefix}."
+            out_lines.append(f"{marker_prefix} {body}")
+            prev_was_multilevel = False
+
+    result = "\n".join(out_lines)
+    if text_content.endswith("\n") and not result.endswith("\n"):
+        result += "\n"
+    return result
+
+
+def clean_docx_markdown(text_content: str, file_path: str | None = None) -> str:
+    if not text_content:
+        return text_content or ""
+
+    cleaned = replace_docx_base64_images(text_content)
+    if file_path:
+        outline_entries = extract_docx_outline_entries(file_path)
+        if outline_entries:
+            cleaned = restore_docx_outline_numbering(cleaned, outline_entries)
+
+    # Tidy excessive blank lines outside fenced code blocks while preserving all table rows and cells
+    tidy_parts: list[str] = []
+    for is_fence, chunk in _split_fenced_segments(cleaned):
+        if is_fence:
+            tidy_parts.append(chunk)
+        else:
+            tidy_parts.append(re.sub(r"\n{3,}", "\n\n", chunk))
+    return "".join(tidy_parts)
 
 
 def is_header_or_page_noise_line(raw_line: str) -> bool:
@@ -445,6 +966,9 @@ def convert_with_markitdown(file_path: str) -> dict[str, object]:
 
     if is_pdf_file(file_path) and needs_pdf_ocr_fallback(text_content):
         return local_ocr_pdf(file_path)
+
+    if is_docx_file(file_path):
+        text_content = clean_docx_markdown(text_content, file_path)
 
     return {"markdown": text_content, "ocrEngine": None, "pageCount": None}
 

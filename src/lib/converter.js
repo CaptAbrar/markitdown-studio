@@ -11,21 +11,75 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
 // ─── Shared HTML → Markdown utility ─────────────────────────────────
 // Inspired by MarkItDown's _CustomMarkdownify, converts HTML to clean Markdown
 
+const DOM_ELEMENT_NODE = 1
+const DOM_TEXT_NODE = 3
+
 function htmlToMarkdown(html) {
   const parser = new DOMParser()
   const doc = parser.parseFromString(html, 'text/html')
-  return nodeToMarkdown(doc.body).trim()
+  return nodeToMarkdown(doc.body, 0).trim()
 }
 
-function nodeToMarkdown(node) {
-  if (node.nodeType === Node.TEXT_NODE) {
+export function nodeToMarkdown(node, listDepth = 0) {
+  const textNodeType = typeof Node !== 'undefined' ? Node.TEXT_NODE : DOM_TEXT_NODE
+  const elementNodeType = typeof Node !== 'undefined' ? Node.ELEMENT_NODE : DOM_ELEMENT_NODE
+
+  if (node.nodeType === textNodeType) {
     return node.textContent.replace(/\s+/g, ' ')
   }
 
-  if (node.nodeType !== Node.ELEMENT_NODE) return ''
+  if (node.nodeType !== elementNodeType) return ''
 
   const tag = node.tagName.toLowerCase()
-  const children = Array.from(node.childNodes).map(nodeToMarkdown).join('')
+
+  if (tag === 'li') {
+    const isOrdered = node.parentElement?.tagName.toLowerCase() === 'ol'
+    const siblings = Array.from(node.parentElement?.children || []).filter(
+      el => el.tagName?.toLowerCase() === 'li'
+    )
+    const startAttr = isOrdered ? parseInt(node.parentElement?.getAttribute?.('start') || '1', 10) : 1
+    const start = Number.isFinite(startAttr) && startAttr > 0 ? startAttr : 1
+    const rawIdx = siblings.indexOf(node)
+    const index = start + (rawIdx >= 0 ? rawIdx : 0)
+    const indent = '  '.repeat(Math.max(0, listDepth))
+    const prefix = isOrdered ? `${index}. ` : '- '
+
+    const inlineParts = []
+    const nestedListParts = []
+    for (const child of Array.from(node.childNodes || [])) {
+      const childTag = child.nodeType === elementNodeType ? child.tagName.toLowerCase() : ''
+      if (childTag === 'ul' || childTag === 'ol') {
+        const nested = nodeToMarkdown(child, listDepth + 1).replace(/^\n+|\n+$/g, '')
+        if (nested) nestedListParts.push(nested)
+      } else {
+        inlineParts.push(nodeToMarkdown(child, listDepth))
+      }
+    }
+
+    const ownText = inlineParts.join('').trim()
+    const lines = []
+    if (ownText) {
+      const ownLines = ownText.split('\n').map(line => line.trim()).filter(Boolean)
+      if (ownLines.length > 0) {
+        lines.push(`${indent}${prefix}${ownLines[0]}`)
+        for (let i = 1; i < ownLines.length; i++) {
+          lines.push(`${indent}  ${ownLines[i]}`)
+        }
+      }
+    } else if (nestedListParts.length > 0) {
+      lines.push(`${indent}${prefix}`.trimEnd())
+    }
+
+    for (const nested of nestedListParts) {
+      lines.push(nested)
+    }
+
+    return lines.length > 0 ? `${lines.join('\n')}\n` : ''
+  }
+
+  const children = Array.from(node.childNodes || [])
+    .map(child => nodeToMarkdown(child, listDepth))
+    .join('')
 
   switch (tag) {
     case 'h1': return `\n# ${children.trim()}\n\n`
@@ -49,19 +103,13 @@ function nodeToMarkdown(node) {
       return `[${children.trim()}](${href})`
     }
     case 'img': {
-      const alt = node.getAttribute('alt') || 'image'
+      const rawAlt = (node.getAttribute('alt') || '').trim()
       const src = node.getAttribute('src') || ''
+      const alt = rawAlt || (/^data:image\//i.test(src) ? '' : 'image')
       return `![${alt}](${src})`
     }
     case 'ul':
-    case 'ol': return `\n${children}\n`
-    case 'li': {
-      const isOrdered = node.parentElement?.tagName.toLowerCase() === 'ol'
-      const siblings = Array.from(node.parentElement?.children || [])
-      const index = siblings.indexOf(node) + 1
-      const prefix = isOrdered ? `${index}. ` : '- '
-      return `${prefix}${children.trim()}\n`
-    }
+    case 'ol': return listDepth === 0 ? `\n${children}\n` : children
     case 'table': return `\n${convertTableElement(node)}\n\n`
     case 'thead':
     case 'tbody':
@@ -522,6 +570,79 @@ async function convertPdf(file) {
 // ─── DOCX Converter ──────────────────────────────────────────────────
 // Uses mammoth (same as MarkItDown) with style-map support
 
+const DOCX_BASE64_IMAGE_RE =
+  /!\[([^\]]*)\]\(\s*<?data:image\/([a-zA-Z0-9.+-]+);base64[^)]*\)/gi
+
+function normalizeDocxImageFormat(rawFormat) {
+  let cleaned = String(rawFormat || '').trim().toLowerCase()
+  if (cleaned === 'svg+xml') return 'SVG'
+  if (cleaned.startsWith('x-')) cleaned = cleaned.slice(2)
+  if (cleaned.includes('+')) cleaned = cleaned.split('+')[0]
+  return (cleaned || 'IMAGE').toUpperCase()
+}
+
+export function sanitizeDocxBase64Images(markdown) {
+  if (typeof markdown !== 'string' || !markdown) {
+    return typeof markdown === 'string' ? markdown : ''
+  }
+
+  const lines = markdown.split(/\r?\n/)
+  const segments = []
+  let buffer = []
+  let inFence = false
+  let fenceChar = ''
+  let fenceLen = 0
+
+  for (const line of lines) {
+    const trimmed = line.trim()
+    const fenceMatch = trimmed.match(FENCE_LINE_RE)
+    if (fenceMatch) {
+      const marker = fenceMatch[1]
+      if (!inFence) {
+        if (buffer.length > 0) {
+          segments.push({ isFence: false, text: buffer.join('\n') })
+          buffer = []
+        }
+        inFence = true
+        fenceChar = marker[0]
+        fenceLen = marker.length
+        buffer.push(line)
+        continue
+      }
+      if (marker[0] === fenceChar && marker.length >= fenceLen && trimmed === marker) {
+        buffer.push(line)
+        segments.push({ isFence: true, text: buffer.join('\n') })
+        buffer = []
+        inFence = false
+        fenceChar = ''
+        fenceLen = 0
+        continue
+      }
+    }
+    buffer.push(line)
+  }
+
+  if (buffer.length > 0) {
+    segments.push({ isFence: inFence, text: buffer.join('\n') })
+  }
+
+  let imageCount = 0
+  return segments
+    .map(segment => {
+      if (segment.isFence) return segment.text
+      return segment.text.replace(DOCX_BASE64_IMAGE_RE, (_match, rawAlt, rawFormat) => {
+        imageCount += 1
+        const fmt = normalizeDocxImageFormat(rawFormat)
+        const cleanAlt = String(rawAlt || '').replace(/\s+/g, ' ').replace(/\*/g, '').trim()
+        if (cleanAlt) {
+          return `*[Embedded Image #${imageCount} (${fmt}): ${cleanAlt}]*`
+        }
+        return `*[Embedded Image #${imageCount} (${fmt}) omitted from text-only Markdown]*`
+      })
+    })
+    .join('\n')
+}
+
 async function convertDocx(file) {
   const arrayBuffer = await file.arrayBuffer()
 
@@ -541,8 +662,8 @@ async function convertDocx(file) {
     styleMap: styleMap.join('\n'),
   })
 
-  // Convert mammoth's HTML output to Markdown using our shared utility
-  let markdown = htmlToMarkdown(result.value)
+  // Convert mammoth HTML output to Markdown and replace inline base64 image blobs
+  let markdown = sanitizeDocxBase64Images(htmlToMarkdown(result.value))
 
   if (result.messages.length > 0) {
     const warnings = result.messages

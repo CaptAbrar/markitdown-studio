@@ -5,7 +5,12 @@ if (typeof globalThis.DOMMatrix === 'undefined') {
   globalThis.DOMMatrix = class DOMMatrix {}
 }
 
-const { dehyphenatePdfLines, isLikelyScannedPdf } = await import('./converter.js')
+const {
+  dehyphenatePdfLines,
+  isLikelyScannedPdf,
+  nodeToMarkdown,
+  sanitizeDocxBase64Images,
+} = await import('./converter.js')
 
 describe('dehyphenatePdfLines', () => {
   it('strips Unicode soft hyphens mid-line and joins across line wraps', () => {
@@ -253,5 +258,194 @@ describe('isLikelyScannedPdf sanity check', () => {
       }),
       false
     )
+  })
+})
+
+function makeMockText(text) {
+  return { nodeType: 3, textContent: text }
+}
+
+function makeMockElement(tagName, attrs = {}, childNodes = []) {
+  const el = {
+    nodeType: 1,
+    tagName: tagName.toUpperCase(),
+    attributes: attrs,
+    childNodes,
+    children: childNodes.filter(child => child.nodeType === 1),
+    parentElement: null,
+    getAttribute(name) {
+      return Object.prototype.hasOwnProperty.call(attrs, name) ? attrs[name] : null
+    },
+    get textContent() {
+      return childNodes.map(c => c.textContent || '').join('')
+    },
+    querySelectorAll(selector) {
+      const tags = selector.split(',').map(s => s.trim().toLowerCase())
+      const matches = []
+      function walk(node) {
+        for (const child of node.childNodes || []) {
+          if (child.nodeType === 1) {
+            if (tags.includes(child.tagName.toLowerCase())) {
+              matches.push(child)
+            }
+            walk(child)
+          }
+        }
+      }
+      walk(el)
+      return matches
+    },
+  }
+  for (const child of childNodes) {
+    if (child.nodeType === 1) {
+      child.parentElement = el
+    }
+  }
+  return el
+}
+
+describe('sanitizeDocxBase64Images', () => {
+  it('replaces full and truncated base64 image tags with traceable numbered placeholders', () => {
+    const input = [
+      '# Specification',
+      '',
+      '![Architecture *diagram*](data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAUA)',
+      '',
+      '![](data:image/jpeg;base64...)',
+      '',
+      '![Vector chart](data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=)',
+      '',
+      '![](data:image/x-emf;base64...)',
+    ].join('\n')
+
+    const expected = [
+      '# Specification',
+      '',
+      '*[Embedded Image #1 (PNG): Architecture diagram]*',
+      '',
+      '*[Embedded Image #2 (JPEG) omitted from text-only Markdown]*',
+      '',
+      '*[Embedded Image #3 (SVG): Vector chart]*',
+      '',
+      '*[Embedded Image #4 (EMF) omitted from text-only Markdown]*',
+    ].join('\n')
+
+    assert.equal(sanitizeDocxBase64Images(input), expected)
+  })
+
+  it('preserves HTTPS, relative image links, and fenced code blocks untouched', () => {
+    const input = [
+      '![Logo](https://markitdown.neosparkx.com/logo.png)',
+      '![Local](./diagrams/flow.png)',
+      '![First blob](data:image/webp;base64,UklGRh4AAABXRUJQ)',
+      '',
+      '```markdown',
+      '![Inside code fence](data:image/png;base64,AAAA)',
+      '```',
+      '',
+      '~~~md',
+      '![](data:image/jpeg;base64...)',
+      '~~~',
+      '',
+      '![](data:image/png;base64...)',
+    ].join('\n')
+
+    const expected = [
+      '![Logo](https://markitdown.neosparkx.com/logo.png)',
+      '![Local](./diagrams/flow.png)',
+      '*[Embedded Image #1 (WEBP): First blob]*',
+      '',
+      '```markdown',
+      '![Inside code fence](data:image/png;base64,AAAA)',
+      '```',
+      '',
+      '~~~md',
+      '![](data:image/jpeg;base64...)',
+      '~~~',
+      '',
+      '*[Embedded Image #2 (PNG) omitted from text-only Markdown]*',
+    ].join('\n')
+
+    assert.equal(sanitizeDocxBase64Images(input), expected)
+  })
+
+  it('handles empty and non-string inputs safely', () => {
+    assert.equal(sanitizeDocxBase64Images(''), '')
+    assert.equal(sanitizeDocxBase64Images(null), '')
+    assert.equal(sanitizeDocxBase64Images(undefined), '')
+  })
+})
+
+describe('nodeToMarkdown nested lists, images, and tables', () => {
+  it('preserves 2-space indentation for nested ul and ol lists and respects ol start attribute', () => {
+    const nestedList = makeMockElement('ol', { start: '8' }, [
+      makeMockElement('li', {}, [
+        makeMockElement('p', {}, [makeMockText('Electrical Requirements')]),
+        makeMockElement('ol', {}, [
+          makeMockElement('li', {}, [makeMockText('Input voltage tolerance')]),
+          makeMockElement('li', {}, [
+            makeMockText('Surge protection'),
+            makeMockElement('ul', {}, [
+              makeMockElement('li', {}, [makeMockText('Primary fuse')]),
+              makeMockElement('li', {}, [makeMockText('Secondary clamp')]),
+            ]),
+          ]),
+        ]),
+      ]),
+      makeMockElement('li', {}, [makeMockText('Mechanical Requirements')]),
+    ])
+
+    const body = makeMockElement('body', {}, [nestedList])
+    const markdown = nodeToMarkdown(body, 0).trim()
+
+    assert.equal(
+      markdown,
+      [
+        '8. Electrical Requirements',
+        '  1. Input voltage tolerance',
+        '  2. Surge protection',
+        '    - Primary fuse',
+        '    - Secondary clamp',
+        '9. Mechanical Requirements',
+      ].join('\n')
+    )
+  })
+
+  it('keeps empty alt for data URI images and preserves wide sparse tables conservatively', () => {
+    const dataImg = makeMockElement('img', { src: 'data:image/png;base64,AAAA' })
+    const namedDataImg = makeMockElement('img', {
+      alt: 'Wiring Diagram',
+      src: 'data:image/png;base64,BBBB',
+    })
+    const remoteImg = makeMockElement('img', { src: 'https://example.com/pic.png' })
+
+    const table = makeMockElement('table', {}, [
+      makeMockElement('tr', {}, [
+        makeMockElement('th', {}, [makeMockText('Signal')]),
+        makeMockElement('th', {}, [makeMockText('')]),
+        makeMockElement('th', {}, [makeMockText('Min')]),
+        makeMockElement('th', {}, [makeMockText('Max')]),
+      ]),
+      makeMockElement('tr', {}, [
+        makeMockElement('td', {}, [makeMockText('VDD')]),
+        makeMockElement('td', {}, [makeMockText('')]),
+        makeMockElement('td', {}, [makeMockText('3.0V')]),
+        makeMockElement('td', {}, [makeMockText('3.6V')]),
+      ]),
+    ])
+
+    const body = makeMockElement('body', {}, [
+      makeMockElement('p', {}, [dataImg]),
+      makeMockElement('p', {}, [namedDataImg]),
+      makeMockElement('p', {}, [remoteImg]),
+      table,
+    ])
+
+    const md = sanitizeDocxBase64Images(nodeToMarkdown(body, 0).trim())
+    assert.ok(md.includes('*[Embedded Image #1 (PNG) omitted from text-only Markdown]*'))
+    assert.ok(md.includes('*[Embedded Image #2 (PNG): Wiring Diagram]*'))
+    assert.ok(md.includes('![image](https://example.com/pic.png)'))
+    assert.ok(md.includes('| Signal |  | Min | Max |'))
+    assert.ok(md.includes('| VDD |  | 3.0V | 3.6V |'))
   })
 })
