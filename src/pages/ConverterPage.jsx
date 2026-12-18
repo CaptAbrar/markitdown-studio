@@ -13,6 +13,7 @@ import { isDesktopEngine } from '../lib/supportedFormats'
 import { EXTENSION_LINKS, openMicrosoftStore } from '../lib/seoConfig'
 import { trackSeoFunnelEvent } from '../lib/api'
 import { useLanguage } from '../context/LanguageContext'
+import { computeExtractionSummary } from '../lib/extractionSummary'
 
 const OCR_LANG_OPTIONS = [
   { value: 'eng', codes: ['eng'], bundled: true },
@@ -198,6 +199,8 @@ export default function ConverterPage() {
       typeof window !== 'undefined' &&
       typeof window.markitdown?.convertFile === 'function'
     const isRetryingActiveOcr = retryingOcrIndex === activeIndex
+    const activeSummary =
+      activeResult && !activeResult.error ? computeExtractionSummary(activeResult) : null
 
     return (
       <main className={pageClassName}>
@@ -360,6 +363,9 @@ export default function ConverterPage() {
                       </div>
                     </div>
                   )}
+                {activeSummary && (
+                  <ExtractionSummaryBar summary={activeSummary} t={t} locale={locale} />
+                )}
                 <CodeViewer
                   code={activeResult?.markdown || ''}
                   fileName={activeResult?.fileName}
@@ -821,6 +827,117 @@ function DesktopSetupGuide({
           </p>
         </div>
       </div>
+    </section>
+  )
+}
+
+function ExtractionSummaryBar({ summary, t, locale }) {
+  const formatCount = (value) => {
+    try {
+      return Number(value || 0).toLocaleString(locale || undefined)
+    } catch {
+      return String(value || 0)
+    }
+  }
+
+  const unitLabel = t(`converter.extractionSummary.units.${summary.unitType}`)
+  let coverageText
+  if (summary.isMultiUnit && summary.coveragePercent !== null) {
+    coverageText = `${summary.coveragePercent}% (${summary.nonEmptyUnits}/${summary.totalUnits} ${unitLabel})`
+  } else if (summary.totalUnits > 0 && summary.nonEmptyUnits > 0) {
+    coverageText = t('converter.extractionSummary.singleUnitExtracted')
+  } else {
+    coverageText = t('converter.extractionSummary.noTextExtracted')
+  }
+
+  const isFullCoverage = summary.coveragePercent === 100
+  const coverageBadgeClass = isFullCoverage
+    ? 'border-green-800 bg-[#ECFDF5] text-green-950'
+    : 'border-[#D97706] bg-[#FFFBEB] text-[#92400E]'
+
+  const warningsBadgeClass =
+    summary.issueCount > 0
+      ? 'border-[#D97706] bg-[#FFFBEB] text-[#92400E]'
+      : 'border-primary/40 bg-white text-secondary'
+
+  const engineText =
+    summary.engine === 'tesseract'
+      ? t('converter.extractionSummary.engineTesseract')
+      : t('converter.extractionSummary.engineLocal')
+
+  return (
+    <section
+      id="extraction-coverage-bar"
+      aria-label={t('converter.extractionSummary.ariaLabel')}
+      className="border border-primary bg-[#F4F4F0] p-sm md:p-md"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-xs mb-xs">
+        <div className="text-label-caps text-primary flex items-center gap-xs">
+          <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+            fact_check
+          </span>
+          <span>{t('converter.extractionSummary.title')}</span>
+        </div>
+        {summary.isMultiUnit && summary.coveragePercent !== null && (
+          <div
+            className="w-24 h-1.5 bg-white border border-primary/40 overflow-hidden"
+            aria-hidden="true"
+          >
+            <div
+              className={`h-full ${isFullCoverage ? 'bg-green-700' : 'bg-[#FF6B00]'}`}
+              style={{ width: `${Math.max(0, Math.min(100, summary.coveragePercent))}%` }}
+            />
+          </div>
+        )}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-xs text-xs font-mono">
+        <span
+          data-metric="coverage"
+          className={`inline-flex items-center gap-1 border px-2 py-1 ${coverageBadgeClass}`}
+        >
+          <span className="opacity-75">{t('converter.extractionSummary.coverageLabel')}:</span>
+          <strong className="font-bold">{coverageText}</strong>
+        </span>
+
+        <span
+          data-metric="words-tokens"
+          className="inline-flex items-center gap-1 border border-primary/40 bg-white text-primary px-2 py-1"
+        >
+          <span className="text-secondary">{t('converter.extractionSummary.wordsTokensLabel')}:</span>
+          <strong className="font-bold">
+            {formatCount(summary.wordCount)} {t('converter.extractionSummary.wordsUnit')} / ~{formatCount(summary.estimatedTokens)} {t('converter.extractionSummary.tokensUnit')}
+          </strong>
+        </span>
+
+        <span
+          data-metric="tables"
+          className="inline-flex items-center gap-1 border border-primary/40 bg-white text-primary px-2 py-1"
+        >
+          <span className="text-secondary">{t('converter.extractionSummary.tablesLabel')}:</span>
+          <strong className="font-bold">{formatCount(summary.tableCount)}</strong>
+        </span>
+
+        <span
+          data-metric="engine"
+          className="inline-flex items-center gap-1 border border-primary/40 bg-white text-primary px-2 py-1"
+        >
+          <span className="text-secondary">{t('converter.extractionSummary.engineLabel')}:</span>
+          <strong className="font-bold">{engineText}</strong>
+        </span>
+
+        <span
+          data-metric="warnings"
+          className={`inline-flex items-center gap-1 border px-2 py-1 ${warningsBadgeClass}`}
+        >
+          <span className="opacity-80">{t('converter.extractionSummary.warningsLabel')}:</span>
+          <strong className="font-bold">{formatCount(summary.issueCount)}</strong>
+        </span>
+      </div>
+
+      <p className="mt-xs text-xs font-mono text-secondary">
+        {t('converter.extractionSummary.helperCaption')}
+      </p>
     </section>
   )
 }
