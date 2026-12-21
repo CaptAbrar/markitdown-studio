@@ -1420,7 +1420,7 @@ export function renderSeoHtml(templateHtml, seo) {
 
   const replaceTag = (pattern, replacement) => {
     if (pattern.test(html)) {
-      html = html.replace(pattern, replacement)
+      html = html.replace(pattern, () => String(replacement))
     }
   }
 

@@ -1,8 +1,10 @@
 import io
 import json
+import math
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -14,6 +16,7 @@ from pathlib import Path
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".bmp", ".tif", ".tiff", ".webp"}
 PDF_EXTENSIONS = {".pdf"}
 DOCX_EXTENSIONS = {".docx"}
+AUDIO_EXTENSIONS = {".mp3", ".wav", ".m4a"}
 TEXT_FALLBACK_EXTENSIONS = {
     ".txt",
     ".md",
@@ -88,6 +91,11 @@ DOCX_LIST_ITEM_RE = re.compile(
 )
 DOCX_EMBEDDED_IMAGE_PLACEHOLDER_RE = re.compile(r"\*\[Embedded Image #\d+[^\]]*\]\*")
 DOCX_MULTILEVEL_PREFIX_RE = re.compile(r"^\d+(?:\.\d+)+(?:\.)?$")
+AUDIO_METADATA_HEADER_RE = re.compile(
+    r"^\s*(?:##\s*Audio Metadata\b|(?:-\s*)?(?:\*\*)?(?:Title|Artist|Author|Album|Album Artist|Duration|Media Type|Audio Bitrate|Sample Rate)(?:\*\*)?\s*:)",
+    re.IGNORECASE | re.MULTILINE,
+)
+AUDIO_TRANSCRIPT_HEADING_RE = re.compile(r"^\s*#{1,6}\s*Audio Transcript\b", re.IGNORECASE | re.MULTILINE)
 OOXML_W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 OOXML_W = f"{{{OOXML_W_NS}}}"
 
@@ -118,6 +126,187 @@ def is_pdf_file(file_path: str) -> bool:
 
 def is_docx_file(file_path: str) -> bool:
     return Path(file_path).suffix.lower() in DOCX_EXTENSIONS
+
+
+def is_audio_file(file_path: str) -> bool:
+    return Path(file_path).suffix.lower() in AUDIO_EXTENSIONS
+
+
+def _format_audio_duration(raw_seconds: object) -> str | None:
+    if raw_seconds is None or raw_seconds == "":
+        return None
+    try:
+        seconds = float(str(raw_seconds).strip())
+    except (TypeError, ValueError):
+        return None
+    if math.isnan(seconds) or math.isinf(seconds) or seconds < 0:
+        return None
+    if 0 < seconds < 1:
+        return f"{seconds:.2f}s"
+    total_seconds = int(round(seconds))
+    hours, rem = divmod(total_seconds, 3600)
+    minutes, secs = divmod(rem, 60)
+    if hours > 0:
+        return f"{hours}:{minutes:02d}:{secs:02d}"
+    return f"{minutes:02d}:{secs:02d}"
+
+
+def _clean_metadata_value(value: object) -> str:
+    if value is None:
+        return ""
+    cleaned = sanitize_utf8_text(str(value))
+    return " ".join(cleaned.split()).strip()
+
+
+def extract_audio_metadata_ffprobe(file_path: str) -> dict[str, str]:
+    ffprobe_cmd = shutil.which("ffprobe")
+    if not ffprobe_cmd:
+        return {}
+
+    try:
+        completed = subprocess.run(
+            [
+                ffprobe_cmd,
+                "-v",
+                "quiet",
+                "-print_format",
+                "json",
+                "-show_format",
+                "-show_streams",
+                file_path,
+            ],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=15,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return {}
+
+    if completed.returncode != 0:
+        return {}
+
+    raw_output = sanitize_utf8_text(completed.stdout).strip()
+    if not raw_output:
+        return {}
+
+    try:
+        payload = json.loads(raw_output)
+    except (ValueError, TypeError):
+        return {}
+
+    if not isinstance(payload, dict):
+        return {}
+
+    fmt = payload.get("format") if isinstance(payload.get("format"), dict) else {}
+    streams = payload.get("streams") if isinstance(payload.get("streams"), list) else []
+    audio_stream = next(
+        (
+            stream
+            for stream in streams
+            if isinstance(stream, dict) and str(stream.get("codec_type", "")).lower() == "audio"
+        ),
+        {},
+    )
+
+    # Collect tags case-insensitively (format.tags first, then audio stream tags as fallback)
+    normalized_tags: dict[str, str] = {}
+    for tag_source in (fmt.get("tags"), audio_stream.get("tags")):
+        if not isinstance(tag_source, dict):
+            continue
+        for raw_key, raw_val in tag_source.items():
+            key_lower = str(raw_key).strip().lower()
+            val_clean = _clean_metadata_value(raw_val)
+            if key_lower and val_clean and key_lower not in normalized_tags:
+                normalized_tags[key_lower] = val_clean
+
+    metadata: dict[str, str] = {}
+    tag_fields = (
+        ("Title", ("title",)),
+        ("Artist", ("artist", "performer", "author")),
+        ("Album", ("album",)),
+        ("Album Artist", ("album_artist", "albumartist", "album artist")),
+        ("Date", ("date", "year", "creation_time")),
+        ("Genre", ("genre",)),
+        ("Track", ("track", "tracknumber")),
+        ("Comment", ("comment", "description")),
+    )
+    for label, candidate_keys in tag_fields:
+        for candidate in candidate_keys:
+            if candidate in normalized_tags:
+                metadata[label] = normalized_tags[candidate]
+                break
+
+    duration = _format_audio_duration(fmt.get("duration") or audio_stream.get("duration"))
+    if duration:
+        metadata["Duration"] = duration
+
+    codec_name = _clean_metadata_value(audio_stream.get("codec_name"))
+    if codec_name:
+        metadata["Codec"] = codec_name.upper()
+
+    raw_sample_rate = audio_stream.get("sample_rate")
+    if raw_sample_rate is not None and str(raw_sample_rate).strip():
+        try:
+            sample_rate_hz = int(round(float(str(raw_sample_rate).strip())))
+            if sample_rate_hz > 0:
+                metadata["Sample Rate"] = f"{sample_rate_hz} Hz"
+        except (TypeError, ValueError):
+            pass
+
+    raw_channels = audio_stream.get("channels")
+    if raw_channels is not None and str(raw_channels).strip():
+        try:
+            channels = int(raw_channels)
+            if channels > 0:
+                layout = _clean_metadata_value(audio_stream.get("channel_layout"))
+                if not layout:
+                    if channels == 1:
+                        layout = "mono"
+                    elif channels == 2:
+                        layout = "stereo"
+                metadata["Channels"] = f"{channels} ({layout})" if layout else str(channels)
+        except (TypeError, ValueError):
+            pass
+
+    raw_bitrate = audio_stream.get("bit_rate") or fmt.get("bit_rate")
+    if raw_bitrate is not None and str(raw_bitrate).strip():
+        try:
+            bitrate_bps = float(str(raw_bitrate).strip())
+            if bitrate_bps > 0:
+                bitrate_kbps = max(1, int(round(bitrate_bps / 1000.0)))
+                metadata["Bitrate"] = f"{bitrate_kbps} kbps"
+        except (TypeError, ValueError):
+            pass
+
+    return metadata
+
+
+def prepend_audio_metadata_if_missing(text_content: str, file_path: str) -> str:
+    content = text_content or ""
+    if not is_audio_file(file_path):
+        return content
+
+    transcript_match = AUDIO_TRANSCRIPT_HEADING_RE.search(content)
+    header_region = content[: transcript_match.start()] if transcript_match else content
+    if AUDIO_METADATA_HEADER_RE.search(header_region):
+        return content
+
+    metadata = extract_audio_metadata_ffprobe(file_path)
+    if not metadata:
+        return content
+
+    meta_lines = ["## Audio Metadata", ""]
+    for key, value in metadata.items():
+        meta_lines.append(f"- **{key}:** {value}")
+    meta_block = "\n".join(meta_lines)
+
+    body = content.lstrip("\r\n")
+    if body.strip():
+        return f"{meta_block}\n\n{body}"
+    return meta_block
 
 
 def _normalize_image_format(raw_fmt: str) -> str:
@@ -969,6 +1158,9 @@ def convert_with_markitdown(file_path: str) -> dict[str, object]:
 
     if is_docx_file(file_path):
         text_content = clean_docx_markdown(text_content, file_path)
+
+    if is_audio_file(file_path):
+        text_content = prepend_audio_metadata_if_missing(text_content, file_path)
 
     return {"markdown": text_content, "ocrEngine": None, "pageCount": None}
 

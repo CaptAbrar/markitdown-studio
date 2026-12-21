@@ -1,8 +1,11 @@
+import json
 import os
+import subprocess
 import sys
 import tempfile
 import types
 import unittest
+from unittest import mock
 import zipfile
 from pathlib import Path
 
@@ -335,6 +338,185 @@ class TestDocxFidelityCleanup(unittest.TestCase):
                     "*[Embedded Image #1 (PNG): Logo]*",
                 )
                 self.assertEqual(html_out["markdown"], sample_md)
+        finally:
+            markitdown_worker.MarkItDown = original
+
+
+class TestAudioMetadataFfprobeFallback(unittest.TestCase):
+    def test_is_audio_file_case_insensitive(self):
+        for path in ("clip.mp3", "VOICE.WAV", r"C:\audio\Podcast.M4A", "sample.Mp3"):
+            self.assertTrue(markitdown_worker.is_audio_file(path), f"Expected audio: {path}")
+        for path in ("document.pdf", "slides.pptx", "notes.txt", "video.mp4", "audio.ogg", "noext"):
+            self.assertFalse(markitdown_worker.is_audio_file(path), f"Expected non-audio: {path}")
+
+    def test_extract_audio_metadata_ffprobe_parses_tags_and_stream_info_with_utf8(self):
+        payload = {
+            "format": {
+                "duration": "125.4",
+                "bit_rate": "192000",
+                "tags": {
+                    "TITLE": "Canción de Prueba: Introducción",
+                    "artist": "José Núñez & María",
+                    "Album": "Grabaciones Técnicas 2026",
+                    "album_artist": "Equipo Español",
+                    "DATE": "2026",
+                    "genre": "Podcast",
+                    "track": "3/10",
+                    "COMMENT": "Audio con acentos: áéíóú ñ ü\nSegunda línea",
+                },
+            },
+            "streams": [
+                {"codec_type": "video", "codec_name": "mjpeg"},
+                {
+                    "codec_type": "audio",
+                    "codec_name": "mp3",
+                    "sample_rate": "44100",
+                    "channels": 2,
+                    "channel_layout": "stereo",
+                    "bit_rate": "192400",
+                    "tags": {
+                        "title": "Duplicate Stream Title Should Not Override Format Tag",
+                    },
+                },
+            ],
+        }
+        fake_proc = subprocess.CompletedProcess(
+            args=["ffprobe"],
+            returncode=0,
+            stdout=json.dumps(payload, ensure_ascii=False),
+            stderr="",
+        )
+
+        with mock.patch.object(markitdown_worker.shutil, "which", return_value="ffprobe"), \
+             mock.patch.object(markitdown_worker.subprocess, "run", return_value=fake_proc) as run_mock:
+            meta = markitdown_worker.extract_audio_metadata_ffprobe("entrevista.mp3")
+
+        run_mock.assert_called_once()
+        cmd = run_mock.call_args.args[0]
+        self.assertEqual(
+            cmd,
+            [
+                "ffprobe",
+                "-v",
+                "quiet",
+                "-print_format",
+                "json",
+                "-show_format",
+                "-show_streams",
+                "entrevista.mp3",
+            ],
+        )
+        self.assertEqual(meta["Title"], "Canción de Prueba: Introducción")
+        self.assertEqual(meta["Artist"], "José Núñez & María")
+        self.assertEqual(meta["Album"], "Grabaciones Técnicas 2026")
+        self.assertEqual(meta["Album Artist"], "Equipo Español")
+        self.assertEqual(meta["Date"], "2026")
+        self.assertEqual(meta["Genre"], "Podcast")
+        self.assertEqual(meta["Track"], "3/10")
+        self.assertEqual(meta["Comment"], "Audio con acentos: áéíóú ñ ü Segunda línea")
+        self.assertEqual(meta["Duration"], "02:05")
+        self.assertEqual(meta["Codec"], "MP3")
+        self.assertEqual(meta["Sample Rate"], "44100 Hz")
+        self.assertEqual(meta["Channels"], "2 (stereo)")
+        self.assertEqual(meta["Bitrate"], "192 kbps")
+        for val in meta.values():
+            self.assertNotIn("\u2014", val)
+
+    def test_extract_audio_metadata_ffprobe_degrades_gracefully(self):
+        # Missing ffprobe binary
+        with mock.patch.object(markitdown_worker.shutil, "which", return_value=None):
+            self.assertEqual(markitdown_worker.extract_audio_metadata_ffprobe("clip.wav"), {})
+
+        # Malformed JSON output
+        bad_json_proc = subprocess.CompletedProcess(args=["ffprobe"], returncode=0, stdout="{not-json", stderr="")
+        with mock.patch.object(markitdown_worker.shutil, "which", return_value="ffprobe"), \
+             mock.patch.object(markitdown_worker.subprocess, "run", return_value=bad_json_proc):
+            self.assertEqual(markitdown_worker.extract_audio_metadata_ffprobe("clip.m4a"), {})
+
+        # Non-zero exit code
+        err_proc = subprocess.CompletedProcess(args=["ffprobe"], returncode=1, stdout="", stderr="error")
+        with mock.patch.object(markitdown_worker.shutil, "which", return_value="ffprobe"), \
+             mock.patch.object(markitdown_worker.subprocess, "run", return_value=err_proc):
+            self.assertEqual(markitdown_worker.extract_audio_metadata_ffprobe("clip.mp3"), {})
+
+        # TimeoutExpired exception
+        with mock.patch.object(markitdown_worker.shutil, "which", return_value="ffprobe"), \
+             mock.patch.object(
+                 markitdown_worker.subprocess,
+                 "run",
+                 side_effect=subprocess.TimeoutExpired(cmd="ffprobe", timeout=15),
+             ):
+            self.assertEqual(markitdown_worker.extract_audio_metadata_ffprobe("clip.mp3"), {})
+
+    def test_prepend_audio_metadata_if_missing_preserves_transcript_and_skips_duplicates(self):
+        sample_meta = {
+            "Title": "Nota de Voz",
+            "Artist": "Ana Gómez",
+            "Duration": "01:02:05",
+            "Codec": "AAC",
+            "Sample Rate": "48000 Hz",
+            "Channels": "1 (mono)",
+            "Bitrate": "128 kbps",
+        }
+        transcript_only = "### Audio Transcript\n\nHola mundo. Esta es la transcripción completa.\n"
+
+        with mock.patch.object(markitdown_worker, "extract_audio_metadata_ffprobe", return_value=sample_meta) as meta_mock:
+            merged = markitdown_worker.prepend_audio_metadata_if_missing(transcript_only, "nota.m4a")
+            meta_mock.assert_called_once_with("nota.m4a")
+
+        self.assertTrue(merged.startswith("## Audio Metadata\n\n"))
+        self.assertIn("- **Title:** Nota de Voz", merged)
+        self.assertIn("- **Artist:** Ana Gómez", merged)
+        self.assertIn("- **Duration:** 01:02:05", merged)
+        self.assertIn("- **Codec:** AAC", merged)
+        self.assertIn("- **Sample Rate:** 48000 Hz", merged)
+        self.assertIn("- **Channels:** 1 (mono)", merged)
+        self.assertIn("- **Bitrate:** 128 kbps", merged)
+        self.assertTrue(merged.endswith(transcript_only))
+        self.assertNotIn("\u2014", merged)
+
+        # Empty upstream output still receives metadata block cleanly
+        with mock.patch.object(markitdown_worker, "extract_audio_metadata_ffprobe", return_value=sample_meta):
+            meta_only = markitdown_worker.prepend_audio_metadata_if_missing("", "empty.wav")
+        self.assertTrue(meta_only.startswith("## Audio Metadata\n\n"))
+        self.assertIn("- **Title:** Nota de Voz", meta_only)
+
+        # Existing upstream metadata headers must not be duplicated
+        already_tagged = "Title: Existing Title\nArtist: Existing Artist\n\n### Audio Transcript\n\nHello.\n"
+        with mock.patch.object(markitdown_worker, "extract_audio_metadata_ffprobe", return_value=sample_meta) as skip_mock:
+            unchanged = markitdown_worker.prepend_audio_metadata_if_missing(already_tagged, "tagged.mp3")
+            skip_mock.assert_not_called()
+        self.assertEqual(unchanged, already_tagged)
+
+        # Non-audio file is returned untouched without calling ffprobe
+        with mock.patch.object(markitdown_worker, "extract_audio_metadata_ffprobe", return_value=sample_meta) as non_audio_mock:
+            self.assertEqual(markitdown_worker.prepend_audio_metadata_if_missing("Plain text", "doc.txt"), "Plain text")
+            non_audio_mock.assert_not_called()
+
+    def test_convert_with_markitdown_invokes_audio_metadata_fallback(self):
+        class _FakeResult:
+            text_content = "### Audio Transcript\n\nMeeting notes."
+
+        class _FakeConverter:
+            def __init__(self, enable_plugins=True):
+                pass
+
+            def convert_local(self, file_path):
+                return _FakeResult()
+
+        sample_meta = {"Title": "Standup", "Duration": "00:45", "Codec": "MP3"}
+        original = markitdown_worker.MarkItDown
+        markitdown_worker.MarkItDown = _FakeConverter
+        try:
+            with tempfile.TemporaryDirectory() as tmpdir:
+                mp3_file = Path(tmpdir) / "standup.mp3"
+                mp3_file.write_bytes(b"fake-mp3")
+                with mock.patch.object(markitdown_worker, "extract_audio_metadata_ffprobe", return_value=sample_meta):
+                    out = markitdown_worker.convert_with_markitdown(str(mp3_file))
+
+                self.assertIn("## Audio Metadata", out["markdown"])
+                self.assertIn("- **Title:** Standup", out["markdown"])
+                self.assertIn("### Audio Transcript\n\nMeeting notes.", out["markdown"])
         finally:
             markitdown_worker.MarkItDown = original
 

@@ -294,7 +294,7 @@ describe('computeExtractionSummary', () => {
     assert.equal(epubSummary.isMultiUnit, true)
   })
 
-  it('exposes complete extractionSummary i18n keys across all 7 locales with zero em dashes', () => {
+  it('exposes complete extractionSummary i18n keys across all 10 locales with zero em dashes', () => {
     const requiredKeys = [
       'converter.extractionSummary.ariaLabel',
       'converter.extractionSummary.title',
@@ -317,7 +317,7 @@ describe('computeExtractionSummary', () => {
       'converter.extractionSummary.units.document',
     ]
 
-    assert.equal(SUPPORTED_LANGUAGES.length, 7)
+    assert.equal(SUPPORTED_LANGUAGES.length, 10)
 
     for (const lang of SUPPORTED_LANGUAGES) {
       assert.ok(TRANSLATIONS[lang.code]?.converter?.extractionSummary, `Missing extractionSummary in ${lang.code}`)
