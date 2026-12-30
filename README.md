@@ -1,27 +1,93 @@
+<div align="center">
+
+<img src="public/icon-512.png" width="88" alt="MarkItDown Studio Logo" />
+
 # MarkItDown Studio
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-black.svg)](LICENSE)
-[![Microsoft Store](https://img.shields.io/badge/Microsoft%20Store-28K%2B%20Installs-0078D4?logo=windows)](https://apps.microsoft.com/detail/9MZ9NJWT1H7F)
-[![Chrome Web Store](https://img.shields.io/badge/Chrome%20Web%20Store-1K%2B%20Users%20%7C%205.0%E2%98%85-4285F4?logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/markitdown-companion/ieefjgpkigjbojkmgffpkhcglampfgcp)
-[![Firefox Add-ons](https://img.shields.io/badge/Firefox%20Add--ons-v3.9.1-FF7139?logo=firefoxbrowser&logoColor=white)](https://addons.mozilla.org/en-US/firefox/addon/markitdown/)
-[![Edge Add-ons](https://img.shields.io/badge/Edge%20Add--ons-v3.9.1-0078D7?logo=microsoftedge&logoColor=white)](https://microsoftedge.microsoft.com/addons/detail/markitdown-companion/floejnplkjppenoagkdekfhgnjbepooh)
-[![Web App](https://img.shields.io/badge/Web-markitdown.neosparkx.com-FF6B00)](https://markitdown.neosparkx.com)
+**Privacy-first, local-first document & AI chat to Markdown studio.**<br />
+*Windows Desktop App · Browser Companion Extension · Web Workspace · Node.js CLI & SDK*
 
-> **Privacy-first, local-first document-to-Markdown studio across Web, Windows Desktop (Electron + Python), and Browser Companion Extension (Manifest V3 / Firefox) — built for up to 93% LLM token savings.**
+[![License: MIT](https://img.shields.io/badge/License-MIT-000000?style=flat-square)](LICENSE)
+[![CI](https://img.shields.io/github/actions/workflow/status/CaptAbrar/markitdown-studio/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/CaptAbrar/markitdown-studio/actions)
+[![Token Savings](https://img.shields.io/badge/LLM%20Token%20Savings-Up%20to%2093%25-FF6B00?style=flat-square)](#why-markitdown-studio)
+[![npm core](https://img.shields.io/npm/v/markitdown-studio-core?style=flat-square&color=CB3837&label=markitdown-studio-core)](https://www.npmjs.com/package/markitdown-studio-core)
+[![npm handoff](https://img.shields.io/npm/v/llm-context-handoff?style=flat-square&color=CB3837&label=llm-context-handoff)](https://www.npmjs.com/package/llm-context-handoff)
 
-MarkItDown Studio transforms PDF, DOCX, PPTX, XLSX/XLS, CSV, JSON, XML, HTML, EPUB, TXT/MD, scanned images (OCR), and audio files into clean, structured, token-efficient Markdown locally on your device — with zero mandatory cloud accounts or document uploads.
+</div>
 
 ---
 
-## Official Stores & Live Deployments
+## Install & Download
 
-| Platform | Link | Verified Traction |
+### Windows Desktop App (`v1.2.1`)
+
+> Convert **PDF (including scanned OCR)**, **DOCX**, **PPTX**, **XLSX**, **Outlook `.msg`**, **ZIP archives**, **images**, and **audio** offline with bundled Microsoft MarkItDown, Tesseract OCR, and FFmpeg — **zero Python or pip setup required**.
+
+<div align="center">
+
+[![Get it on Microsoft Store](https://img.shields.io/badge/Microsoft%20Store-Install%20Desktop%20App%20(28K%2B)-0078D4?style=for-the-badge&logo=windows&logoColor=white)](https://apps.microsoft.com/detail/9MZ9NJWT1H7F)
+[![Desktop Release v1.2.1](https://img.shields.io/badge/GitHub%20Release-v1.2.1%20%26%20Checksums-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/CaptAbrar/markitdown-studio/releases/tag/v1.2.1)
+[![Open Web Studio](https://img.shields.io/badge/Web%20Studio-Try%20in%20Browser-FF6B00?style=for-the-badge&logo=googlechrome&logoColor=white)](https://markitdown.neosparkx.com)
+
+<sub>Windows 10 &amp; 11 (x64) · Signed MSIX Auto-Updates · 99.30% Install Success Rate · 100% Local Processing</sub>
+
+</div>
+
+---
+
+### Browser Companion Extensions (`v3.9.1`)
+
+> Built for **Claude**, **ChatGPT**, **Gemini**, **DeepSeek**, and **Grok** — live `o200k_base` context-window tracking (`70%` / `90%` alerts), one-click export to **Markdown**, **DOCX**, **Retina PNG**, and **Vector PDF**, plus deterministic context-handoff snapshots.
+
+<div align="center">
+
+[![Chrome & Brave](https://img.shields.io/badge/Chrome%20%26%20Brave-1K%2B%20Users%20%7C%205.0%E2%98%85-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/markitdown-companion/ieefjgpkigjbojkmgffpkhcglampfgcp)
+[![Firefox Add-ons](https://img.shields.io/badge/Firefox-Add%20to%20Firefox-FF7139?style=for-the-badge&logo=firefoxbrowser&logoColor=white)](https://addons.mozilla.org/en-US/firefox/addon/markitdown/)
+[![Microsoft Edge](https://img.shields.io/badge/Microsoft%20Edge-Get%20for%20Edge-0078D7?style=for-the-badge&logo=microsoftedge&logoColor=white)](https://microsoftedge.microsoft.com/addons/detail/markitdown-companion/floejnplkjppenoagkdekfhgnjbepooh)
+[![Extension ZIP v3.9.1](https://img.shields.io/badge/GitHub%20Release-ZIP%20v3.9.1-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/CaptAbrar/markitdown-studio/releases/tag/extension-v3.9.1)
+
+<sub>Manifest V3 (Chrome / Brave / Edge) &amp; WebExtension (Firefox) · Local-Only Data · Verified Publisher</sub>
+
+</div>
+
+---
+
+### Developer CLI & npm Packages
+
+Use the extraction and context-handoff engines directly in Node.js, CI pipelines, and browser apps:
+
+```bash
+# Convert HTML, CSV, JSON, XML, TXT, or Markdown with token-savings report
+npx markitdown-studio report.html --summary
+
+# Install both standalone MIT packages
+npm install markitdown-studio-core llm-context-handoff
+```
+
+- **[`markitdown-studio-core`](https://www.npmjs.com/package/markitdown-studio-core)** ([GitHub](https://github.com/CaptAbrar/markitdown-studio-core)) — Standalone ESM converter engine, extraction summary analyzer, and Node.js CLI.
+- **[`llm-context-handoff`](https://www.npmjs.com/package/llm-context-handoff)** ([GitHub](https://github.com/CaptAbrar/llm-context-handoff)) — Lightweight LLM token-budget analyzer, warning thresholds (`70%` / `90%`), and Markdown session-handoff generator.
+
+---
+
+## Choose Your Edition
+
+| Edition | Best For | Formats & Capabilities | Offline? | Get It |
+| --- | --- | --- | --- | --- |
+| **Web Studio** | Instant zero-install conversions on any OS | PDF, DOCX, PPTX, XLSX, CSV, JSON, XML, HTML, EPUB, TXT/MD | Yes (in-browser) | [markitdown.neosparkx.com](https://markitdown.neosparkx.com) |
+| **Windows Desktop** | Heavy batch jobs, scans & audio | Everything above + **Tesseract OCR**, **FFmpeg audio**, **Outlook `.msg`**, **ZIP archives** | Yes (native engine) | [Microsoft Store](https://apps.microsoft.com/detail/9MZ9NJWT1H7F) · [v1.2.1](https://github.com/CaptAbrar/markitdown-studio/releases/tag/v1.2.1) |
+| **Companion Extension** | Archiving & managing live AI chats | Claude, ChatGPT, Gemini, DeepSeek, Grok → `.md`, `.docx`, PNG, Vector PDF + token alerts | Yes (local storage) | [Chrome](https://chromewebstore.google.com/detail/markitdown-companion/ieefjgpkigjbojkmgffpkhcglampfgcp) · [Firefox](https://addons.mozilla.org/en-US/firefox/addon/markitdown/) · [Edge](https://microsoftedge.microsoft.com/addons/detail/markitdown-companion/floejnplkjppenoagkdekfhgnjbepooh) |
+| **CLI & npm SDK** | Automation, RAG pipelines & custom apps | Programmatic ESM API + TypeScript `.d.ts` + CLI token-delta reporting | Yes (Node.js) | [npm core](https://www.npmjs.com/package/markitdown-studio-core) · [npm handoff](https://www.npmjs.com/package/llm-context-handoff) |
+
+---
+
+## Verified Reach & Adoption
+
+| Channel | Link | Verified Metrics (Last 3 Months) |
 | --- | --- | --- |
-| **Windows Desktop (Microsoft Store)** | [Install from Microsoft Store](https://apps.microsoft.com/detail/9MZ9NJWT1H7F) | **28,000+ installs**, **43K page views**, **65.42% conversion**, **99.30% install success rate** |
-| **Chrome Web Store** | [MarkItDown Companion](https://chromewebstore.google.com/detail/markitdown-companion/ieefjgpkigjbojkmgffpkhcglampfgcp) | **1,000+ active users**, **5.0★ rating** (9 ratings) |
-| **Firefox Add-ons** | [MarkItDown for Firefox](https://addons.mozilla.org/en-US/firefox/addon/markitdown/) | Companion Extension v3.9.1 |
-| **Microsoft Edge Add-ons** | [MarkItDown Companion for Edge](https://microsoftedge.microsoft.com/addons/detail/markitdown-companion/floejnplkjppenoagkdekfhgnjbepooh) | Companion Extension v3.9.1 |
-| **Hosted Web App** | [markitdown.neosparkx.com](https://markitdown.neosparkx.com) | **13.4K GSC impressions**, **323 organic clicks** across **86+ countries** |
+| **Microsoft Store** (`Markitdown desktop`) | [9MZ9NJWT1H7F](https://apps.microsoft.com/detail/9MZ9NJWT1H7F) | **28,000+ installs** · **43K page views** · **65.42% conversion** · **99.30% install success** |
+| **Chrome Web Store** (`MarkItDown Companion`) | [Store Listing](https://chromewebstore.google.com/detail/markitdown-companion/ieefjgpkigjbojkmgffpkhcglampfgcp) | **1,000+ active users** · **5.0★ rating** (9 ratings) |
+| **Firefox & Edge Add-ons** | [Firefox](https://addons.mozilla.org/en-US/firefox/addon/markitdown/) · [Edge](https://microsoftedge.microsoft.com/addons/detail/markitdown-companion/floejnplkjppenoagkdekfhgnjbepooh) | Cross-browser Companion Extension `v3.9.1` |
+| **Web Workspace** | [markitdown.neosparkx.com](https://markitdown.neosparkx.com) | **13.4K Google Search impressions** · **323 clicks** · **86+ countries** |
 
 ---
 
@@ -30,8 +96,8 @@ MarkItDown Studio transforms PDF, DOCX, PPTX, XLSX/XLS, CSV, JSON, XML, HTML, EP
 - **Up to 93% LLM token savings** — Convert bloated PDFs, office suites, HTML, and multi-turn AI chats into clean, normalized Markdown with line-wrap de-hyphenation, table preservation, and deterministic extraction coverage metrics.
 - **100% local-first privacy** — Web conversions run directly in the browser via Web APIs and WASM (`pdfjs-dist`, `mammoth`, `xlsx`, `jszip`). Desktop conversions run locally through the bundled Python MarkItDown engine with optional Tesseract OCR and FFmpeg audio transcription.
 - **Runs with zero credentials** — Clone, install, test, and build cleanly with no `.env` files, API keys, or cloud services required. Optional Clerk authentication can be enabled for custom cloud deployments.
-- **Multi-language UI** — 10 supported locales (`en`, `es`, `pt`, `ko`, `vi`, `id`, `it`, `ru`, `de`, `pl`) verified by unit tests.
-- **Neo-Brutalist interface** — Sharp high-contrast typography (`JetBrains Mono` / `Libre Franklin`), zero-clutter layout, instant copy/export.
+- **Multi-language UI** — 10 supported locales (`en`, `es`, `pt`, `ko`, `vi`, `id`, `it`, `ru`, `de`, `pl`) verified by automated parity tests.
+- **Neo-Brutalist interface** — Sharp high-contrast typography (`JetBrains Mono` / `Libre Franklin`), zero-clutter layout, instant copy/export, and a global open-source announcement bar across every page.
 
 ---
 
@@ -40,6 +106,10 @@ MarkItDown Studio transforms PDF, DOCX, PPTX, XLSX/XLS, CSV, JSON, XML, HTML, EP
 ```text
 markitdown-studio/
 ├── src/                               # React 19 + Vite + Tailwind web & desktop UI
+│   ├── components/
+│   │   ├── OpenSourceNewsflashBanner.jsx  # Site-wide MIT open-source announcement bar
+│   │   ├── ExtensionTickerBar.jsx         # Browser-aware companion extension bar
+│   │   └── ...
 │   ├── lib/
 │   │   ├── converter.js               # Browser document-to-Markdown engine & PDF de-hyphenation
 │   │   ├── extractionSummary.js       # Deterministic coverage, table, word & token counters
@@ -56,19 +126,6 @@ markitdown-studio/
 │   └── manifest(.firefox).json        # Scoped, store-compliant permissions
 └── scripts/                           # Extension encoding validator, packager & build utilities
 ```
-
-### Companion Ecosystem Packages
-
-- **[`markitdown-studio-core`](https://github.com/CaptAbrar/markitdown-studio-core)** — Standalone ESM core conversion engine, extraction summary analyzer, and Node.js CLI (`markitdown-studio`).
-- **[`llm-context-handoff`](https://github.com/CaptAbrar/llm-context-handoff)** — Lightweight ESM token-budget analyzer, 70%/90% context-window threshold engine (Claude, ChatGPT, Gemini, DeepSeek, Grok), and deterministic Markdown session-handoff builder.
-
-### Companion Extension (`v3.9.1`)
-
-Located in `MarkItDown Companion Extension/`, supporting:
-- **Claude**, **ChatGPT**, **Gemini**, **DeepSeek**, and **Grok**
-- Live context-window token tracking (`o200k_base`)
-- One-click conversation export to Markdown / DOCX / HTML / PDF
-- UTF-8 / Chromium non-character validation (`npm run verify:extension`)
 
 ---
 

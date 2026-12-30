@@ -7,6 +7,7 @@ import Navbar from './components/Navbar'
 import ExtensionTickerBar from './components/ExtensionTickerBar'
 import ExtensionReviewPrompt from './components/ExtensionReviewPrompt'
 import DesktopUpdateBanner from './components/DesktopUpdateBanner'
+import OpenSourceNewsflashBanner from './components/OpenSourceNewsflashBanner'
 import Footer from './components/Footer'
 import AuthPage from './pages/AuthPage'
 import AuthCallback from './pages/AuthCallback'
@@ -105,6 +106,7 @@ export default function App() {
         <ScrollToTop />
         <AuthProvider>
           <div className="min-h-screen flex flex-col bg-[#F4F4F0] text-primary antialiased">
+          <OpenSourceNewsflashBanner />
           <Navbar />
           <ExtensionTickerBar />
           <Routes>

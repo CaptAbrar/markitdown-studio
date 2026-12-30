@@ -14,6 +14,7 @@ export const EXTENSION_LINKS = {
   edge: 'https://microsoftedge.microsoft.com/addons/detail/markitdown-companion/floejnplkjppenoagkdekfhgnjbepooh',
   microsoftStore: 'https://apps.microsoft.com/detail/9MZ9NJWT1H7F',
   microsoftStoreDeepLink: 'ms-windows-store://pdp/?productid=9MZ9NJWT1H7F',
+  githubRepo: 'https://github.com/CaptAbrar/markitdown-studio',
   windowsInstaller:
     'https://pub-743250f1de4e4e668d9799b3c3cb9334.r2.dev/MarkItDown%20Setup%201.1.1.exe',
 }

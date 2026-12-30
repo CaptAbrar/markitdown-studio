@@ -37,6 +37,16 @@ export default function Footer() {
                   Microsoft Store
                 </a>
               </li>
+              <li>
+                <a
+                  className="text-secondary hover:text-primary transition-colors"
+                  href={EXTENSION_LINKS.githubRepo}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  GitHub (Open Source)
+                </a>
+              </li>
             </ul>
           </div>
 
