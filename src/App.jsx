@@ -106,8 +106,8 @@ export default function App() {
         <ScrollToTop />
         <AuthProvider>
           <div className="min-h-screen flex flex-col bg-[#F4F4F0] text-primary antialiased">
-          <OpenSourceNewsflashBanner />
           <Navbar />
+          <OpenSourceNewsflashBanner />
           <ExtensionTickerBar />
           <Routes>
             <Route path="/login" element={isClerkConfigured ? <AuthPage /> : <LocalModeAuthNotice />} />
