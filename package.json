@@ -1,6 +1,6 @@
 {
     "name": "markitdown-studio",
-    "version": "1.2.1",
+    "version": "1.2.2",
     "description": "Privacy-first document-to-Markdown studio (Web, Electron + Python Desktop, and Browser Extension).",
     "author": "Sheikh Azwad Abrar Nabil <captainbangladesh109@gmail.com> (NeoSparkX)",
     "license": "MIT",

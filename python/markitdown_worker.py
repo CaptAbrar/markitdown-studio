@@ -935,6 +935,39 @@ def read_text_utf8_safe(file_path: str) -> str:
         return raw_bytes.decode("utf-8", errors="replace")
 
 
+def _dedupe_dirs(dirs: list[str]) -> list[str]:
+    seen: set[str] = set()
+    unique: list[str] = []
+    for raw in dirs:
+        cleaned = (raw or "").strip()
+        if not cleaned:
+            continue
+        norm = os.path.normpath(cleaned)
+        key = norm.lower() if os.name == "nt" else norm
+        if key not in seen:
+            seen.add(key)
+            unique.append(norm)
+    return unique
+
+
+def _msix_virtualized_tessdata_dirs() -> list[str]:
+    if os.name != "nt":
+        return []
+    user_profile = env("USERPROFILE") or os.path.expanduser("~")
+    packages_root = os.path.join(user_profile, "AppData", "Local", "Packages")
+    if not os.path.isdir(packages_root):
+        return []
+    matches: list[str] = []
+    try:
+        for entry in os.listdir(packages_root):
+            if entry.startswith("NeoSparkX.Markitdowndesktop_"):
+                matches.append(os.path.join(packages_root, entry, "LocalCache", "Local", "MarkItDown", "tessdata"))
+                matches.append(os.path.join(packages_root, entry, "LocalCache", "Roaming", "markitdown", "tessdata"))
+    except OSError:
+        pass
+    return matches
+
+
 def get_user_tessdata_dir() -> str | None:
     configured = env("MARKITDOWN_USER_TESSDATA_DIR")
     if configured:
@@ -943,6 +976,24 @@ def get_user_tessdata_dir() -> str | None:
     if local_app_data:
         return os.path.join(local_app_data, "MarkItDown", "tessdata")
     return None
+
+
+def get_user_tessdata_dirs() -> list[str]:
+    dirs: list[str] = []
+    multi = env("MARKITDOWN_USER_TESSDATA_DIRS")
+    if multi:
+        dirs.extend(part for part in multi.split(os.pathsep) if part.strip())
+    single = get_user_tessdata_dir()
+    if single:
+        dirs.append(single)
+    user_profile = env("USERPROFILE") or os.path.expanduser("~")
+    if os.name == "nt" and user_profile:
+        dirs.append(os.path.join(user_profile, "AppData", "Local", "MarkItDown", "tessdata"))
+    local_app_data = env("LOCALAPPDATA")
+    if local_app_data:
+        dirs.append(os.path.join(local_app_data, "MarkItDown", "tessdata"))
+    dirs.extend(_msix_virtualized_tessdata_dirs())
+    return _dedupe_dirs(dirs)
 
 
 def get_bundled_tessdata_dir() -> str | None:
@@ -954,49 +1005,72 @@ def resolve_tessdata_dir(language: str) -> str | None:
     if not requested_langs:
         return None
 
-    user_dir = get_user_tessdata_dir()
+    user_dirs = get_user_tessdata_dirs()
     bundled_dir = get_bundled_tessdata_dir()
-    explicit_user_dir = env("MARKITDOWN_USER_TESSDATA_DIR")
+    all_dirs = _dedupe_dirs([*user_dirs, *([bundled_dir] if bundled_dir else [])])
+    explicit_user_dir = env("MARKITDOWN_USER_TESSDATA_DIR") or env("MARKITDOWN_USER_TESSDATA_DIRS")
 
-    has_user_dir = bool(user_dir and os.path.isdir(user_dir))
-    has_bundled_dir = bool(bundled_dir and os.path.isdir(bundled_dir))
+    existing_dirs = [d for d in all_dirs if os.path.isdir(d)]
+    if not explicit_user_dir and not existing_dirs:
+        return None
 
-    if not explicit_user_dir and not has_user_dir and not has_bundled_dir:
+    def find_pack(code: str) -> str | None:
+        for directory in all_dirs:
+            candidate = os.path.join(directory, f"{code}.traineddata")
+            if os.path.isfile(candidate):
+                return candidate
         return None
 
     def has_pack(directory: str | None, code: str) -> bool:
         return bool(directory and os.path.isfile(os.path.join(directory, f"{code}.traineddata")))
 
-    missing = [
-        code
-        for code in requested_langs
-        if not has_pack(user_dir, code) and not has_pack(bundled_dir, code)
-    ]
+    missing = [code for code in requested_langs if find_pack(code) is None]
     if missing:
-        target_dir = user_dir or r"%LOCALAPPDATA%\MarkItDown\tessdata"
+        target_dir = get_user_tessdata_dir() or r"%LOCALAPPDATA%\MarkItDown\tessdata"
         raise RuntimeError(
             f"OCR language pack(s) not installed: {', '.join(missing)}. "
-            f"Download {', '.join(f'{c}.traineddata' for c in missing)} from tessdata_fast into "
-            f"'{target_dir}', or switch the OCR language back to English (eng)."
+            f"Use the 'Import .traineddata' button, download {', '.join(f'{c}.traineddata' for c in missing)} "
+            f"from tessdata_fast into '{target_dir}', or switch the OCR language back to English (eng)."
         )
 
-    if user_dir and all(has_pack(user_dir, code) for code in requested_langs):
-        return user_dir
+    # Prefer a single directory that already holds every requested language (zero copying).
+    for directory in all_dirs:
+        if all(has_pack(directory, code) for code in requested_langs):
+            return directory
 
-    needs_user_pack = any(has_pack(user_dir, code) and not has_pack(bundled_dir, code) for code in requested_langs)
-    if needs_user_pack and user_dir:
-        os.makedirs(user_dir, exist_ok=True)
-        for code in requested_langs:
-            user_pack = os.path.join(user_dir, f"{code}.traineddata")
-            bundled_pack = os.path.join(bundled_dir, f"{code}.traineddata") if bundled_dir else ""
-            if not os.path.isfile(user_pack) and bundled_pack and os.path.isfile(bundled_pack):
-                shutil.copy2(bundled_pack, user_pack)
-        return user_dir
+    # Combined multi-language OCR (e.g. eng+spa) spanning read-only bundled + user directories:
+    # stage the required files into a writable directory so Tesseract's single --tessdata-dir sees all.
+    stage_dir = get_user_tessdata_dir() or os.path.join(tempfile.gettempdir(), "MarkItDown-tessdata-merged")
+    try:
+        os.makedirs(stage_dir, exist_ok=True)
+    except OSError:
+        stage_dir = os.path.join(tempfile.gettempdir(), "MarkItDown-tessdata-merged")
+        os.makedirs(stage_dir, exist_ok=True)
 
-    if has_bundled_dir:
-        return bundled_dir
+    for code in requested_langs:
+        dst_pack = os.path.join(stage_dir, f"{code}.traineddata")
+        if os.path.isfile(dst_pack):
+            continue
+        src_pack = find_pack(code)
+        if src_pack and os.path.normcase(src_pack) != os.path.normcase(dst_pack):
+            try:
+                shutil.copy2(src_pack, dst_pack)
+            except OSError:
+                stage_dir = os.path.join(tempfile.gettempdir(), "MarkItDown-tessdata-merged")
+                os.makedirs(stage_dir, exist_ok=True)
+                shutil.copy2(src_pack, os.path.join(stage_dir, f"{code}.traineddata"))
 
-    return user_dir if has_user_dir else None
+    # Copy osd.traineddata alongside merged packs if present and missing.
+    if bundled_dir:
+        osd_src = os.path.join(bundled_dir, "osd.traineddata")
+        osd_dst = os.path.join(stage_dir, "osd.traineddata")
+        if os.path.isfile(osd_src) and not os.path.isfile(osd_dst):
+            try:
+                shutil.copy2(osd_src, osd_dst)
+            except OSError:
+                pass
+
+    return stage_dir
 
 
 def local_ocr_image(file_path: str) -> str:

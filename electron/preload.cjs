@@ -23,6 +23,7 @@ contextBridge.exposeInMainWorld('markitdown', {
   },
   openExternal: (url) => ipcRenderer.invoke('open-external', url),
   openTessdataFolder: () => ipcRenderer.invoke('open-tessdata-folder'),
+  importTessdataFiles: () => ipcRenderer.invoke('import-tessdata-files'),
   showOpenDialog: () => ipcRenderer.invoke('show-open-dialog'),
   onAuthCallback: (callback) => {
     authListeners.add(callback)

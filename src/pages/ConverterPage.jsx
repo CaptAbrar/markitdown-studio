@@ -81,8 +81,11 @@ export default function ConverterPage() {
     }
   })
   const isDesktop = isDesktopEngine()
+  const [tessdataImportNotice, setTessdataImportNotice] = useState(null)
   const canOpenTessdataFolder =
     isDesktop && typeof window !== 'undefined' && typeof window.markitdown?.openTessdataFolder === 'function'
+  const canImportTessdata =
+    isDesktop && typeof window !== 'undefined' && typeof window.markitdown?.importTessdataFiles === 'function'
 
   const handleOcrLangChange = (lang) => {
     setDesktopOcrLang(lang)
@@ -98,6 +101,27 @@ export default function ConverterPage() {
       await window.markitdown.openTessdataFolder()
     } catch (err) {
       console.error('Failed to open tessdata folder:', err)
+    }
+  }
+  const handleImportTessdata = async () => {
+    if (!canImportTessdata) return
+    try {
+      setTessdataImportNotice(null)
+      const res = await window.markitdown.importTessdataFiles()
+      if (!res || res.canceled || !Array.isArray(res.imported) || res.imported.length === 0) return
+      const firstCode = res.imported[0]
+      if (OCR_LANG_OPTIONS.some((opt) => opt.value === firstCode)) {
+        handleOcrLangChange(firstCode)
+      }
+      setTessdataImportNotice({
+        type: 'success',
+        text: t('converter.importedTessdataNotice').replace('{langs}', res.imported.join(', ')),
+      })
+    } catch (err) {
+      setTessdataImportNotice({
+        type: 'error',
+        text: err?.message || 'Failed to import language pack.',
+      })
     }
   }
   const handleConvert = () => {
@@ -339,6 +363,18 @@ export default function ConverterPage() {
                               : t('converter.emptyDiagnosticRetryBtn')}
                           </button>
                         )}
+                        {canImportTessdata && (
+                          <button
+                            type="button"
+                            onClick={handleImportTessdata}
+                            className="inline-flex items-center gap-xs bg-primary text-on-primary border border-primary px-sm py-xs text-xs font-mono font-bold hover:bg-[#FF6B00] hover:text-black transition-colors cursor-pointer"
+                          >
+                            <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                              upload_file
+                            </span>
+                            {t('converter.importTessdata')}
+                          </button>
+                        )}
                         {canOpenTessdataFolder && (
                           <button
                             type="button"
@@ -456,6 +492,8 @@ export default function ConverterPage() {
           onUiLangChange={setLocale}
           onOcrLangChange={handleOcrLangChange}
           onOpenTessdataFolder={canOpenTessdataFolder ? handleOpenTessdataFolder : undefined}
+          onImportTessdata={canImportTessdata ? handleImportTessdata : undefined}
+          tessdataImportNotice={tessdataImportNotice}
         />
       )}
 
@@ -615,20 +653,35 @@ export default function ConverterPage() {
                 ))}
               </select>
             </div>
-            {canOpenTessdataFolder && (
-              <button
-                type="button"
-                id="open-tessdata-folder-btn"
-                onClick={handleOpenTessdataFolder}
-                className="text-label-caps text-primary bg-white border border-primary px-sm py-[3px] hover:bg-primary hover:text-on-primary transition-colors flex items-center gap-xs cursor-pointer"
-                title="%LOCALAPPDATA%\MarkItDown\tessdata"
-              >
-                <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                  folder_open
-                </span>
-                {t('converter.openTessdataFolder')}
-              </button>
-            )}
+            <div className="flex flex-wrap items-center gap-xs">
+              {canImportTessdata && (
+                <button
+                  type="button"
+                  id="import-tessdata-btn"
+                  onClick={handleImportTessdata}
+                  className="text-label-caps text-on-primary bg-primary border border-primary px-sm py-[3px] hover:bg-[#FF6B00] hover:text-black transition-colors flex items-center gap-xs cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                    upload_file
+                  </span>
+                  {t('converter.importTessdata')}
+                </button>
+              )}
+              {canOpenTessdataFolder && (
+                <button
+                  type="button"
+                  id="open-tessdata-folder-btn"
+                  onClick={handleOpenTessdataFolder}
+                  className="text-label-caps text-primary bg-white border border-primary px-sm py-[3px] hover:bg-primary hover:text-on-primary transition-colors flex items-center gap-xs cursor-pointer"
+                  title="%LOCALAPPDATA%\MarkItDown\tessdata"
+                >
+                  <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                    folder_open
+                  </span>
+                  {t('converter.openTessdataFolder')}
+                </button>
+              )}
+            </div>
           </div>
         )}
         <DropZone onFileSelect={selectFiles} disabled={false} />
@@ -713,6 +766,8 @@ function DesktopSetupGuide({
   onUiLangChange,
   onOcrLangChange,
   onOpenTessdataFolder,
+  onImportTessdata,
+  tessdataImportNotice,
 }) {
   const setupItems = [
     {
@@ -796,20 +851,44 @@ function DesktopSetupGuide({
             <p className="text-[11px] font-mono text-secondary">
               {t('converter.ocrHelp')}
             </p>
-            {onOpenTessdataFolder && (
-              <button
-                type="button"
-                onClick={onOpenTessdataFolder}
-                className="text-[11px] font-mono font-bold text-primary underline underline-offset-4 hover:text-[#FF6B00] transition-colors inline-flex items-center gap-1 cursor-pointer shrink-0"
-                title="%LOCALAPPDATA%\MarkItDown\tessdata"
-              >
-                <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
-                  folder_open
-                </span>
-                {t('converter.openTessdataFolder')}
-              </button>
-            )}
+            <div className="flex flex-wrap items-center gap-sm shrink-0">
+              {onImportTessdata && (
+                <button
+                  type="button"
+                  onClick={onImportTessdata}
+                  className="text-[11px] font-mono font-bold text-primary underline underline-offset-4 hover:text-[#FF6B00] transition-colors inline-flex items-center gap-1 cursor-pointer shrink-0"
+                >
+                  <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                    upload_file
+                  </span>
+                  {t('converter.importTessdata')}
+                </button>
+              )}
+              {onOpenTessdataFolder && (
+                <button
+                  type="button"
+                  onClick={onOpenTessdataFolder}
+                  className="text-[11px] font-mono font-bold text-primary underline underline-offset-4 hover:text-[#FF6B00] transition-colors inline-flex items-center gap-1 cursor-pointer shrink-0"
+                  title="%LOCALAPPDATA%\MarkItDown\tessdata"
+                >
+                  <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                    folder_open
+                  </span>
+                  {t('converter.openTessdataFolder')}
+                </button>
+              )}
+            </div>
           </div>
+          {tessdataImportNotice && (
+            <p
+              role="status"
+              className={`mt-xs text-[11px] font-mono font-bold ${
+                tessdataImportNotice.type === 'error' ? 'text-[#B91C1C]' : 'text-[#166534]'
+              }`}
+            >
+              {tessdataImportNotice.text}
+            </p>
+          )}
         </div>
       </div>
 
