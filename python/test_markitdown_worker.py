@@ -521,5 +521,80 @@ class TestAudioMetadataFfprobeFallback(unittest.TestCase):
             markitdown_worker.MarkItDown = original
 
 
+class TestMsixTessdataResolution(unittest.TestCase):
+    def test_resolves_unvirtualized_user_profile_tessdata_dir(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            profile_dir = Path(tmpdir) / "User"
+            real_tessdata = profile_dir / "AppData" / "Local" / "MarkItDown" / "tessdata"
+            real_tessdata.mkdir(parents=True)
+            (real_tessdata / "spa.traineddata").write_bytes(b"x" * 2048)
+
+            empty_user_data = Path(tmpdir) / "userData" / "tessdata"
+            empty_user_data.mkdir(parents=True)
+
+            env_patch = {
+                "USERPROFILE": str(profile_dir),
+                "LOCALAPPDATA": str(profile_dir / "AppData" / "Local"),
+                "MARKITDOWN_USER_TESSDATA_DIR": str(empty_user_data),
+                "MARKITDOWN_BUNDLED_TESSDATA_DIR": str(Path(tmpdir) / "bundled"),
+            }
+            with mock.patch.dict(os.environ, env_patch, clear=False):
+                os.environ.pop("MARKITDOWN_USER_TESSDATA_DIRS", None)
+                resolved = markitdown_worker.resolve_tessdata_dir("spa")
+            self.assertEqual(os.path.normcase(resolved), os.path.normcase(str(real_tessdata)))
+
+    def test_resolves_msix_localcache_tessdata_dir(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            profile_dir = Path(tmpdir) / "User"
+            msix_tessdata = (
+                profile_dir
+                / "AppData"
+                / "Local"
+                / "Packages"
+                / "NeoSparkX.Markitdowndesktop_35ptbac4rf4r8"
+                / "LocalCache"
+                / "Local"
+                / "MarkItDown"
+                / "tessdata"
+            )
+            msix_tessdata.mkdir(parents=True)
+            (msix_tessdata / "spa.traineddata").write_bytes(b"y" * 2048)
+
+            env_patch = {
+                "USERPROFILE": str(profile_dir),
+                "LOCALAPPDATA": str(profile_dir / "AppData" / "Local"),
+                "MARKITDOWN_USER_TESSDATA_DIR": str(Path(tmpdir) / "emptyUser"),
+                "MARKITDOWN_BUNDLED_TESSDATA_DIR": str(Path(tmpdir) / "emptyBundled"),
+            }
+            with mock.patch.dict(os.environ, env_patch, clear=False):
+                os.environ.pop("MARKITDOWN_USER_TESSDATA_DIRS", None)
+                resolved = markitdown_worker.resolve_tessdata_dir("spa")
+            self.assertEqual(os.path.normcase(resolved), os.path.normcase(str(msix_tessdata)))
+
+    def test_merges_eng_plus_spa_across_bundled_and_user_dirs(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            bundled = Path(tmpdir) / "bundled"
+            bundled.mkdir()
+            (bundled / "eng.traineddata").write_bytes(b"e" * 2048)
+            (bundled / "osd.traineddata").write_bytes(b"o" * 1024)
+
+            user_pack_dir = Path(tmpdir) / "userReal"
+            user_pack_dir.mkdir()
+            (user_pack_dir / "spa.traineddata").write_bytes(b"s" * 2048)
+
+            stage_dir = Path(tmpdir) / "stage"
+            env_patch = {
+                "MARKITDOWN_USER_TESSDATA_DIR": str(stage_dir),
+                "MARKITDOWN_USER_TESSDATA_DIRS": os.pathsep.join([str(stage_dir), str(user_pack_dir)]),
+                "MARKITDOWN_BUNDLED_TESSDATA_DIR": str(bundled),
+            }
+            with mock.patch.dict(os.environ, env_patch, clear=False):
+                resolved = markitdown_worker.resolve_tessdata_dir("eng+spa")
+            self.assertEqual(os.path.normcase(resolved), os.path.normcase(str(stage_dir)))
+            self.assertTrue((stage_dir / "eng.traineddata").is_file())
+            self.assertTrue((stage_dir / "spa.traineddata").is_file())
+            self.assertTrue((stage_dir / "osd.traineddata").is_file())
+
+
 if __name__ == "__main__":
     unittest.main()

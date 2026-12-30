@@ -231,6 +231,8 @@ export const TRANSLATIONS = {
       ocrLangLabel: 'TESSERACT OCR LANGUAGE',
       ocrActiveLabel: 'ACTIVE OCR LANGUAGE',
       openTessdataFolder: 'Open tessdata folder',
+      importTessdata: 'Import .traineddata',
+      importedTessdataNotice: 'Imported OCR pack(s): {langs}. Ready to convert.',
       ocrBundledTag: 'bundled',
       ocrLanguages: {
         eng: 'English',
@@ -479,6 +481,8 @@ export const TRANSLATIONS = {
       ocrLangLabel: 'IDIOMA OCR (TESSERACT)',
       ocrActiveLabel: 'IDIOMA OCR ACTIVO',
       openTessdataFolder: 'Abrir carpeta tessdata',
+      importTessdata: 'Importar .traineddata',
+      importedTessdataNotice: 'Paquete(s) OCR importado(s): {langs}. Listo para convertir.',
       ocrBundledTag: 'incluido',
       ocrLanguages: {
         eng: 'Inglés',
@@ -727,6 +731,8 @@ export const TRANSLATIONS = {
       ocrLangLabel: 'IDIOMA OCR (TESSERACT)',
       ocrActiveLabel: 'IDIOMA OCR ATIVO',
       openTessdataFolder: 'Abrir pasta tessdata',
+      importTessdata: 'Importar .traineddata',
+      importedTessdataNotice: 'Pacote(s) OCR importado(s): {langs}. Pronto para converter.',
       ocrBundledTag: 'incluído',
       ocrLanguages: {
         eng: 'Inglês',
@@ -975,6 +981,8 @@ export const TRANSLATIONS = {
       ocrLangLabel: 'TESSERACT OCR 언어',
       ocrActiveLabel: '활성 OCR 언어',
       openTessdataFolder: 'tessdata 폴더 열기',
+      importTessdata: '.traineddata 가져오기',
+      importedTessdataNotice: 'OCR 언어 팩 가져오기 완료: {langs}. 변환 준비 완료.',
       ocrBundledTag: '내장',
       ocrLanguages: {
         eng: '영어',
@@ -1223,6 +1231,8 @@ export const TRANSLATIONS = {
       ocrLangLabel: 'NGÔN NGỮ OCR (TESSERACT)',
       ocrActiveLabel: 'NGÔN NGỮ OCR HIỆN TẠI',
       openTessdataFolder: 'Mở thư mục tessdata',
+      importTessdata: 'Nhập .traineddata',
+      importedTessdataNotice: 'Đã nhập gói OCR: {langs}. Sẵn sàng chuyển đổi.',
       ocrBundledTag: 'tích hợp',
       ocrLanguages: {
         eng: 'Tiếng Anh',
@@ -1471,6 +1481,8 @@ export const TRANSLATIONS = {
       ocrLangLabel: 'BAHASA OCR (TESSERACT)',
       ocrActiveLabel: 'BAHASA OCR AKTIF',
       openTessdataFolder: 'Buka folder tessdata',
+      importTessdata: 'Impor .traineddata',
+      importedTessdataNotice: 'Paket OCR diimpor: {langs}. Siap dikonversi.',
       ocrBundledTag: 'bawaan',
       ocrLanguages: {
         eng: 'Inggris',
@@ -1719,6 +1731,8 @@ export const TRANSLATIONS = {
       ocrLangLabel: 'LINGUA OCR (TESSERACT)',
       ocrActiveLabel: 'LINGUA OCR ATTIVA',
       openTessdataFolder: 'Apri cartella tessdata',
+      importTessdata: 'Importa .traineddata',
+      importedTessdataNotice: 'Pacchetti OCR importati: {langs}. Pronto alla conversione.',
       ocrBundledTag: 'incluso',
       ocrLanguages: {
         eng: 'Inglese',
@@ -1967,6 +1981,8 @@ export const TRANSLATIONS = {
       ocrLangLabel: 'ЯЗЫК OCR (TESSERACT)',
       ocrActiveLabel: 'АКТИВНЫЙ ЯЗЫК OCR',
       openTessdataFolder: 'Открыть папку tessdata',
+      importTessdata: 'Импорт .traineddata',
+      importedTessdataNotice: 'Пакет(ы) OCR импортированы: {langs}. Готово к конвертации.',
       ocrBundledTag: 'встроен',
       ocrLanguages: {
         eng: 'Английский',
@@ -2215,6 +2231,8 @@ export const TRANSLATIONS = {
       ocrLangLabel: 'TESSERACT-OCR-SPRACHE',
       ocrActiveLabel: 'AKTIVE OCR-SPRACHE',
       openTessdataFolder: 'tessdata-Ordner öffnen',
+      importTessdata: '.traineddata importieren',
+      importedTessdataNotice: 'OCR-Paket(e) importiert: {langs}. Bereit zur Konvertierung.',
       ocrBundledTag: 'enthalten',
       ocrLanguages: {
         eng: 'Englisch',
@@ -2463,6 +2481,8 @@ export const TRANSLATIONS = {
       ocrLangLabel: 'JĘZYK OCR (TESSERACT)',
       ocrActiveLabel: 'AKTYWNY JĘZYK OCR',
       openTessdataFolder: 'Otwórz folder tessdata',
+      importTessdata: 'Importuj .traineddata',
+      importedTessdataNotice: 'Zaimportowano pakiety OCR: {langs}. Gotowe do konwersji.',
       ocrBundledTag: 'wbudowany',
       ocrLanguages: {
         eng: 'Angielski',
