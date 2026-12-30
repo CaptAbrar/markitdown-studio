@@ -1,0 +1,39 @@
+name: Bug Report
+description: Report a bug in the Web App, Windows Desktop App, or Browser Companion Extension.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - Web Converter
+        - Windows Desktop App (Microsoft Store / Electron)
+        - Browser Extension (Chrome / Edge / Firefox)
+        - Python Worker / OCR / FFmpeg
+        - Documentation / i18n
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clear description of the bug and expected behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Convert ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App / Extension Version & OS / Browser
+      placeholder: "e.g., Web v1.2.1 / Extension v3.9.1 / Chrome 134 / Windows 11"

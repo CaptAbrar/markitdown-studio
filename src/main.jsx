@@ -5,15 +5,13 @@ import './index.css'
 import App from './App.jsx'
 import { isElectronApp } from './lib/desktopAuth'
 
-const DEFAULT_PROD_CLERK_KEY = ''
-const publishableKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY || DEFAULT_PROD_CLERK_KEY
+const publishableKey = (import.meta.env.VITE_CLERK_PUBLISHABLE_KEY || '').trim()
 const isDesktop = isElectronApp()
+const useClerk = !isDesktop && Boolean(publishableKey)
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    {isDesktop ? (
-      <App />
-    ) : (
+    {useClerk ? (
       <ClerkProvider
         publishableKey={publishableKey}
         signInUrl="/login"
@@ -22,6 +20,8 @@ createRoot(document.getElementById('root')).render(
       >
         <App />
       </ClerkProvider>
+    ) : (
+      <App />
     )}
   </StrictMode>
 )

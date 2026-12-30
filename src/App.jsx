@@ -1,6 +1,6 @@
 import { useLayoutEffect } from 'react'
 import { BrowserRouter, HashRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
-import { AuthProvider, useAuth } from './hooks/useAuth'
+import { AuthProvider, isClerkConfigured, useAuth } from './hooks/useAuth'
 import { LanguageProvider } from './context/LanguageContext'
 import ProtectedRoute from './components/ProtectedRoute'
 import Navbar from './components/Navbar'
@@ -49,6 +49,30 @@ function ScrollToTop() {
   return null
 }
 
+function LocalModeAuthNotice() {
+  return (
+    <main className="flex-grow flex items-center justify-center px-md py-xl">
+      <div className="max-w-lg w-full border border-primary bg-white p-lg shadow-[4px_4px_0px_0px_#000]">
+        <p className="text-label-caps text-secondary mb-xs">LOCAL OSS MODE</p>
+        <h1 className="text-headline-md text-primary mb-sm">Cloud Accounts Are Optional</h1>
+        <p className="text-body-md text-secondary mb-md">
+          This self-hosted build is running completely locally without cloud authentication credentials.
+          All document conversions work directly in your browser with zero uploads.
+        </p>
+        <p className="font-mono text-xs text-secondary border-t border-outline-variant pt-sm mb-md">
+          To enable optional account sync and history, copy <strong>.env.example</strong> to <strong>.env.local</strong> and configure <strong>VITE_CLERK_PUBLISHABLE_KEY</strong>.
+        </p>
+        <a
+          href="/pdf-to-markdown"
+          className="inline-flex items-center justify-center border border-primary bg-primary text-on-primary px-md py-sm text-label-caps hover:bg-white hover:text-primary transition-colors"
+        >
+          Open Local Converter
+        </a>
+      </div>
+    </main>
+  )
+}
+
 function RootRoute() {
   const { user } = useAuth()
   // Render LandingPage immediately while Clerk checks session so crawlers and
@@ -84,10 +108,10 @@ export default function App() {
           <Navbar />
           <ExtensionTickerBar />
           <Routes>
-            <Route path="/login" element={<AuthPage />} />
-            <Route path="/auth/callback" element={<AuthCallback />} />
-            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-            <Route path="/reset-password" element={<ResetPasswordPage />} />
+            <Route path="/login" element={isClerkConfigured ? <AuthPage /> : <LocalModeAuthNotice />} />
+            <Route path="/auth/callback" element={isClerkConfigured ? <AuthCallback /> : <LocalModeAuthNotice />} />
+            <Route path="/forgot-password" element={isClerkConfigured ? <ForgotPasswordPage /> : <LocalModeAuthNotice />} />
+            <Route path="/reset-password" element={isClerkConfigured ? <ResetPasswordPage /> : <LocalModeAuthNotice />} />
             <Route path="/" element={<RootRoute />} />
             <Route path="/pdf-to-markdown" element={<FormatConverterPage />} />
             <Route path="/docx-to-markdown" element={<FormatConverterPage />} />

@@ -15,6 +15,41 @@ import {
 
 const AuthContext = createContext(null)
 
+// eslint-disable-next-line react-refresh/only-export-components
+export const isClerkConfigured = Boolean((import.meta.env.VITE_CLERK_PUBLISHABLE_KEY || '').trim())
+
+function LocalAuthProvider({ children }) {
+  useEffect(() => {
+    setAuthTokenProvider(null)
+    return () => setAuthTokenProvider(null)
+  }, [])
+
+  const value = useMemo(
+    () => ({
+      user: null,
+      loading: false,
+      isDesktop: false,
+      isLocalOnly: true,
+      getAuthToken: async () => null,
+      signOut: async () => {
+        clearConversionContentCache()
+      },
+      updatePassword: async () => {
+        throw new Error('Authentication is disabled in local OSS mode. Set VITE_CLERK_PUBLISHABLE_KEY to enable cloud accounts.')
+      },
+      updateProfile: async () => {
+        throw new Error('Authentication is disabled in local OSS mode. Set VITE_CLERK_PUBLISHABLE_KEY to enable cloud accounts.')
+      },
+      completeDesktopSignIn: async () => {
+        throw new Error('Desktop sign-in requires a configured cloud backend.')
+      },
+    }),
+    []
+  )
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+}
+
 function mapClerkUser(clerkUser) {
   if (!clerkUser) return null
   const email =
@@ -234,6 +269,9 @@ function DesktopAuthProvider({ children }) {
 export function AuthProvider({ children }) {
   if (isElectronApp()) {
     return <DesktopAuthProvider>{children}</DesktopAuthProvider>
+  }
+  if (!isClerkConfigured) {
+    return <LocalAuthProvider>{children}</LocalAuthProvider>
   }
   return <WebAuthProvider>{children}</WebAuthProvider>
 }

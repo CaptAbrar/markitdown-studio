@@ -1,27 +1,30 @@
 {
-    "name": "markitdown",
-    "private": true,
+    "name": "markitdown-studio",
     "version": "1.2.1",
-    "description": "MarkItDown desktop and web document-to-Markdown converter.",
-    "author": "NeoSparkX",
+    "description": "Privacy-first document-to-Markdown studio (Web, Electron + Python Desktop, and Browser Extension).",
+    "author": "Sheikh Azwad Abrar Nabil <captainbangladesh109@gmail.com> (NeoSparkX)",
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/CaptAbrar/markitdown-studio.git"
+    },
     "homepage": "https://markitdown.neosparkx.com",
     "type": "module",
     "scripts": {
         "dev": "vite",
         "build": "vite build",
+        "preview": "vite preview",
         "lint": "eslint .",
-        "preview": "npm run build && wrangler dev",
-        "deploy": "npm run build && wrangler deploy",
+        "test": "node --test src/lib/converter.test.js src/lib/extractionSummary.test.js src/lib/i18n.test.js src/lib/seoConfig.test.js",
         "build:extension:docx": "node scripts/build-docx-bundle.js",
         "verify:extension": "node scripts/verify-extension-encoding.js",
         "zip-extension": "node scripts/package-extension.js",
         "dev:electron": "concurrently -k \"vite --host 127.0.0.1\" \"wait-on http://127.0.0.1:5173 && electron electron/main.cjs\"",
-        "build:worker": "py -3.14 -m PyInstaller --noconfirm --onedir --name markitdown_worker --collect-data magika --collect-data markitdown --distpath runtime/worker --workpath .agents/pyinstaller-work --specpath .agents/pyinstaller-spec python/markitdown_worker.py",
+        "build:worker": "py -3.14 -m PyInstaller --noconfirm --onedir --name markitdown_worker --collect-data magika --collect-data markitdown --distpath runtime/worker --workpath build/pyinstaller-work --specpath build/pyinstaller-spec python/markitdown_worker.py",
         "build:electron": "cmd /C \"set VITE_ELECTRON=1&& vite build\" && electron-builder",
         "build:msix": "node scripts/build-msix.mjs"
     },
     "dependencies": {
-        "@clerk/backend": "^3.32.0",
         "@clerk/react": "^6.19.5",
         "@tailwindcss/forms": "^0.5.11",
         "@tailwindcss/vite": "^4.3.0",
@@ -42,9 +45,6 @@
         "xlsx": "^0.18.5"
     },
     "devDependencies": {
-        "@aws-sdk/client-s3": "^3.1116.0",
-        "@aws-sdk/lib-storage": "^3.1116.0",
-        "@cloudflare/vite-plugin": "^1.39.0",
         "@eslint/js": "^10.0.1",
         "@types/react": "^19.2.14",
         "@types/react-dom": "^19.2.3",
@@ -57,15 +57,14 @@
         "eslint-plugin-react-refresh": "^0.5.2",
         "globals": "^17.6.0",
         "vite": "^6.4.3",
-        "wait-on": "^8.0.3",
-        "wrangler": "^4.95.0"
+        "wait-on": "^8.0.3"
     },
     "main": "electron/main.cjs",
     "build": {
         "appId": "com.markitdown.desktop",
         "productName": "MarkItDown",
         "electronDist": "node_modules/electron/dist",
-        "copyright": "Copyright © 2026 NeoSparkX. All rights reserved.",
+        "copyright": "Copyright (c) 2026 Sheikh Azwad Abrar Nabil / NeoSparkX (MIT License).",
         "asar": true,
         "disableAsarIntegrity": true,
         "directories": {

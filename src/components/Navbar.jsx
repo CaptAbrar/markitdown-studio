@@ -1,8 +1,7 @@
 import { NavLink, useNavigate } from 'react-router-dom'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import { useLanguage } from '../context/LanguageContext'
-import { hasGrowthAdminToken } from '../lib/api'
 import LanguageSwitcher from './LanguageSwitcher'
 
 function getUserInitials(name, email) {
@@ -21,20 +20,9 @@ function getUserInitials(name, email) {
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [failedAvatarUrl, setFailedAvatarUrl] = useState(null)
-  const [isGrowthAdmin, setIsGrowthAdmin] = useState(() => hasGrowthAdminToken())
   const { user, signOut } = useAuth()
   const { t } = useLanguage()
   const navigate = useNavigate()
-
-  useEffect(() => {
-    const sync = () => setIsGrowthAdmin(hasGrowthAdminToken())
-    window.addEventListener('growth-admin-auth-change', sync)
-    window.addEventListener('storage', sync)
-    return () => {
-      window.removeEventListener('growth-admin-auth-change', sync)
-      window.removeEventListener('storage', sync)
-    }
-  }, [])
 
   const displayName = user?.user_metadata?.username || user?.email || 'Account'
   const initials = getUserInitials(user?.user_metadata?.username, user?.email)
@@ -108,20 +96,6 @@ export default function Navbar() {
         {/* Desktop Auth Area */}
         <div className="hidden md:flex items-center gap-sm">
           <LanguageSwitcher />
-          {isGrowthAdmin && (
-            <NavLink
-              to="/admin/growth"
-              className={({ isActive }) =>
-                `h-[38px] inline-flex items-center px-3 border border-primary text-label-caps transition-colors ${
-                  isActive
-                    ? 'bg-black text-white'
-                    : 'bg-[#FF6B00] text-black hover:bg-black hover:text-white'
-                }`
-              }
-            >
-              {t('nav.console')}
-            </NavLink>
-          )}
           {user ? (
             <>
               <NavLink
@@ -280,15 +254,6 @@ export default function Navbar() {
             >
               {t('nav.guidesTools')}
             </NavLink>
-            {isGrowthAdmin && (
-              <NavLink
-                to="/admin/growth"
-                onClick={() => setMobileOpen(false)}
-                className="text-label-caps py-sm border-b border-outline-variant text-[#FF6B00] font-bold"
-              >
-                {t('nav.console')}
-              </NavLink>
-            )}
             <NavLink
               to="/docs"
               onClick={() => setMobileOpen(false)}

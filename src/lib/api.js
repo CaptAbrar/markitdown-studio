@@ -3,6 +3,12 @@ import { getApiBaseUrl, getDesktopToken, isElectronApp } from './desktopAuth'
 let tokenProvider = null
 const contentCache = new Map() // key/id -> markdown string
 
+export function isBackendConfigured() {
+  const apiBase = (import.meta.env.VITE_API_BASE_URL || '').trim()
+  const clerkKey = (import.meta.env.VITE_CLERK_PUBLISHABLE_KEY || '').trim()
+  return Boolean(apiBase || clerkKey || isElectronApp())
+}
+
 export function setAuthTokenProvider(fn) {
   tokenProvider = typeof fn === 'function' ? fn : null
 }
@@ -161,11 +167,17 @@ export async function submitReview({ name, email, rating, message, website, elap
 }
 
 export async function fetchSeoIndex() {
+  if (!isBackendConfigured()) {
+    return { pages: [] }
+  }
   const res = await apiFetch('/api/seo/index', { skipAuth: true })
   return res.json()
 }
 
 export async function fetchSeoPage(category, slug) {
+  if (!isBackendConfigured()) {
+    return null
+  }
   const res = await apiFetch(
     `/api/seo/page/${encodeURIComponent(category)}/${encodeURIComponent(slug)}`,
     { skipAuth: true }
@@ -174,6 +186,7 @@ export async function fetchSeoPage(category, slug) {
 }
 
 export function trackSeoFunnelEvent(event, path) {
+  if (!isBackendConfigured()) return
   try {
     const baseUrl = getApiBaseUrl()
     const payload = JSON.stringify({
@@ -189,135 +202,4 @@ export function trackSeoFunnelEvent(event, path) {
   } catch {
     // Non-blocking telemetry
   }
-}
-
-const GROWTH_ADMIN_TOKEN_KEY = 'markitdown.growth.admin-token'
-
-function notifyGrowthAdminAuthChange() {
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new Event('growth-admin-auth-change'))
-  }
-}
-
-export function getGrowthAdminToken() {
-  try {
-    try {
-      localStorage.removeItem(GROWTH_ADMIN_TOKEN_KEY)
-    } catch {
-      // Ignore legacy storage cleanup errors
-    }
-    return sessionStorage.getItem(GROWTH_ADMIN_TOKEN_KEY) || ''
-  } catch {
-    return ''
-  }
-}
-
-export function hasGrowthAdminToken() {
-  return Boolean(getGrowthAdminToken())
-}
-
-export function setGrowthAdminToken(token) {
-  try {
-    try {
-      localStorage.removeItem(GROWTH_ADMIN_TOKEN_KEY)
-    } catch {
-      // Ignore legacy storage cleanup errors
-    }
-    if (token) sessionStorage.setItem(GROWTH_ADMIN_TOKEN_KEY, token)
-    else sessionStorage.removeItem(GROWTH_ADMIN_TOKEN_KEY)
-    notifyGrowthAdminAuthChange()
-  } catch {
-    // Ignore storage quota errors
-  }
-}
-
-export function clearGrowthAdminToken() {
-  setGrowthAdminToken('')
-}
-
-export async function loginGrowthAdmin(email, password) {
-  const res = await apiFetch('/api/growth/login', {
-    method: 'POST',
-    skipAuth: true,
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password }),
-  })
-  const data = await res.json()
-  if (data?.token) {
-    setGrowthAdminToken(data.token)
-  }
-  return data
-}
-
-async function growthApiFetch(path, options = {}) {
-  const adminToken = getGrowthAdminToken()
-  if (adminToken) {
-    try {
-      const mergedHeaders = new Headers(options.headers || {})
-      mergedHeaders.set('Authorization', `Bearer ${adminToken}`)
-      return await apiFetch(path, { ...options, skipAuth: true, headers: mergedHeaders })
-    } catch (err) {
-      if (err?.status === 401) {
-        clearGrowthAdminToken()
-      }
-      throw err
-    }
-  }
-  return apiFetch(path, options)
-}
-
-export async function fetchGrowthOverview() {
-  const res = await growthApiFetch('/api/growth/overview')
-  return res.json()
-}
-
-export async function fetchGrowthPageDetail(category, slug) {
-  const res = await growthApiFetch(
-    `/api/growth/pages/${encodeURIComponent(category)}/${encodeURIComponent(slug)}`
-  )
-  return res.json()
-}
-
-export async function updateGrowthPage(category, slug, body) {
-  const res = await growthApiFetch(
-    `/api/growth/pages/${encodeURIComponent(category)}/${encodeURIComponent(slug)}`,
-    {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    }
-  )
-  return res.json()
-}
-
-export async function fetchGrowthMeetingDetail(id) {
-  const res = await growthApiFetch(`/api/growth/meetings/${encodeURIComponent(id)}`)
-  return res.json()
-}
-
-export async function createGrowthDirective(text) {
-  const res = await growthApiFetch('/api/growth/directives', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text, source: 'web-admin' }),
-  })
-  return res.json()
-}
-
-export async function updateGrowthDirective(id, body) {
-  const res = await growthApiFetch(`/api/growth/directives/${encodeURIComponent(id)}`, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
-  return res.json()
-}
-
-export async function updateGrowthCodeProposal(id, body) {
-  const res = await growthApiFetch(`/api/growth/code-proposals/${encodeURIComponent(id)}`, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
-  return res.json()
 }

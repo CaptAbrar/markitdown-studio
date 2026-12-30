@@ -1,0 +1,31 @@
+name: Feature Request
+description: Suggest an enhancement, new format converter, or workflow improvement.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: Target Component
+      options:
+        - Web Converter
+        - Windows Desktop App
+        - Browser Companion Extension
+        - Core Library / CLI
+        - Translation / Localization
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Motivation
+      description: What workflow or pain point does this address?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Describe how you would like this to behave.
+    validations:
+      required: true

@@ -732,10 +732,6 @@ export const NOINDEX_ROUTE_META = {
     title: 'Thank You for Trying MarkItDown Companion',
     description: 'Share optional feedback to help improve the MarkItDown Companion browser extension.',
   },
-  '/admin/growth': {
-    title: 'Restricted Access',
-    description: 'Authorized access required.',
-  },
 }
 
 export function escapeHtml(str = '') {

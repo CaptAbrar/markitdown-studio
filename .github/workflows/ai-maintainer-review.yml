@@ -1,0 +1,82 @@
+name: AI Maintainer Review & Release Notes
+
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "Maintenance task to execute"
+        required: true
+        default: "review-pr"
+        type: choice
+        options:
+          - review-pr
+          - draft-release-notes
+      target_ref:
+        description: "PR number or git ref (e.g., main or v1.2.1)"
+        required: false
+        default: "main"
+        type: string
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  ai-review:
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'ai-review'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Prepare review context
+        id: context
+        env:
+          TASK: ${{ inputs.task || 'review-pr' }}
+          TARGET_REF: ${{ inputs.target_ref || github.event.pull_request.head.sha || 'HEAD' }}
+        run: |
+          echo "task=${TASK}" >> "$GITHUB_OUTPUT"
+          echo "target_ref=${TARGET_REF}" >> "$GITHUB_OUTPUT"
+          if [ "${TASK}" = "draft-release-notes" ]; then
+            echo "## Recent commits" > /tmp/ai-context.md
+            git log -n 30 --pretty=format:"- %h %s (%an)" >> /tmp/ai-context.md
+          else
+            echo "## Changed files" > /tmp/ai-context.md
+            git diff --stat origin/main...HEAD >> /tmp/ai-context.md || git show --stat --oneline HEAD >> /tmp/ai-context.md
+          fi
+
+      - name: Check configured AI provider secrets
+        id: provider
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -n "$OPENAI_API_KEY" ]; then
+            echo "provider=openai" >> "$GITHUB_OUTPUT"
+          elif [ -n "$ANTHROPIC_API_KEY" ]; then
+            echo "provider=anthropic" >> "$GITHUB_OUTPUT"
+          else
+            echo "provider=none" >> "$GITHUB_OUTPUT"
+            echo "No OPENAI_API_KEY or ANTHROPIC_API_KEY secret configured; writing dry-run summary."
+          fi
+
+      - name: Publish summary report
+        run: |
+          {
+            echo "### AI Maintainer Workflow (${{ steps.context.outputs.task }})"
+            echo "- Provider detected: \`${{ steps.provider.outputs.provider }}\`"
+            echo "- Ref: \`${{ steps.context.outputs.target_ref }}\`"
+            echo "- Configure \`OPENAI_API_KEY\` (Codex) or \`ANTHROPIC_API_KEY\` (Claude) in repository secrets to enable automated review comments or release-note synthesis."
+            echo ""
+            cat /tmp/ai-context.md
+          } >> "$GITHUB_STEP_SUMMARY"

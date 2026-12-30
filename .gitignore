@@ -10,6 +10,7 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+build/
 *.local
 
 # Editor directories and files
@@ -23,15 +24,16 @@ dist-ssr
 *.sln
 *.sw?
 
-# wrangler files
-.wrangler
-.dev.vars*
-!.dev.vars.example
+# Environment and secrets
 .env*
 !.env.example
-MarkItDown Companion Extension.pem
-MarkItDown Companion Extension.crx
-MarkItDown Companion Extension.zip
+.dev.vars*
+.wrangler
+
+# Extension signing artifacts & build outputs
+*.pem
+*.crx
+*.zip
 dist-extension/*
 _metadata/
 **/_metadata/
@@ -40,10 +42,7 @@ _metadata/
 release/
 release-*/
 
-# Local runtimes and build work dirs
+# Local runtimes
 runtime/
-.agents/*
-!.agents/environment.json
-!.agents/skills/
-.clerk/
-.dev.vars
+__pycache__/
+*.pyc

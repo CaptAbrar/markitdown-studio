@@ -1,169 +1,132 @@
-# ⬛ MARKITDOWN
+# MarkItDown Studio
 
-> **A Neo-Brutalist web application for converting documents into clean, structured Markdown.**
+[![License: MIT](https://img.shields.io/badge/License-MIT-black.svg)](LICENSE)
+[![Microsoft Store](https://img.shields.io/badge/Microsoft%20Store-28K%2B%20Installs-0078D4?logo=windows)](https://apps.microsoft.com/detail/9MZ9NJWT1H7F)
+[![Chrome Web Store](https://img.shields.io/badge/Chrome%20Web%20Store-1K%2B%20Users%20%7C%205.0%E2%98%85-4285F4?logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/markitdown-companion/ieefjgpkigjbojkmgffpkhcglampfgcp)
+[![Firefox Add-ons](https://img.shields.io/badge/Firefox%20Add--ons-v3.9.1-FF7139?logo=firefoxbrowser&logoColor=white)](https://addons.mozilla.org/en-US/firefox/addon/markitdown/)
+[![Edge Add-ons](https://img.shields.io/badge/Edge%20Add--ons-v3.9.1-0078D7?logo=microsoftedge&logoColor=white)](https://microsoftedge.microsoft.com/addons/detail/markitdown-companion/floejnplkjppenoagkdekfhgnjbepooh)
+[![Web App](https://img.shields.io/badge/Web-markitdown.neosparkx.com-FF6B00)](https://markitdown.neosparkx.com)
 
-MarkItDown is a privacy-first, client-side document converter that allows you to transform your PDF, DOCX, and PPTX files into Markdown text instantly. Designed with raw utility and a bold Neo-Brutalist aesthetic, it prioritizes speed, efficiency, and data security. 
+> **Privacy-first, local-first document-to-Markdown studio across Web, Windows Desktop (Electron + Python), and Browser Companion Extension (Manifest V3 / Firefox) — built for up to 93% LLM token savings.**
 
-All file processing happens locally in your browser, your documents are never uploaded to any external servers.
+MarkItDown Studio transforms PDF, DOCX, PPTX, XLSX/XLS, CSV, JSON, XML, HTML, EPUB, TXT/MD, scanned images (OCR), and audio files into clean, structured, token-efficient Markdown locally on your device — with zero mandatory cloud accounts or document uploads.
 
 ---
 
-## ✨ Features
+## Official Stores & Live Deployments
 
-- **Client-Side Processing**: 100% of file conversion happens in the browser. Absolute privacy with zero server-side storage.
-- **Multiple Formats**: Support for PDF, DOCX, and HTML extraction (with more advanced formats available in the Pro tier).
-- **Neo-Brutalist UI**: Stripped back, high-contrast, utility-first interface.
-- **Conversion History**: Keep track of your past document conversions (Pro feature powered by Supabase).
-- **One-Click Actions**: Easily copy the generated Markdown to your clipboard or download it as a `.md` file.
+| Platform | Link | Verified Traction |
+| --- | --- | --- |
+| **Windows Desktop (Microsoft Store)** | [Install from Microsoft Store](https://apps.microsoft.com/detail/9MZ9NJWT1H7F) | **28,000+ installs**, **43K page views**, **65.42% conversion**, **99.30% install success rate** |
+| **Chrome Web Store** | [MarkItDown Companion](https://chromewebstore.google.com/detail/markitdown-companion/ieefjgpkigjbojkmgffpkhcglampfgcp) | **1,000+ active users**, **5.0★ rating** (9 ratings) |
+| **Firefox Add-ons** | [MarkItDown for Firefox](https://addons.mozilla.org/en-US/firefox/addon/markitdown/) | Companion Extension v3.9.1 |
+| **Microsoft Edge Add-ons** | [MarkItDown Companion for Edge](https://microsoftedge.microsoft.com/addons/detail/markitdown-companion/floejnplkjppenoagkdekfhgnjbepooh) | Companion Extension v3.9.1 |
+| **Hosted Web App** | [markitdown.neosparkx.com](https://markitdown.neosparkx.com) | **13.4K GSC impressions**, **323 organic clicks** across **86+ countries** |
 
-## 🛠️ Tech Stack
+---
 
-- **Framework**: React 19 + Vite
-- **Routing**: React Router v7
-- **Styling**: Tailwind CSS v4 (Strict Neo-Brutalist Design System)
-- **Database & Auth**: Supabase (Conversion History)
-- **Core Libraries**:
-  - `mammoth.js`, DOCX to HTML/Markdown conversion
-  - `pdfjs-dist`, PDF text extraction
+## Why MarkItDown Studio?
 
-## 🚀 Getting Started
+- **Up to 93% LLM token savings** — Convert bloated PDFs, office suites, HTML, and multi-turn AI chats into clean, normalized Markdown with line-wrap de-hyphenation, table preservation, and deterministic extraction coverage metrics.
+- **100% local-first privacy** — Web conversions run directly in the browser via Web APIs and WASM (`pdfjs-dist`, `mammoth`, `xlsx`, `jszip`). Desktop conversions run locally through the bundled Python MarkItDown engine with optional Tesseract OCR and FFmpeg audio transcription.
+- **Runs with zero credentials** — Clone, install, test, and build cleanly with no `.env` files, API keys, or cloud services required. Optional Clerk authentication can be enabled for custom cloud deployments.
+- **Multi-language UI** — 10 supported locales (`en`, `es`, `pt`, `ko`, `vi`, `id`, `it`, `ru`, `de`, `pl`) verified by unit tests.
+- **Neo-Brutalist interface** — Sharp high-contrast typography (`JetBrains Mono` / `Libre Franklin`), zero-clutter layout, instant copy/export.
+
+---
+
+## Architecture Overview
+
+```text
+markitdown-studio/
+├── src/                               # React 19 + Vite + Tailwind web & desktop UI
+│   ├── lib/
+│   │   ├── converter.js               # Browser document-to-Markdown engine & PDF de-hyphenation
+│   │   ├── extractionSummary.js       # Deterministic coverage, table, word & token counters
+│   │   ├── i18n.js                    # 10-locale translation system
+│   │   ├── api.js                     # Optional backend client (graceful offline OSS mode)
+│   │   └── desktopAuth.js             # Electron/Web bridge helpers
+│   ├── hooks/useAuth.jsx              # LocalAuthProvider default; optional Clerk WebAuthProvider
+│   └── pages/                         # Landing, Converter, Docs, Format tools, Resources
+├── electron/                          # Electron main & preload IPC bridge for Desktop app
+├── python/                            # Local Microsoft MarkItDown worker (OCR, FFmpeg, extras)
+├── MarkItDown Companion Extension/    # MV3 (Chrome/Edge) & Firefox extension v3.9.1
+│   ├── content-scripts/               # Claude, ChatGPT, Gemini, DeepSeek & Grok integrations
+│   ├── lib/                           # o200k_base token counter, prompts, exporters
+│   └── manifest(.firefox).json        # Scoped, store-compliant permissions
+└── scripts/                           # Extension encoding validator, packager & build utilities
+```
+
+### Companion Ecosystem Packages
+
+- **[`markitdown-studio-core`](https://github.com/CaptAbrar/markitdown-studio-core)** — Standalone ESM core conversion engine, extraction summary analyzer, and Node.js CLI (`markitdown-studio`).
+- **[`llm-context-handoff`](https://github.com/CaptAbrar/llm-context-handoff)** — Lightweight ESM token-budget analyzer, 70%/90% context-window threshold engine (Claude, ChatGPT, Gemini, DeepSeek, Grok), and deterministic Markdown session-handoff builder.
+
+### Companion Extension (`v3.9.1`)
+
+Located in `MarkItDown Companion Extension/`, supporting:
+- **Claude**, **ChatGPT**, **Gemini**, **DeepSeek**, and **Grok**
+- Live context-window token tracking (`o200k_base`)
+- One-click conversation export to Markdown / DOCX / HTML / PDF
+- UTF-8 / Chromium non-character validation (`npm run verify:extension`)
+
+---
+
+## Quick Start (Zero Credentials Required)
 
 ### Prerequisites
-- Node.js (v18+)
-- npm or yarn
-- A Supabase Project (for Conversion History features)
+- **Node.js** 22+ (tested on Node 22 & 24)
+- **npm** 10+
+- *(Optional, Desktop Python worker only)* Python 3.11+ with `markitdown`
 
-### Installation
+### Install, Test & Build
 
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/your-username/markitdown.git
-   cd markitdown
-   ```
+```bash
+git clone https://github.com/CaptAbrar/markitdown-studio.git
+cd markitdown-studio
+npm install
+npm test
+npm run verify:extension
+npm run build
+```
 
-2. **Install dependencies**
-   ```bash
-   npm install
-   ```
+### Development Server
 
-3. **Configure Environment Variables**
-   Create a `.env.local` file in the root directory and add your Supabase credentials:
-   ```env
-   VITE_SUPABASE_URL=your_supabase_project_url
-   VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
-   ```
+```bash
+npm run dev
+```
 
-4. **Start the development server**
-   ```bash
-   npm run dev
-   ```
+Open `http://localhost:5173`. The app boots directly into **Local OSS Mode** with no `.env` file or authentication keys needed.
 
-5. **Open the app**
-   Visit `http://localhost:5173` in your browser.
+### Package the Browser Extension
 
-## 🎨 Design Philosophy
+```bash
+npm run zip-extension
+```
 
-MarkItDown strictly adheres to **Neo-Brutalist** design principles:
-- **No Border Radius**: Every element is perfectly sharp (`border-radius: 0`).
-- **High Contrast**: `#000000` on `#F4F4F0`.
-- **Typography**: `Libre Franklin` for body and display text, `JetBrains Mono` for code blocks and specific labels.
-- **Micro-interactions**: Subtle but deliberate hover states and animations.
+Outputs store-ready Chrome/Edge and Firefox archives to `dist-extension/`.
 
-## 🛡️ Privacy by Design
+### Windows Desktop App (Electron)
 
-We respect your data. By leveraging modern Web APIs and WebAssembly (WASM), MarkItDown is capable of processing complex documents directly on your machine. This means:
-- No file size limits dictated by a server.
-- No risk of data breaches.
-- Complete compliance with internal corporate data policies.
-
-## 📄 License
-
-© 2026 MarkItDown. All rights reserved.
-
-## Windows desktop app
-
-The Electron build reuses this React UI and the same Supabase project. In desktop mode, conversion is delegated to Microsoft MarkItDown through `python/markitdown_worker.py`.
-
-### Why use the desktop app?
-
-The web app is still the fastest option for common browser-supported conversions. It runs entirely in the browser and is great for PDF, DOCX, PPTX, XLSX/XLS, CSV, JSON, XML, HTML, TXT/MD, and EPUB workflows.
-
-The desktop app is an extra companion for users who need the broader Microsoft MarkItDown Python engine. Microsoft MarkItDown supports more conversion paths than the browser implementation can safely ship, including ZIP files, Outlook messages, image OCR, audio, optional plugins, and cloud-assisted Azure conversion options. The desktop app keeps the same account, Supabase auth, and synced conversion history, but lets the converter run locally on Windows with the Python package and installed tools.
-
-Use the desktop app when:
-- You need a file type from the Microsoft MarkItDown repo that the web app does not support.
-- You want the official Python MarkItDown engine instead of the browser fallback converters.
-- You want desktop file picker and drag-and-drop workflows for local documents.
-- You want your conversion history to stay synced with the same web account.
-- You are converting files that need installed Python extras, local OCR, or FFmpeg-backed audio handling.
-
-### New user desktop walkthrough
-
-1. Install the desktop prerequisites listed below.
-2. Start the app with `npm run dev:electron` during development, or install the Windows build created by `npm run build:electron`.
-3. Open the desktop app and choose **Continue in Browser**.
-4. Sign in with the same email/password or Google account used by the web app.
-5. After successful auth, the browser hands the session back to the desktop app with `markitdown://auth/callback`.
-6. Go to **New Conversion**.
-7. Drag files into the drop zone or click **Select File**. You can select multiple files.
-8. Click **Convert to Markdown**. Desktop conversion runs through `python/markitdown_worker.py` using Microsoft MarkItDown with plugins enabled.
-9. Review the Markdown result, download one file, download all successful conversions as a ZIP, or send the output into your LLM workflow.
-10. Open **History** to see synced conversion records from the same Supabase account.
-
-Raw source files remain on the local machine. The app stores conversion metadata and Markdown output in the existing Supabase-backed history, matching the current web app behavior.
-
-### What Windows users need installed
-
-The current Electron build ships the desktop UI and Python worker script, but not a full embedded Python runtime. That means every Windows machine running the desktop app still needs these local prerequisites:
-
-- Node.js 18+ for development workflows
-- Python 3.10 or newer, added to `PATH`
-- Python packages:
-  - `py -m pip install "markitdown[all]" pillow pytesseract`
-- Optional but recommended:
-  - FFmpeg on `PATH` for audio conversion support
-  - Tesseract OCR on `PATH` for free local image OCR
-
-### Local OCR setup for the desktop app
-
-The desktop app uses free local Tesseract OCR for standalone image files. No LLM API key is required.
-
-```powershell
-# 1. Install the Python wrapper
-py -m pip install pillow pytesseract
-
-# 2. Install Tesseract OCR for Windows
-winget install --id tesseract-ocr.tesseract --exact
-
-# 3. Verify it if it is on PATH
-tesseract --version
-
-# 4. If Tesseract is not on PATH, point the app to it before launch
-$env:TESSERACT_CMD="C:\Program Files\Tesseract-OCR\tesseract.exe"
-
-# Optional language/config overrides
-$env:TESSERACT_LANG="eng"
-$env:TESSERACT_CONFIG="--oem 3 --psm 6"
-
+```bash
 npm run dev:electron
 ```
 
-The worker also checks the normal Windows install folders automatically, so `TESSERACT_CMD` is only needed when Tesseract was installed somewhere custom.
+To configure optional cloud authentication for your own deployment, copy [`.env.example`](.env.example) to `.env.local` and supply your own `VITE_CLERK_PUBLISHABLE_KEY` and `VITE_API_BASE_URL`.
 
-What this enables:
+---
 
-- Standalone image OCR for `.jpg`, `.jpeg`, `.png`, `.gif`, `.bmp`, `.tif`, `.tiff`, and `.webp`
-- Local OCR with no network calls and no API key
-- Optional multilingual OCR when the matching Tesseract language data is installed and `TESSERACT_LANG` is set
+## Governance & Community
 
-Without Tesseract installed:
+- **[MAINTAINERS.md](MAINTAINERS.md)** — Project ownership and maintainer accounts
+- **[CONTRIBUTING.md](CONTRIBUTING.md)** — Development workflow, testing & PR expectations
+- **[SECURITY.md](SECURITY.md)** — Vulnerability disclosure policy and privacy guarantees
+- **[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)** — Contributor Covenant community standards
+- **[LICENSE](LICENSE)** — MIT License
 
-- Standard MarkItDown conversions still work
-- Standalone image files fail with a clear setup error
-- The app tells the user to install Tesseract or set `TESSERACT_CMD`
+---
 
-Run the desktop app with `npm run dev:electron`. Build a Windows installer with `npm run build:electron`.
+## License
 
-In Supabase Auth URL configuration, allow both `markitdown://auth/callback` and the hosted callback URL used by the browser bridge, for example `https://markitdown.neosparkx.com/auth/callback**`. Google OAuth must be enabled in the same Supabase project. The desktop app opens `https://markitdown.neosparkx.com/login?desktop=1...` in the system browser, the browser completes the Supabase auth exchange, then the app accepts only a state-matched callback through the registered Windows protocol. The app verifies the returned session with `supabase.auth.setSession()` and `getUser()` before allowing access to synced history.
-
-The Electron app does not render the website landing page or credential forms. The website remains responsible for email and Google authentication; the desktop app only validates the returned Supabase session.
+Copyright (c) 2026 **Sheikh Azwad Abrar Nabil** / **NeoSparkX**.  
+Released under the [MIT License](LICENSE).

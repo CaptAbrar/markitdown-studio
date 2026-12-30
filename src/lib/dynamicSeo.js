@@ -72,7 +72,6 @@ export const RESERVED_STATIC_PATHS = new Set([
   '/docs/extensions',
   '/privacy',
   '/terms',
-  '/admin/growth',
   ...Object.keys(REDIRECT_ROUTES),
   ...Object.keys(NOINDEX_ROUTE_META),
 ])
