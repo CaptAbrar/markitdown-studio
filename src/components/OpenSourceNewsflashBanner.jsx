@@ -5,8 +5,8 @@ import { useLanguage } from '../context/LanguageContext'
 function GitHubIcon() {
   return (
     <svg
-      width="14"
-      height="14"
+      width="12"
+      height="12"
       viewBox="0 0 24 24"
       fill="currentColor"
       aria-hidden="true"
@@ -27,49 +27,46 @@ export default function OpenSourceNewsflashBanner() {
     <aside
       role="status"
       aria-label="Open-source release announcement"
-      className="w-full shrink-0 bg-[#FFE8D6] text-primary border-b-2 border-black px-md py-2"
+      className="w-full shrink-0 bg-[#FFE8D6] text-primary border-b border-primary px-md py-1"
     >
-      <div className="max-w-[1120px] mx-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 min-w-0 flex-1">
-          <span className="inline-flex items-center gap-1.5 bg-black text-[#FF6B00] border border-black px-2 py-0.5 font-mono text-[10px] font-bold tracking-[0.14em] uppercase shrink-0">
+      <div className="max-w-[1120px] mx-auto flex items-center justify-between gap-2 min-h-[24px]">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-x-2 gap-y-0.5 min-w-0">
+          <span className="inline-flex items-center gap-1 bg-black text-[#FF6B00] border border-black px-1.5 py-[1px] font-mono text-[10px] leading-tight font-bold tracking-[0.12em] uppercase shrink-0">
             <span className="w-1.5 h-1.5 bg-[#FF6B00] animate-pulse shrink-0" aria-hidden="true" />
             {t('ossNewsflash.badge')}
           </span>
-          <p className="text-xs sm:text-[13px] font-mono text-black leading-snug">
+          <p className="text-xs font-mono text-black leading-tight truncate">
             <strong className="font-bold">{t('ossNewsflash.headline')}</strong>{' '}
-            <span>{t('ossNewsflash.message')}</span>
+            <span className="hidden md:inline">{t('ossNewsflash.message')} </span>
+            <a
+              href={EXTENSION_LINKS.githubRepo}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 font-bold text-black hover:text-[#FF6B00] transition-colors whitespace-nowrap"
+            >
+              <GitHubIcon />
+              <span className="underline decoration-2 underline-offset-2">{t('ossNewsflash.cta')}</span>
+              <span
+                className="material-symbols-outlined shrink-0"
+                style={{ fontSize: '13px' }}
+                aria-hidden="true"
+              >
+                open_in_new
+              </span>
+            </a>
           </p>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          <a
-            href={EXTENSION_LINKS.githubRepo}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 bg-black text-white hover:bg-[#FF6B00] hover:text-black border border-black px-3 py-1 font-mono text-[11px] font-bold tracking-[0.08em] uppercase shadow-[2px_2px_0px_0px_#FF6B00] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition-all whitespace-nowrap"
-          >
-            <GitHubIcon />
-            <span>{t('ossNewsflash.cta')}</span>
-            <span
-              className="material-symbols-outlined shrink-0"
-              style={{ fontSize: '14px' }}
-              aria-hidden="true"
-            >
-              open_in_new
-            </span>
-          </a>
-
-          <button
-            type="button"
-            onClick={() => setDismissed(true)}
-            aria-label="Dismiss open-source newsflash"
-            className="text-black hover:bg-black hover:text-white border border-transparent hover:border-black transition-colors p-0.5 shrink-0"
-          >
-            <span className="material-symbols-outlined block" style={{ fontSize: '16px' }}>
-              close
-            </span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => setDismissed(true)}
+          aria-label="Dismiss open-source newsflash"
+          className="text-black hover:text-[#FF6B00] transition-colors p-0.5 shrink-0"
+        >
+          <span className="material-symbols-outlined block" style={{ fontSize: '16px' }}>
+            close
+          </span>
+        </button>
       </div>
     </aside>
   )

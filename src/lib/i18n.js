@@ -152,10 +152,10 @@ export const TRANSLATIONS = {
       tagline: '100% LOCAL DOCUMENT CONVERSION',
     },
     ossNewsflash: {
-      badge: 'NEWSFLASH // OPEN SOURCE',
-      headline: 'MarkItDown is now Open Source!',
-      message: 'Explore the MIT-licensed Desktop App, Browser Extension, and Core Engine on GitHub.',
-      cta: 'Check It Out on GitHub',
+      badge: 'OPEN SOURCE',
+      headline: 'MarkItDown is now open-source (MIT) -',
+      message: 'inspect the Desktop, Extension & Core code.',
+      cta: 'Check it out on GitHub',
     },
     ticker: {
       extension: 'EXTENSION',
@@ -400,9 +400,9 @@ export const TRANSLATIONS = {
       tagline: 'CONVERSIÓN DE DOCUMENTOS 100% LOCAL',
     },
     ossNewsflash: {
-      badge: 'NOTICIA // CODIGO ABIERTO',
-      headline: 'MarkItDown ahora es Open Source!',
-      message: 'Explora la app de escritorio, extension y motor principal bajo licencia MIT en GitHub.',
+      badge: 'OPEN SOURCE',
+      headline: 'MarkItDown ya es open-source (MIT) -',
+      message: 'revisa el codigo de Desktop, Extension y Core.',
       cta: 'Ver en GitHub',
     },
     ticker: {
@@ -648,9 +648,9 @@ export const TRANSLATIONS = {
       tagline: 'CONVERSÃO DE DOCUMENTOS 100% LOCAL',
     },
     ossNewsflash: {
-      badge: 'NOVIDADE // CODIGO ABERTO',
-      headline: 'MarkItDown agora e Open Source!',
-      message: 'Explore o app desktop, a extensao e o motor principal sob licenca MIT no GitHub.',
+      badge: 'OPEN SOURCE',
+      headline: 'MarkItDown agora e open-source (MIT) -',
+      message: 'veja o codigo do Desktop, Extensao e Core.',
       cta: 'Ver no GitHub',
     },
     ticker: {
@@ -896,9 +896,9 @@ export const TRANSLATIONS = {
       tagline: '100% 로컬 문서 변환',
     },
     ossNewsflash: {
-      badge: 'NEWSFLASH // 오픈 소스',
-      headline: 'MarkItDown이 오픈 소스로 공개되었습니다!',
-      message: 'GitHub에서 MIT 라이선스 데스크톱 앱, 확장 프로그램 및 코어 엔진을 확인하세요.',
+      badge: 'OPEN SOURCE',
+      headline: 'MarkItDown 오픈 소스(MIT) 공개 -',
+      message: '데스크톱, 확장 프로그램 및 코어 코드.',
       cta: 'GitHub에서 보기',
     },
     ticker: {
@@ -1144,9 +1144,9 @@ export const TRANSLATIONS = {
       tagline: 'CHUYỂN ĐỔI TÀI LIỆU 100% CỤC BỘ',
     },
     ossNewsflash: {
-      badge: 'TIN MOI // MA NGUON MO',
-      headline: 'MarkItDown da la ma nguon mo!',
-      message: 'Kham pha ung dung desktop, tien ich trinh duyet va loi xu ly MIT tren GitHub.',
+      badge: 'OPEN SOURCE',
+      headline: 'MarkItDown da mo ma nguon (MIT) -',
+      message: 'xem ma Desktop, Extension va Core.',
       cta: 'Xem tren GitHub',
     },
     ticker: {
@@ -1392,9 +1392,9 @@ export const TRANSLATIONS = {
       tagline: 'KONVERSI DOKUMEN 100% LOKAL',
     },
     ossNewsflash: {
-      badge: 'BERITA // OPEN SOURCE',
-      headline: 'MarkItDown kini Open Source!',
-      message: 'Jelajahi aplikasi desktop, ekstensi browser, dan mesin inti berlisensi MIT di GitHub.',
+      badge: 'OPEN SOURCE',
+      headline: 'MarkItDown kini open-source (MIT) -',
+      message: 'lihat kode Desktop, Ekstensi & Core.',
       cta: 'Lihat di GitHub',
     },
     ticker: {
@@ -1640,9 +1640,9 @@ export const TRANSLATIONS = {
       tagline: 'CONVERSIONE DOCUMENTI 100% LOCALE',
     },
     ossNewsflash: {
-      badge: 'NEWS // OPEN SOURCE',
-      headline: 'MarkItDown ora e Open Source!',
-      message: 'Esplora app desktop, estensione browser e motore core con licenza MIT su GitHub.',
+      badge: 'OPEN SOURCE',
+      headline: 'MarkItDown e ora open-source (MIT) -',
+      message: 'scopri il codice Desktop, Estensione e Core.',
       cta: 'Scopri su GitHub',
     },
     ticker: {
@@ -1888,9 +1888,9 @@ export const TRANSLATIONS = {
       tagline: '100% ЛОКАЛЬНАЯ КОНВЕРТАЦИЯ ДОКУМЕНТОВ',
     },
     ossNewsflash: {
-      badge: 'НОВОСТЬ // OPEN SOURCE',
-      headline: 'MarkItDown теперь с открытым кодом!',
-      message: 'Изучите десктопное приложение, расширение и ядро под лицензией MIT на GitHub.',
+      badge: 'OPEN SOURCE',
+      headline: 'MarkItDown теперь open-source (MIT) -',
+      message: 'код Desktop, расширения и Core.',
       cta: 'Открыть на GitHub',
     },
     ticker: {
@@ -2136,9 +2136,9 @@ export const TRANSLATIONS = {
       tagline: '100% LOKALE DOKUMENTENKONVERTIERUNG',
     },
     ossNewsflash: {
-      badge: 'NEWSFLASH // OPEN SOURCE',
-      headline: 'MarkItDown ist jetzt Open Source!',
-      message: 'Entdecke Desktop-App, Browser-Erweiterung und Core-Engine unter MIT-Lizenz auf GitHub.',
+      badge: 'OPEN SOURCE',
+      headline: 'MarkItDown ist jetzt Open Source (MIT) -',
+      message: 'Desktop-, Erweiterungs- & Core-Code.',
       cta: 'Auf GitHub ansehen',
     },
     ticker: {
@@ -2384,9 +2384,9 @@ export const TRANSLATIONS = {
       tagline: '100% LOKALNA KONWERSJA DOKUMENTÓW',
     },
     ossNewsflash: {
-      badge: 'NOWOSC // OPEN SOURCE',
-      headline: 'MarkItDown jest juz Open Source!',
-      message: 'Sprawdz aplikacje desktop, rozszerzenie i silnik core na licencji MIT na GitHubie.',
+      badge: 'OPEN SOURCE',
+      headline: 'MarkItDown jest juz open-source (MIT) -',
+      message: 'kod Desktop, rozszerzenia i Core.',
       cta: 'Zobacz na GitHubie',
     },
     ticker: {
